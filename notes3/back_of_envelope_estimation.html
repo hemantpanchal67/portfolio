@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Back-of-the-Envelope Estimation – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="system_design_interview_approach.html">&larr; Interview Approach</a> &nbsp;|&nbsp; <a href="scalability.html">Scalability &rarr;</a></nav>
+  <h1>Back-of-the-Envelope Estimation – Notes</h1>
+
+  <h2 id="about-estimation">1. About Estimation<a class="anchor" href="#about-estimation" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Estimation means making a quick, rough calculation of traffic, storage and bandwidth.</li>
+    <li>The goal is not an exact number. The goal is the correct order of magnitude.</li>
+    <li>It helps to decide: one server or many? Do we need <a class="xref" href="sharding_and_replication.html#sharding">sharding</a>? Do we need a <a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a> or <a class="xref" href="caching.html#about-caching">cache</a>?</li>
+    <li>State your assumptions clearly, and round the numbers to keep the maths easy.</li>
+  </ol>
+
+  <h2 id="powers-of-two-and-units">2. Powers of Two and Units<a class="anchor" href="#powers-of-two-and-units" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Unit</th><th>Approx. value</th></tr></thead>
+    <tbody>
+      <tr><td>1 KB</td><td>1,000 bytes (10<sup>3</sup>)</td></tr>
+      <tr><td>1 MB</td><td>1 million bytes (10<sup>6</sup>)</td></tr>
+      <tr><td>1 GB</td><td>1 billion bytes (10<sup>9</sup>)</td></tr>
+      <tr><td>1 TB</td><td>10<sup>12</sup> bytes</td></tr>
+      <tr><td>1 PB</td><td>10<sup>15</sup> bytes</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="numbers-to-remember">3. Numbers to Remember<a class="anchor" href="#numbers-to-remember" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Item</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Seconds in a day</td><td>About 86,400 (round to 100,000)</td></tr>
+      <tr><td>Seconds in a month</td><td>About 2.5 million</td></tr>
+      <tr><td>1 million requests per day</td><td>About 12 requests per second</td></tr>
+      <tr><td>1 billion requests per day</td><td>About 12,000 requests per second</td></tr>
+      <tr><td>Peak traffic</td><td>Usually 2x to 5x of average</td></tr>
+      <tr><td>Read : Write ratio</td><td>Often 10:1 or 100:1 for read-heavy apps</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="latency-numbers-approx">4. Latency Numbers (Approx.)<a class="anchor" href="#latency-numbers-approx" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Operation</th><th>Time</th></tr></thead>
+    <tbody>
+      <tr><td>Read from memory (RAM)</td><td>About 100 nanoseconds</td></tr>
+      <tr><td>Read 1 MB from memory</td><td>About 0.25 ms</td></tr>
+      <tr><td>Read from SSD</td><td>About 0.1 ms</td></tr>
+      <tr><td>Network round trip in same data center</td><td>About 0.5 ms</td></tr>
+      <tr><td>Disk seek (HDD)</td><td>About 10 ms</td></tr>
+      <tr><td>Round trip between continents</td><td>About 150 ms</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>Memory is fast, disk is slow, network across regions is slowest.</li>
+    <li>This is why we use caches and keep data near users.</li>
+  </ol>
+
+  <h2 id="estimation-steps">5. Estimation Steps<a class="anchor" href="#estimation-steps" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Ask for the scale: daily active users (DAU), actions per user per day.</li>
+    <li>Calculate requests per second (QPS) = total requests per day / 86,400. Then find the peak QPS.</li>
+    <li>Calculate storage = number of records x size of each record x retention period.</li>
+    <li>Calculate bandwidth = QPS x size of one response.</li>
+    <li>Estimate cache size: usually keep the hot 20% of data in cache.</li>
+    <li>Estimate server count = peak QPS / QPS one server can handle.</li>
+  </ol>
+
+  <h2 id="worked-example-url-shortener">6. Worked Example – URL Shortener<a class="anchor" href="#worked-example-url-shortener" aria-label="Link to this section">#</a></h2>
+  <p><strong>Assumptions:</strong></p>
+  <ul>
+    <li>100 million new URLs per month. Read to write ratio is 100:1.</li>
+    <li>Each record is about 500 bytes. Keep data for 5 years.</li>
+  </ul>
+  <p><strong>Calculations:</strong></p>
+  <ul>
+    <li>Write QPS = 100 million / 2.5 million seconds = about 40 writes per second.</li>
+    <li>Read QPS = 40 x 100 = about 4,000 reads per second. Peak maybe 10,000 per second.</li>
+    <li>Total URLs in 5 years = 100 million x 12 x 5 = 6 billion.</li>
+    <li>Storage = 6 billion x 500 bytes = 3 TB. This is small, so one sharded or replicated database is enough.</li>
+    <li>Cache: if 20% of URLs give 80% of reads, cache about 20% of one day's reads. A few GB of <a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a> is enough.</li>
+  </ul>
+  <p><strong>Conclusion:</strong> read-heavy system, storage is small, so cache plus <a class="xref" href="sharding_and_replication.html#replication">read replicas</a> will solve it.</p>
+
+  <h2 id="worked-example-photo-upload-app">7. Worked Example – Photo Upload App<a class="anchor" href="#worked-example-photo-upload-app" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>10 million DAU. Each user uploads 1 photo per day. Photo size is 2 MB.</li>
+    <li>Daily storage = 10 million x 2 MB = 20 TB per day.</li>
+    <li>Yearly storage = 20 TB x 365 = about 7.3 PB per year.</li>
+    <li>Upload QPS = 10 million / 86,400 = about 115 per second.</li>
+    <li>Conclusion: use <a class="xref" href="storage_systems.html#object-storage-basics">object storage</a>, CDN for delivery, and lifecycle rules to move old photos to cheaper storage.</li>
+  </ul>
+
+  <h2 id="tips">8. Tips<a class="anchor" href="#tips" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Round numbers freely. 86,400 seconds is treated as 100,000.</li>
+    <li>Write the calculation steps on the board so the interviewer can follow.</li>
+    <li>Always state assumptions first, and ask if they are fine.</li>
+    <li>After each number, say what it means for the design (for example "so one DB is enough" or "so we need sharding").</li>
+    <li>Do not waste too much time. Two to five minutes is enough.</li>
+  </ol>
+
+<!--examples-start-->
+  <h2 id="example-1-twitter-x-style-service">9. Example 1 – Twitter / X Style Service<a class="anchor" href="#example-1-twitter-x-style-service" aria-label="Link to this section">#</a></h2>
+  <p><strong>Assumptions:</strong> 200 million daily users. Each user posts 2 tweets per day and reads 100 tweets per day. A tweet is about 300 bytes. 10% of tweets have an image of 500 KB.</p>
+  <ul>
+    <li>Tweets per day = 200 million x 2 = 400 million.</li>
+    <li>Write QPS = 400 million / 86,400 = about 4,600 per second (round to 5,000). Peak = about 15,000 per second.</li>
+    <li>Reads per day = 200 million x 100 = 20 billion. Read QPS = about 230,000 per second.</li>
+    <li>Text storage = 400 million x 300 bytes = 120 GB per day = about 44 TB per year.</li>
+    <li>Image storage = 40 million x 500 KB = 20 TB per day = about 7 PB per year.</li>
+  </ul>
+  <p><strong>What the numbers tell us:</strong> reads are about 50 times more than writes, so we need heavy caching and read replicas. Images are the real storage problem, so they go to object storage and a CDN.</p>
+
+  <h2 id="example-2-whatsapp-messages">10. Example 2 – WhatsApp Messages<a class="anchor" href="#example-2-whatsapp-messages" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>1 billion daily users x 50 messages = 50 billion messages per day.</li>
+    <li>QPS = 50 billion / 86,400 = about 580,000 messages per second.</li>
+    <li>Storage = 50 billion x 100 bytes = 5 TB per day = about 1.8 PB per year.</li>
+    <li>If one chat server holds 100,000 connections, we need about 10,000 servers for 1 billion connections. So connection handling is the main scaling problem.</li>
+  </ul>
+
+  <h2 id="example-3-video-streaming-netflix-youtube-bandwidth">11. Example 3 – Video Streaming (Netflix / YouTube) Bandwidth<a class="anchor" href="#example-3-video-streaming-netflix-youtube-bandwidth" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>10 million people watching at the same time. HD video needs about 5 Mbps.</li>
+    <li>Bandwidth = 10 million x 5 Mbps = 50 million Mbps = 50 Tbps.</li>
+    <li>No single data center can send 50 Tbps. This number proves that we must use a CDN and place video servers inside the user's internet provider network.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Estimation is useful only when it drives a design decision. Always connect the numbers to a conclusion such as cache, sharding, CDN or number of servers.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="system_design_interview_approach.html">&larr; Interview Approach</a> &nbsp;|&nbsp; <a href="scalability.html">Scalability &rarr;</a></nav>
+</body>
+</html>

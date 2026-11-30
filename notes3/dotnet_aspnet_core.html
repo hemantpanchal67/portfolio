@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASP.NET Core – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_garbage_collection.html">&larr; Garbage Collection Deep Dive</a> &nbsp;|&nbsp; <a href="dotnet_entity_framework_core.html">Entity Framework Core &rarr;</a></nav>
+  <h1>ASP.NET Core – Notes</h1>
+  <p>The building blocks of an ASP.NET Core web application, explained with small examples.</p>
+
+  <h2 id="dependency-injection-lifetimes-and-captive-dependencies">1. Dependency Injection Lifetimes and Captive Dependencies<a class="anchor" href="#dependency-injection-lifetimes-and-captive-dependencies" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Captive dependency"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" role="img" aria-label="Captive dependency" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="40" width="230" height="66" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="135.0" y="69.7" font-weight="bold">ReportCache</tspan><tspan x="135.0" y="84.7" font-weight="normal">(Singleton: lives for the app)</tspan></text><rect x="450" y="40" width="280" height="66" rx="6" fill="#fde4e4" stroke="#d96060" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="590.0" y="69.7" font-weight="bold">ShopDb (DbContext)</tspan><tspan x="590.0" y="84.7" font-weight="normal">(Scoped: should live for one request)</tspan></text><line x1="250" y1="73" x2="450" y2="73" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="350.0" y="65.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="350.0" dy="0">holds it: captured, never released</tspan></text><rect x="380" y="160" width="120" height="40" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="440.0" y="184.2" font-weight="normal">Request 1</tspan></text><rect x="530" y="160" width="120" height="40" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="590.0" y="184.2" font-weight="normal">Request 2</tspan></text><line x1="440" y1="160" x2="520" y2="106" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><line x1="590" y1="160" x2="600" y2="106" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="20" y="175" text-anchor="start" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="20" dy="0">Same DbContext for every request:</tspan><tspan x="20" dy="15">not thread-safe, stale data,</tspan><tspan x="20" dy="15">memory growth.</tspan></text></svg><figcaption>Diagram: a singleton that holds a scoped service captures it forever, so many requests share one DbContext.</figcaption></figure>
+  <ol>
+    <li>Dependency Injection (DI) means a class receives the objects it needs through its constructor instead of creating them with <code>new</code>. This makes code loosely coupled and easy to test.</li>
+    <li>ASP.NET Core has a built-in DI <a class="xref" href="docker_containers.html#about-containers">container</a>. We register services in <code>Program.cs</code> and the container creates and disposes them.</li>
+    <li>The <strong>lifetime</strong> decides how long an instance lives.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Lifetime</th><th>Meaning</th><th>Good for</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Transient</strong></td><td>A new instance every time it is requested</td><td>Light, <a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a> services</td></tr>
+      <tr><td><strong>Scoped</strong></td><td>One instance per scope. In a web app, one per HTTP request</td><td><code>DbContext</code>, unit of work, per-request data (current user)</td></tr>
+      <tr><td><strong>Singleton</strong></td><td>One instance for the whole application lifetime</td><td><a class="xref" href="caching.html#about-caching">Caches</a>, configuration, <code>HttpClient</code> factory, stateless helpers (must be <a class="xref" href="dotnet_concurrency_and_performance.html#thread-safety-and-race-conditions">thread-safe</a>)</td></tr>
+    </tbody>
+  </table>
+  <pre><code>builder.Services.AddTransient&lt;IEmailBuilder, EmailBuilder&gt;();
+builder.Services.AddScoped&lt;IOrderService, OrderService&gt;();
+builder.Services.AddSingleton&lt;IPriceCache, PriceCache&gt;();
+builder.Services.AddDbContext&lt;ShopDb&gt;(o =&gt; o.UseSqlServer(cs));   // scoped by default</code></pre>
+  <ol start="4">
+    <li><strong>Captive dependency:</strong> a longer-lived service holds a shorter-lived one. Example: a <strong>Singleton</strong> that takes a <strong>Scoped</strong> <code>DbContext</code> in its constructor. The scoped object is created once and then "captured" forever, so it lives as long as the singleton.</li>
+    <li>Problems: <code>DbContext</code> is not thread-safe, so many requests now use the same instance and fail randomly. Its <a class="xref" href="dotnet_entity_framework_core.html#change-tracking">change tracker</a> grows and keeps old data (stale data and memory growth). The connection is held for too long.</li>
+    <li><strong>Rule:</strong> a service may depend only on services with the same or a longer lifetime. Singleton can use Singleton. Scoped can use Scoped and Singleton. Transient can use anything.</li>
+    <li>In development, ASP.NET Core checks this (<code>ValidateScopes</code>) and throws an error at startup. Keep it on.</li>
+    <li><strong>Fix:</strong> if a singleton or a background service needs a scoped service, inject <code>IServiceScopeFactory</code>, create a scope for each piece of work, resolve the service inside it, and dispose the scope. For <code>DbContext</code> you can also inject <code>IDbContextFactory&lt;T&gt;</code>.</li>
+    <li>Do not resolve services with <code>IServiceProvider.GetService</code> inside normal classes (service locator). It hides dependencies.</li>
+  </ol>
+  <pre><code>public class PriceRefresher : BackgroundService          // singleton
+{
+    private readonly IServiceScopeFactory _scopes;
+    public PriceRefresher(IServiceScopeFactory scopes) =&gt; _scopes = scopes;
+
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            using var scope = _scopes.CreateScope();                 // new scope for each run
+            var db = scope.ServiceProvider.GetRequiredService&lt;ShopDb&gt;();
+            // ... use db ...
+            await Task.Delay(TimeSpan.FromMinutes(5), ct);
+        }
+    }
+}</code></pre>
+
+  <h2 id="middleware-pipeline-and-order">2. Middleware Pipeline and Order<a class="anchor" href="#middleware-pipeline-and-order" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Middleware pipeline"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 215" role="img" aria-label="Middleware pipeline" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><line x1="10" y1="22" x2="750" y2="22" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="380.0" y="16.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="380.0" dy="0">Request</tspan></text><rect x="10" y="40" width="82" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="51.0" y="61.85" font-weight="normal">Exception</tspan><tspan x="51.0" y="75.85" font-weight="normal">handler</tspan></text><rect x="102" y="40" width="82" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="143.0" y="61.85" font-weight="normal">HTTPS</tspan><tspan x="143.0" y="75.85" font-weight="normal">redirect</tspan></text><rect x="194" y="40" width="82" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="235.0" y="61.85" font-weight="normal">Static</tspan><tspan x="235.0" y="75.85" font-weight="normal">files</tspan></text><rect x="286" y="40" width="82" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="327.0" y="68.85" font-weight="normal">Routing</tspan></text><rect x="378" y="40" width="82" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="419.0" y="68.85" font-weight="normal">CORS</tspan></text><rect x="470" y="40" width="82" height="50" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="511.0" y="61.85" font-weight="normal">AuthN</tspan><tspan x="511.0" y="75.85" font-weight="normal">(who?)</tspan></text><rect x="562" y="40" width="82" height="50" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="603.0" y="61.85" font-weight="normal">AuthZ</tspan><tspan x="603.0" y="75.85" font-weight="normal">(allowed?)</tspan></text><rect x="654" y="40" width="82" height="50" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="695.0" y="61.85" font-weight="normal">Endpoint</tspan><tspan x="695.0" y="75.85" font-weight="normal">(action)</tspan></text><line x1="750" y1="112" x2="10" y2="112" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="380.0" y="128.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="380.0" dy="0">Response (reverse order)</tspan></text><rect x="480" y="160" width="250" height="40" rx="6" fill="#fde4e4" stroke="#d96060" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="605.0" y="183.85" font-weight="normal">401 / 403 returned here: short-circuit</tspan></text><line x1="603" y1="90" x2="603" y2="160" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/></svg><figcaption>Diagram: the request goes through the middleware in order. The response comes back in reverse order. Any middleware can stop the request.</figcaption></figure>
+  <ol>
+    <li>Middleware is a piece of code that handles an HTTP request. The request passes through a chain of middleware components, reaches the endpoint (controller or minimal API), and the response travels back through the same chain in reverse order.</li>
+    <li>Each middleware can: do work before the next one, call <code>next()</code> to pass the request on, do work after the response comes back, or <strong>short-circuit</strong> (return a response without calling the next one).</li>
+    <li>Ways to add middleware: <code>app.Use(...)</code> (can call next), <code>app.Run(...)</code> (terminal, no next), <code>app.Map(...)</code> (branch by path), or a custom class.</li>
+    <li><strong>The order is very important</strong>, because the request runs in the order in which they are added.</li>
+  </ol>
+  <p>Recommended order:</p>
+  <ol>
+    <li><code>UseExceptionHandler</code> (first, so it catches errors from everything after it) and <code>UseHsts</code></li>
+    <li><code>UseHttpsRedirection</code></li>
+    <li><code>UseStaticFiles</code> (static files return early without touching the rest)</li>
+    <li><code>UseRouting</code></li>
+    <li><code>UseCors</code> (after routing, before authentication)</li>
+    <li><code>UseAuthentication</code> (who are you?)</li>
+    <li><code>UseAuthorization</code> (what may you do?)</li>
+    <li>Custom middleware (logging, <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limiting</a>, ...) as needed</li>
+    <li>Endpoints: <code>MapControllers()</code>, <code>MapGet(...)</code></li>
+  </ol>
+  <pre><code>app.UseExceptionHandler();
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseCors();
+app.UseAuthentication();     // must come BEFORE authorization
+app.UseAuthorization();
+app.MapControllers();
+
+// custom inline middleware
+app.Use(async (context, next) =&gt;
+{
+    var sw = Stopwatch.StartNew();
+    await next();                                    // go to the next middleware
+    app.Logger.LogInformation("{Path} took {Ms} ms", context.Request.Path, sw.ElapsedMilliseconds);
+});</code></pre>
+  <ol start="5">
+    <li>Wrong order examples: <code>UseAuthorization</code> before <code>UseAuthentication</code> means the user is never identified, so every request is rejected. <code>UseCors</code> after the endpoints means browser calls fail with CORS errors. An exception handler placed last cannot catch earlier errors.</li>
+  </ol>
+
+  <h2 id="filters-action-authorization-exception">3. Filters (Action, Authorization, Exception)<a class="anchor" href="#filters-action-authorization-exception" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Filters run <strong>inside the MVC / controller part</strong> of the pipeline, around an action method. Unlike middleware, they know about controllers, action arguments, model state and action results.</li>
+    <li>Filter types in the order they run:
+      <ul>
+        <li><strong>Authorization filters</strong> – first. Decide if the user may continue (<code>[Authorize]</code> is one).</li>
+        <li><strong>Resource filters</strong> – before and after model binding. Good for caching.</li>
+        <li><strong>Action filters</strong> – just before and after the action method runs. Good for logging, validation, changing arguments or results.</li>
+        <li><strong>Exception filters</strong> – handle exceptions thrown by actions or filters.</li>
+        <li><strong>Result filters</strong> – before and after the result (such as <code>Ok(...)</code>) is executed.</li>
+      </ul>
+    </li>
+    <li>Add a filter to one action with an attribute, to one controller, or to every controller globally (<code>options.Filters.Add(...)</code>).</li>
+    <li>Filters support dependency injection by using <code>[ServiceFilter]</code> or <code>[TypeFilter]</code>.</li>
+    <li><strong>Middleware vs filter:</strong> use middleware for things that apply to every request (<a class="xref" href="securing_microservices.html#secure-communication-https-tls">HTTPS</a>, logging, global exceptions, CORS). Use filters for logic that needs MVC details (check the action argument, return an <code>IActionResult</code>, validate the model).</li>
+    <li>In .NET 8 and later, the preferred way to handle exceptions globally is <code>IExceptionHandler</code> with <code>UseExceptionHandler()</code>, which works for both MVC and minimal APIs.</li>
+  </ol>
+  <pre><code>public class AuditActionFilter : IAsyncActionFilter
+{
+    private readonly ILogger&lt;AuditActionFilter&gt; _log;
+    public AuditActionFilter(ILogger&lt;AuditActionFilter&gt; log) =&gt; _log = log;
+
+    public async Task OnActionExecutionAsync(ActionExecutingContext ctx, ActionExecutionDelegate next)
+    {
+        _log.LogInformation("Starting {Action}", ctx.ActionDescriptor.DisplayName);
+        var executed = await next();                          // runs the action
+        _log.LogInformation("Finished with status {Code}", (executed.Result as ObjectResult)?.StatusCode);
+    }
+}
+
+builder.Services.AddControllers(o =&gt; o.Filters.Add&lt;AuditActionFilter&gt;());</code></pre>
+
+  <h2 id="configuration-and-options-pattern-ioptions-ioptionssnapshot-ioptionsmonitor">4. Configuration and Options Pattern (IOptions / IOptionsSnapshot / IOptionsMonitor)<a class="anchor" href="#configuration-and-options-pattern-ioptions-ioptionssnapshot-ioptionsmonitor" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Configuration comes from many <strong>providers</strong>. They are read in order, and a later provider overrides an earlier one:
+      <ol>
+        <li><code>appsettings.json</code></li>
+        <li><code>appsettings.{Environment}.json</code> (for example <code>appsettings.Production.json</code>)</li>
+        <li>User secrets (development only)</li>
+        <li>Environment variables (in containers and cloud, use <code>__</code> for nesting: <code>ConnectionStrings__Default</code>)</li>
+        <li>Command-line arguments</li>
+      </ol>
+    </li>
+    <li>Secrets such as passwords and keys must not be in <code>appsettings.json</code> in Git. Use User Secrets in development and Azure <a class="xref" href="securing_microservices.html#secrets-management">Key Vault</a> or environment variables in production.</li>
+    <li>The <strong>Options pattern</strong> binds a configuration section to a strongly-typed class, so we do not read raw strings everywhere.</li>
+    <li>Add validation with <code>ValidateDataAnnotations()</code> and <code>ValidateOnStart()</code>, so a wrong setting stops the application at startup instead of failing later.</li>
+  </ol>
+  <pre><code>// appsettings.json: { "Payment": { "BaseUrl": "https://pay.example.com", "TimeoutSeconds": 5 } }
+public class PaymentOptions
+{
+    [Required, Url] public string BaseUrl { get; set; } = "";
+    [Range(1, 60)]  public int TimeoutSeconds { get; set; }
+}
+
+builder.Services.AddOptions&lt;PaymentOptions&gt;()
+    .Bind(builder.Configuration.GetSection("Payment"))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+public class PaymentClient(IOptions&lt;PaymentOptions&gt; options) { private readonly PaymentOptions _o = options.Value; }</code></pre>
+  <table>
+    <thead><tr><th>Interface</th><th>Lifetime</th><th>Sees changes in the file?</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td><code>IOptions&lt;T&gt;</code></td><td>Singleton</td><td>No. Read once at startup</td><td>Settings never change while the app runs</td></tr>
+      <tr><td><code>IOptionsSnapshot&lt;T&gt;</code></td><td>Scoped</td><td>Yes. Re-read at the start of each request</td><td>Settings may change, and you want one stable value during a request</td></tr>
+      <tr><td><code>IOptionsMonitor&lt;T&gt;</code></td><td>Singleton</td><td>Yes. Always current value, and an <code>OnChange</code> callback</td><td>Singletons and background services that need live values</td></tr>
+    </tbody>
+  </table>
+  <p>Note: <code>IOptionsSnapshot</code> is scoped, so it cannot be injected into a singleton (captive dependency). Use <code>IOptionsMonitor</code> there.</p>
+
+  <h2 id="routing-and-model-binding">5. Routing and Model Binding<a class="anchor" href="#routing-and-model-binding" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Routing</strong> matches the incoming URL and HTTP method to an endpoint. ASP.NET Core uses <strong>endpoint routing</strong>: <code>UseRouting</code> chooses the endpoint, and later middleware (authorization, CORS) can see which endpoint was chosen.</li>
+    <li>Use <strong>attribute routing</strong> for APIs: <code>[Route("api/orders")]</code>, <code>[HttpGet("{id:int}")]</code>.</li>
+    <li>Route constraints narrow the match: <code>{id:int}</code>, <code>{code:alpha}</code>, <code>{date:datetime}</code>, <code>{id:guid}</code>.</li>
+    <li><strong>Model binding</strong> converts request data (route values, query string, headers, body, form) into C# parameters and objects.</li>
+    <li>Binding sources: <code>[FromRoute]</code>, <code>[FromQuery]</code>, <code>[FromBody]</code> (JSON), <code>[FromHeader]</code>, <code>[FromForm]</code>, <code>[FromServices]</code>.</li>
+    <li>With the <code>[ApiController]</code> attribute, the source is inferred (complex types come from the body, simple types from route or query), and invalid models automatically return <code>400</code> with <code>ProblemDetails</code>.</li>
+    <li>Validation uses data annotations (<code>[Required]</code>, <code>[StringLength]</code>) or FluentValidation. Use DTOs instead of binding directly to database entities, to prevent over-posting (mass assignment).</li>
+  </ol>
+  <pre><code>[ApiController]
+[Route("api/customers/{customerId:int}/orders")]
+public class OrdersController : ControllerBase
+{
+    [HttpGet("{orderId:int}")]                                       // GET api/customers/5/orders/9?includeItems=true
+    public ActionResult&lt;OrderDto&gt; Get(int customerId, int orderId, [FromQuery] bool includeItems = false) { ... }
+
+    [HttpPost]                                                       // POST body: JSON
+    public IActionResult Create(int customerId, [FromBody] CreateOrderDto dto) { ... }   // 400 if dto is invalid
+}</code></pre>
+
+  <h2 id="authentication-vs-authorization-jwt-oauth2-cookies">6. Authentication vs Authorization (JWT, OAuth2, Cookies)<a class="anchor" href="#authentication-vs-authorization-jwt-oauth2-cookies" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Authentication</strong> = who are you? <strong>Authorization</strong> = what are you allowed to do? In HTTP: failed authentication gives <code>401 Unauthorized</code>, failed authorization gives <code>403 Forbidden</code>.</li>
+    <li><strong>Cookie authentication:</strong> after login, the server sets an encrypted cookie. The browser sends it automatically. Best for server-rendered web apps (MVC, Razor Pages). Protect against <a class="xref" href="securing_microservices.html#common-security-attacks">CSRF</a>.</li>
+    <li><strong><a class="xref" href="securing_microservices.html#jwt-json-web-token">JWT</a> bearer:</strong> the client sends <code>Authorization: Bearer &lt;token&gt;</code>. The API validates the signature, issuer, audience and expiry. Best for APIs, SPAs and mobile apps. Stateless, so it scales easily.</li>
+    <li><strong><a class="xref" href="securing_microservices.html#authentication">OAuth 2.0</a></strong> is a framework for delegated authorization (letting an app access resources). <strong>OpenID Connect (OIDC)</strong> adds login (identity) on top of OAuth 2.0.</li>
+    <li>Common flows: <strong>Authorization Code + PKCE</strong> for web, SPA and mobile apps with a user. <strong>Client Credentials</strong> for service-to-service calls with no user.</li>
+    <li>Use an identity provider (Microsoft <a class="xref" href="azure_cloud.html#identity-and-security">Entra ID</a>, Keycloak, Auth0, Duende IdentityServer) instead of writing your own login system.</li>
+    <li><strong>Authorization styles:</strong> <a class="xref" href="securing_microservices.html#authorization">role-based</a> (<code>[Authorize(Roles = "Admin")]</code>), policy-based (<code>[Authorize(Policy = "CanRefund")]</code>), and resource-based (check if this user owns this order).</li>
+    <li>Keep access tokens short-lived (for example 15 minutes) and use refresh tokens.</li>
+  </ol>
+  <pre><code>builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =&gt;
+    {
+        o.Authority = "https://login.microsoftonline.com/{tenant}/v2.0";
+        o.Audience  = "api://shop-api";           // validates issuer, audience, signature, expiry
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("CanRefund", p =&gt; p.RequireClaim("scope", "payments.refund"));
+
+app.MapPost("/refunds", (RefundDto dto) =&gt; Results.Ok()).RequireAuthorization("CanRefund");</code></pre>
+
+  <h2 id="minimal-apis-vs-controllers">7. Minimal APIs vs Controllers<a class="anchor" href="#minimal-apis-vs-controllers" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Minimal APIs</th><th>Controllers (MVC)</th></tr></thead>
+    <tbody>
+      <tr><td>Endpoints are written as lambdas in <code>Program.cs</code> or in extension methods</td><td>Classes that inherit <code>ControllerBase</code>, with attributes</td></tr>
+      <tr><td>Less code, faster startup, low overhead; works well with <a class="xref" href="dotnet_platform_basics.html#clr-jit-il-and-aot">Native AOT</a></td><td>Rich built-in features: filters, model binding, validation, content negotiation, conventions</td></tr>
+      <tr><td>Group endpoints with <code>MapGroup</code>; filters are <code>IEndpointFilter</code></td><td>Familiar structure for large teams and large APIs</td></tr>
+      <tr><td>Good for <a class="xref" href="microservices.html#about-microservices">microservices</a> and small APIs</td><td>Good for big applications with many endpoints and shared behaviour</td></tr>
+    </tbody>
+  </table>
+  <pre><code>var orders = app.MapGroup("/api/orders").RequireAuthorization();
+
+orders.MapGet("/{id:int}", async (int id, IOrderService svc) =&gt;
+    await svc.FindAsync(id) is { } order ? Results.Ok(order) : Results.NotFound());
+
+orders.MapPost("/", async (CreateOrderDto dto, IOrderService svc) =&gt;
+{
+    var id = await svc.CreateAsync(dto);
+    return Results.Created($"/api/orders/{id}", new { id });
+});</code></pre>
+  <p>Both models run on the same engine and can be mixed in one application. Choose based on the team and the size of the API, not on performance alone.</p>
+
+  <h2 id="background-services-ihostedservice">8. Background Services (IHostedService)<a class="anchor" href="#background-services-ihostedservice" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A hosted service is a long-running task that starts and stops with the application. Use it for jobs such as processing a queue, sending emails, refreshing a cache or running a timer.</li>
+    <li><code>IHostedService</code> has <code>StartAsync</code> and <code>StopAsync</code>. The easier way is to inherit <code>BackgroundService</code> and override <code>ExecuteAsync(CancellationToken)</code>.</li>
+    <li>Register with <code>builder.Services.AddHostedService&lt;MyWorker&gt;()</code>. The service is a <strong>singleton</strong>, so use <code>IServiceScopeFactory</code> to get scoped services such as <code>DbContext</code>.</li>
+    <li>Always respect the <code>CancellationToken</code>, so the application can stop gracefully (finish the current work and exit).</li>
+    <li>Do not let exceptions escape from <code>ExecuteAsync</code>. In .NET 6 and later an unhandled exception stops the whole host. Catch, log and continue, or retry.</li>
+    <li>Use <code>PeriodicTimer</code> for repeating work, and <code>Channel&lt;T&gt;</code> as an in-memory queue between the API and the worker.</li>
+    <li>If the application runs on many instances, the job runs on <strong>every</strong> instance. Use a distributed lock, a queue, or a scheduler such as Hangfire or Quartz when the job must run only once.</li>
+    <li>A background service dies with the process. For important or long jobs, use a durable queue (<a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>, <a class="xref" href="message_queues_and_events.html#about-message-queue">RabbitMQ</a>) or a separate worker service.</li>
+  </ol>
+  <pre><code>public class EmailWorker(Channel&lt;EmailJob&gt; queue, ILogger&lt;EmailWorker&gt; log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        await foreach (var job in queue.Reader.ReadAllAsync(ct))
+        {
+            try { await SendAsync(job, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            { log.LogError(ex, "Email {Id} failed", job.Id); }        // do not crash the host
+        }
+    }
+}</code></pre>
+
+  <h2 id="health-checks-and-logging">9. Health Checks and Logging<a class="anchor" href="#health-checks-and-logging" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong><a class="xref" href="load_balancing.html#health-checks">Health checks</a></strong> are endpoints that tell <a class="xref" href="load_balancing.html#about-load-balancer">load balancers</a>, <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a> and monitoring whether the application is healthy.</li>
+    <li><strong>Liveness</strong> asks "is the process alive?" (if not, restart it). <strong>Readiness</strong> asks "can it take traffic now?" (database and cache reachable). Do not put slow dependency checks in the liveness endpoint, or a database problem will restart every pod.</li>
+    <li>Add checks with packages such as <code>AspNetCore.HealthChecks.SqlServer</code> and <code>.Redis</code>, and expose them with <code>MapHealthChecks</code>. Use tags to separate liveness and readiness.</li>
+    <li><strong>Logging</strong> uses <code>ILogger&lt;T&gt;</code>. Log levels: Trace, Debug, Information, Warning, Error, Critical.</li>
+    <li>Use <strong>structured logging</strong> with message templates: <code>LogInformation("Order {OrderId} placed", id)</code>. The values are stored as searchable fields. Do not use string interpolation (<code>$"Order {id}"</code>) in log calls.</li>
+    <li>Do not log secrets, tokens or personal data. Use <strong>scopes</strong> (<code>BeginScope</code>) or a <a class="xref" href="observability_and_monitoring.html#logging">correlation ID</a> to tie together all logs of one request.</li>
+    <li>Control volume with log level filters in configuration (<code>Logging:LogLevel</code>), for example Information for your code, Warning for Microsoft namespaces.</li>
+    <li>Use a provider such as <a class="xref" href="dotnet_devops_and_tooling.html#serilog-and-opentelemetry">Serilog</a> or the OpenTelemetry logger to send logs to Seq, <a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a> or <a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>.</li>
+  </ol>
+  <pre><code>builder.Services.AddHealthChecks()
+    .AddSqlServer(cs, tags: new[] { "ready" })
+    .AddRedis(redisCs, tags: new[] { "ready" });
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ =&gt; false });        // no dependencies
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c =&gt; c.Tags.Contains("ready") });
+
+_logger.LogInformation("Order {OrderId} placed by {CustomerId} for {Total}", order.Id, order.CustomerId, order.Total);</code></pre>
+
+  <h2 id="examples-in-detail">10. Examples in Detail<a class="anchor" href="#examples-in-detail" aria-label="Link to this section">#</a></h2>
+  <p><strong>Example 1 – Journey of <code>GET /api/orders/5</code> with a JWT</strong></p>
+  <ol>
+    <li>The request arrives at Kestrel (the web server).</li>
+    <li><code>UseExceptionHandler</code> wraps everything after it, to catch errors.</li>
+    <li><code>UseHttpsRedirection</code> – already HTTPS, continue. <code>UseStaticFiles</code> – not a file, continue.</li>
+    <li><code>UseRouting</code> matches <code>/api/orders/5</code> to <code>OrdersController.Get(int id)</code> and remembers this endpoint.</li>
+    <li><code>UseAuthentication</code> reads the Bearer token, validates the signature and expiry, and builds the user (<code>HttpContext.User</code>).</li>
+    <li><code>UseAuthorization</code> sees <code>[Authorize]</code> on the endpoint and checks the user. If not allowed: 401 or 403 and the pipeline stops here.</li>
+    <li>MVC runs the filters, model binding converts <code>5</code> to an int, the action runs, and the result is converted to JSON.</li>
+    <li>The response travels back through the middleware (the logging middleware prints "took 12 ms") and goes to the client.</li>
+  </ol>
+  <p><strong>Example 2 – A captive dependency bug</strong></p>
+  <ul>
+    <li>A developer registers <code>services.AddSingleton&lt;ReportCache&gt;()</code> and the constructor takes <code>ShopDb</code> (scoped).</li>
+    <li>In development, validation throws: "Cannot consume scoped service 'ShopDb' from singleton 'ReportCache'". The developer turns validation off to "fix" the error.</li>
+    <li>In production, many requests share one <code>DbContext</code>. Random errors appear: "A second operation was started on this context instance", and old data is returned from the tracker.</li>
+    <li>Right fix: inject <code>IDbContextFactory&lt;ShopDb&gt;</code> (or <code>IServiceScopeFactory</code>) and create a short-lived context for each operation.</li>
+  </ul>
+  <p><strong>Example 3 – Changing a setting without restarting</strong></p>
+  <ul>
+    <li>A feature flag <code>Features:NewCheckout</code> is stored in a configuration source that supports reload (Azure App Configuration or a JSON file with <code>reloadOnChange</code>).</li>
+    <li>A singleton service reads it through <code>IOptionsMonitor&lt;FeatureOptions&gt;.CurrentValue</code>, so a change takes effect in seconds.</li>
+    <li>A scoped controller can use <code>IOptionsSnapshot</code>, so the value stays constant during one request.</li>
+    <li>A service using <code>IOptions&lt;T&gt;</code> would keep the old value until the next deployment.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Important interview point:</strong> know the three DI lifetimes and the captive dependency problem, the correct middleware order (authentication before authorization), IOptions vs Snapshot vs Monitor, 401 vs 403, and always use IServiceScopeFactory inside background services.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_garbage_collection.html">&larr; Garbage Collection Deep Dive</a> &nbsp;|&nbsp; <a href="dotnet_entity_framework_core.html">Entity Framework Core &rarr;</a></nav>
+</body>
+</html>

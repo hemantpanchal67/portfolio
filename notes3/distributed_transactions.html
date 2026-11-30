@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Distributed Transactions – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="service_discovery_and_service_mesh.html">&larr; Service Discovery and Service Mesh</a> &nbsp;|&nbsp; <a href="rate_limiting.html">Rate Limiting &rarr;</a></nav>
+  <h1>Distributed Transactions – Notes</h1>
+
+  <h2 id="the-problem">1. The Problem<a class="anchor" href="#the-problem" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>In a <a class="xref" href="microservices.html#monolithic-vs-microservices">monolith</a> with one database, a normal transaction keeps all changes together (<a class="xref" href="databases_sql_vs_nosql.html#acid">ACID</a>).</li>
+    <li>In <a class="xref" href="microservices.html#about-microservices">microservices</a>, each service has its own database, so one business operation touches many databases.</li>
+    <li>One database transaction cannot cover them all.</li>
+    <li>Example: Place Order needs Order Service, Payment Service and Inventory Service. If payment succeeds but inventory fails, we have an inconsistent state.</li>
+  </ol>
+
+  <h2 id="two-phase-commit-2pc">2. Two-Phase Commit (2PC)<a class="anchor" href="#two-phase-commit-2pc" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A coordinator controls all participants.</li>
+    <li>Phase 1 (Prepare): coordinator asks all participants "can you commit?" All lock their data and say yes or no.</li>
+    <li>Phase 2 (Commit): if all say yes, coordinator tells everyone to commit. If anyone says no, everyone rolls back.</li>
+    <li>It gives <a class="xref" href="cap_theorem_and_consistency.html#consistency-models">strong consistency</a>.</li>
+    <li>Problems: locks are held while waiting, it is slow, and the coordinator is a <a class="xref" href="high_availability_and_fault_tolerance.html#about-high-availability">single point of failure</a>.</li>
+    <li>Not suitable for most microservices or <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a> systems. It does not scale well.</li>
+  </ol>
+
+  <h2 id="saga-pattern">3. Saga Pattern<a class="anchor" href="#saga-pattern" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Saga with compensation"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-label="Saga with compensation" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="15" y="20" width="160" height="60" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="95.0" y="39.2" font-weight="bold">1. Order Service</tspan><tspan x="95.0" y="54.2" font-weight="normal">Create order</tspan><tspan x="95.0" y="69.2" font-weight="normal">(Pending)</tspan></text><rect x="205" y="20" width="160" height="60" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="285.0" y="46.7" font-weight="bold">2. Payment Service</tspan><tspan x="285.0" y="61.7" font-weight="normal">Charge customer</tspan></text><rect x="395" y="20" width="160" height="60" rx="6" fill="#fde4e4" stroke="#d96060" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="475.0" y="39.2" font-weight="bold">3. Inventory Service</tspan><tspan x="475.0" y="54.2" font-weight="normal">Reserve stock</tspan><tspan x="475.0" y="69.2" font-weight="normal">FAILS</tspan></text><rect x="585" y="20" width="160" height="60" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5" stroke-dasharray="5 4"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="665.0" y="39.2" font-weight="bold">4. Order Service</tspan><tspan x="665.0" y="54.2" font-weight="normal">Confirm order</tspan><tspan x="665.0" y="69.2" font-weight="normal">(not reached)</tspan></text><line x1="175" y1="50" x2="205" y2="50" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="365" y1="50" x2="395" y2="50" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="555" y1="50" x2="585" y2="50" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><rect x="205" y="160" width="160" height="56" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="285.0" y="184.7" font-weight="bold">Refund payment</tspan><tspan x="285.0" y="199.7" font-weight="normal">(compensation)</tspan></text><rect x="15" y="160" width="160" height="56" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="95.0" y="184.7" font-weight="bold">Cancel order</tspan><tspan x="95.0" y="199.7" font-weight="normal">(compensation)</tspan></text><line x1="450" y1="80" x2="340" y2="160" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="420.0" y="120.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="420.0" dy="0">failure</tspan></text><line x1="205" y1="188" x2="175" y2="188" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/></svg><figcaption>Diagram: Saga for Place Order. When stock reservation fails, earlier steps are undone by compensating actions.</figcaption></figure>
+  <ol>
+    <li>Saga splits one big transaction into a series of small local transactions, one per service.</li>
+    <li>Each service completes its own local transaction, then triggers the next step.</li>
+    <li>If a step fails, previous steps are undone by running <strong>compensating transactions</strong>.</li>
+    <li>Data is eventually consistent, not instantly consistent.</li>
+    <li>Compensation is a business undo, not a database rollback. Example: "Refund payment" cancels "Charge payment".</li>
+  </ol>
+  <p><strong>Example – Place Order:</strong></p>
+  <ul>
+    <li>Step 1: Order Service creates the order with status Pending.</li>
+    <li>Step 2: Payment Service charges the customer.</li>
+    <li>Step 3: Inventory Service reserves the stock.</li>
+    <li>Step 4: Order Service marks the order Confirmed.</li>
+    <li>If Step 3 fails: Payment Service refunds the money (compensation), and Order Service marks the order Cancelled.</li>
+  </ul>
+
+  <h2 id="saga-types">4. Saga Types<a class="anchor" href="#saga-types" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Choreography</th><th>Orchestration</th></tr></thead>
+    <tbody>
+      <tr><td>No central controller. Each service listens to events and publishes the next event.</td><td>A central orchestrator tells each service what to do and when.</td></tr>
+      <tr><td>Simple for 2–3 steps, loosely coupled</td><td>Better for many steps and complex flows</td></tr>
+      <tr><td>Hard to see the whole flow; risk of circular dependency</td><td>Flow is easy to see, track and debug</td></tr>
+      <tr><td>Orchestrator not needed</td><td>Orchestrator can become a complex central piece</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="outbox-pattern">5. Outbox Pattern<a class="anchor" href="#outbox-pattern" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Problem: updating the database and sending an event are two separate actions. One can succeed and the other fail.</li>
+    <li>Solution: in one local transaction, save the data and also write the event to an Outbox table.</li>
+    <li>A background worker reads the Outbox table and publishes events to the <a class="xref" href="message_queues_and_events.html#about-message-queue">message broker</a>. Then it marks them as sent.</li>
+    <li>Events are published at least once, so consumers must be <a class="xref" href="message_queues_and_events.html#idempotency">idempotent</a>.</li>
+  </ol>
+
+  <h2 id="inbox-idempotent-consumer">6. Inbox / Idempotent Consumer<a class="anchor" href="#inbox-idempotent-consumer" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Consumer stores the id of every processed message in an Inbox table.</li>
+    <li>If the same message comes again, it is skipped.</li>
+    <li>This protects against duplicate delivery.</li>
+  </ol>
+
+  <h2 id="other-techniques">7. Other Techniques<a class="anchor" href="#other-techniques" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Technique</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>TCC (Try-Confirm-Cancel)</td><td>Reserve resources first (Try), then Confirm or Cancel. Used in payment and booking systems.</td></tr>
+      <tr><td>Reservation / Pending state</td><td>Hold stock or seat temporarily with an expiry time. Release it if the order is not completed.</td></tr>
+      <tr><td>Idempotency key</td><td>Retry is safe, because the same request is not processed twice.</td></tr>
+      <tr><td>Reconciliation job</td><td>A scheduled job compares data between services and fixes differences.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="2pc-vs-saga">8. 2PC vs Saga<a class="anchor" href="#2pc-vs-saga" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>2PC</th><th>Saga</th></tr></thead>
+    <tbody>
+      <tr><td>Strong consistency</td><td>Eventual consistency</td></tr>
+      <tr><td>Locks resources, slower</td><td>No long locks, <a class="xref" href="scalability.html#about-scalability">scalable</a></td></tr>
+      <tr><td>Automatic rollback</td><td>Needs compensating actions written by us</td></tr>
+      <tr><td>Tight coupling</td><td>Loose coupling</td></tr>
+      <tr><td>Rare in microservices</td><td>Common in microservices</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="design-tips">9. Design Tips<a class="anchor" href="#design-tips" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Best case: design service boundaries so one transaction stays inside one service.</li>
+    <li>Each Saga step and each compensation must be idempotent.</li>
+    <li>Keep the Saga state (Pending, Confirmed, Cancelled) visible in the database.</li>
+    <li>Add timeouts so a stuck Saga does not stay pending forever.</li>
+    <li>Add logging and <a class="xref" href="observability_and_monitoring.html#logging">correlation IDs</a> to track a Saga across services.</li>
+  </ol>
+  <p><strong>Tools:</strong> MassTransit Saga State Machine, NServiceBus Sagas, Azure Durable Functions, Temporal, Camunda, Dapr Workflow.</p>
+
+<!--examples-start-->
+  <h2 id="example-1-trip-booking-on-makemytrip-flight-hotel-cab-saga">10. Example 1 – Trip Booking on MakeMyTrip (Flight + Hotel + Cab Saga)<a class="anchor" href="#example-1-trip-booking-on-makemytrip-flight-hotel-cab-saga" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Step 1:</strong> Flight Service books the seat. Success.</li>
+    <li><strong>Step 2:</strong> Hotel Service reserves the room. Success.</li>
+    <li><strong>Step 3:</strong> Cab Service books the airport pickup. <strong>Fails</strong>, because no cab is available.</li>
+    <li><strong>Compensation:</strong> the Saga now runs undo actions in reverse order. Hotel Service cancels the room. Flight Service cancels the seat.</li>
+    <li>Payment Service refunds the money. The customer gets the message "Booking failed, full refund in 3–5 days".</li>
+    <li>The system moves from "Pending" to "Cancelled". At no time did it hold a distributed database lock across three companies' systems.</li>
+  </ol>
+  <p>Note: compensation is a business action such as "cancel booking". It is not a database rollback. Sometimes it has a cost (cancellation fee), so the business must design it.</p>
+
+  <h2 id="example-2-food-order-payment-taken-but-restaurant-rejects">11. Example 2 – Food Order: Payment Taken but Restaurant Rejects<a class="anchor" href="#example-2-food-order-payment-taken-but-restaurant-rejects" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Order Service creates the order (Pending).</li>
+    <li>Payment Service captures Rs 450.</li>
+    <li>Restaurant Service rejects: "Kitchen closed".</li>
+    <li>Compensation 1: Payment Service refunds Rs 450.</li>
+    <li>Compensation 2: Order Service marks the order Cancelled and Notification Service tells the customer.</li>
+    <li>With <strong>orchestration</strong>, one Order Saga coordinator controls these steps. With <strong>choreography</strong>, each service listens to events (<code>PaymentCaptured</code>, <code>RestaurantRejected</code>) and reacts.</li>
+  </ol>
+
+  <h2 id="example-3-outbox-pattern-order-saved-but-event-lost">12. Example 3 – Outbox Pattern: "Order Saved but Event Lost"<a class="anchor" href="#example-3-outbox-pattern-order-saved-but-event-lost" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Problem:</strong> Order Service saves the order in SQL and then publishes <code>OrderPlaced</code> to <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a>. The app crashes between these two steps. The order exists, but no one ever learns about it. The customer is never charged and the warehouse never ships.</li>
+    <li><strong>With the Outbox:</strong> in one SQL transaction, the service inserts the order and inserts a row <code>(OrderPlaced, payload, sent = false)</code> in the Outbox table. Both are saved, or both fail.</li>
+    <li>A background worker reads unsent rows, publishes them to Kafka, and marks them as sent. If the worker crashes after publishing but before marking, the event is published twice. The consumer handles this with idempotency.</li>
+    <li>Result: no lost event, even when the server crashes at the worst moment.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> In microservices avoid 2PC. Use Saga with compensating actions, the Outbox pattern for reliable events, and idempotent consumers. Accept eventual consistency.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="service_discovery_and_service_mesh.html">&larr; Service Discovery and Service Mesh</a> &nbsp;|&nbsp; <a href="rate_limiting.html">Rate Limiting &rarr;</a></nav>
+</body>
+</html>

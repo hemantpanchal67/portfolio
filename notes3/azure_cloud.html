@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Azure Cloud – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="kubernetes.html">&larr; Kubernetes</a> &nbsp;|&nbsp; <a href="dotnet_platform_basics.html">.NET Platform Basics &rarr;</a></nav>
+  <h1>Azure Cloud – Notes</h1>
+  <p>The Azure services that appear most often in architect and .NET interviews, with a simple rule for choosing between them. Sections 6 to 10 cover Service Bus and the data platform (Data Lake, Data Factory, Databricks) with a lending business case.</p>
+
+  <h2 id="azure-basics-regions-zones-and-resource-hierarchy">1. Azure Basics: Regions, Zones and Resource Hierarchy<a class="anchor" href="#azure-basics-regions-zones-and-resource-hierarchy" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A <strong>region</strong> is a group of data centers in one geographic area (for example Central India, West Europe). Each region has a <strong>paired region</strong> for <a class="xref" href="high_availability_and_fault_tolerance.html#disaster-recovery-dr">disaster recovery</a>.</li>
+    <li>An <strong>Availability Zone (AZ)</strong> is a separate data center inside a region, with its own power, cooling and network. Spreading a service across zones protects against the failure of one data center.</li>
+    <li>Resources are organized in a hierarchy: <strong>Management group</strong> (many subscriptions) → <strong>Subscription</strong> (billing and access boundary) → <strong>Resource group</strong> (a logical <a class="xref" href="docker_containers.html#about-containers">container</a> with the same lifecycle) → <strong>Resource</strong> (a VM, a database, ...).</li>
+    <li>Everything goes through <strong>Azure Resource Manager (ARM)</strong>, whether you use the portal, CLI, PowerShell, Bicep or <a class="xref" href="interview_qa_deployment_and_terraform.html#q3-terraform-how-do-you-create-the-same-infrastructure-for-dev-test-and-prod">Terraform</a>. So <a class="xref" href="securing_microservices.html#authorization">RBAC</a>, tags and policies apply the same way everywhere.</li>
+    <li>Use <strong>tags</strong> (<code>env=prod</code>, <code>owner=lending-team</code>, <code>costcenter=123</code>) on every resource for cost reports and ownership.</li>
+    <li>Use one resource group per application and environment, so that a whole environment can be created or deleted together.</li>
+  </ol>
+
+  <h2 id="compute-options">2. Compute Options<a class="anchor" href="#compute-options" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Service</th><th>What it is</th><th>Choose it when</th></tr></thead>
+    <tbody>
+      <tr><td>Virtual Machines / VM Scale Sets</td><td>IaaS. You manage the OS</td><td>Lift-and-shift, special software, full OS control</td></tr>
+      <tr><td><strong>App Service</strong></td><td>PaaS for web apps and APIs, with slots, autoscale and <a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a></td><td>Standard web API or website, no container expertise needed</td></tr>
+      <tr><td><strong>Azure Functions</strong></td><td>Serverless, event-triggered code, pay per execution</td><td>Small <a class="xref" href="message_queues_and_events.html#event-driven-architecture">event-driven</a> jobs: queue, timer, blob or HTTP triggers</td></tr>
+      <tr><td><strong>Container Apps</strong></td><td>Serverless containers with autoscaling to zero (KEDA, Dapr)</td><td><a class="xref" href="microservices.html#about-microservices">Microservices</a> in containers, without running <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a></td></tr>
+      <tr><td><strong>AKS</strong></td><td>Managed Kubernetes</td><td>Many services, custom networking, <a class="xref" href="service_discovery_and_service_mesh.html#what-is-a-service-mesh">service mesh</a>, platform team available</td></tr>
+      <tr><td>Container Instances</td><td>Run a single container quickly</td><td>Short tasks, build agents, bursts</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Rule:</strong> choose the highest-level (most managed) service that meets the need. App Service or Container Apps first. Functions for event jobs. AKS only when you really need Kubernetes.</p>
+
+  <h2 id="storage">3. Storage<a class="anchor" href="#storage" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong><a class="xref" href="storage_systems.html#object-storage-basics">Blob Storage</a>:</strong> objects such as documents, images, backups. Tiers: Hot, Cool, Cold, Archive. Access with short-lived <strong>SAS tokens</strong> or Managed Identity.</li>
+    <li><strong>Azure Files:</strong> network file shares (SMB/NFS). <strong>Queue Storage:</strong> simple queues. <strong>Table Storage:</strong> cheap key-value data. <strong>Managed Disks:</strong> disks for VMs.</li>
+    <li>Data is copied for durability. Choose the redundancy by the failure you want to survive:</li>
+  </ol>
+  <table>
+    <thead><tr><th>Option</th><th>Copies</th><th>Survives</th></tr></thead>
+    <tbody>
+      <tr><td>LRS</td><td>3 copies in one data center</td><td>Disk or rack failure</td></tr>
+      <tr><td>ZRS</td><td>3 copies in 3 zones of one region</td><td>Loss of a data center (zone)</td></tr>
+      <tr><td>GRS / GZRS</td><td>Copies in the paired region too</td><td>Loss of a whole region</td></tr>
+      <tr><td>RA-GRS / RA-GZRS</td><td>As above, with read access to the secondary region</td><td>Region loss, and reads continue</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="databases-and-caching">4. Databases and Caching<a class="anchor" href="#databases-and-caching" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Service</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Azure SQL Database</strong></td><td>Relational (SQL Server engine)</td><td>Managed backups, patching, geo-replication, <a class="xref" href="high_availability_and_fault_tolerance.html#redundancy-and-failover">failover</a> groups. Options: single database, elastic pool, serverless, Hyperscale. <strong>SQL Managed Instance</strong> for near-100% SQL Server compatibility.</td></tr>
+      <tr><td><strong>Cosmos DB</strong></td><td>Globally distributed <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a> (document, key-value, graph, ...)</td><td>Single-digit-millisecond reads, multi-region writes, throughput measured in RU/s. Needs a good <strong>partition key</strong>.</td></tr>
+      <tr><td>PostgreSQL / MySQL Flexible Server</td><td>Relational, open source</td><td>Managed community databases.</td></tr>
+      <tr><td><strong>Azure <a class="xref" href="caching.html#about-caching">Cache</a> for <a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a></strong></td><td>In-memory cache</td><td>Cache, sessions, rate-limit counters, distributed locks.</td></tr>
+    </tbody>
+  </table>
+  <p>Cosmos DB has five consistency levels, from strongest to weakest: <strong>Strong, Bounded Staleness, Session (default), Consistent Prefix, Eventual</strong>. Weaker levels give lower latency and higher availability (see the CAP note).</p>
+
+  <h2 id="messaging-and-integration">5. Messaging and Integration<a class="anchor" href="#messaging-and-integration" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Service</th><th>Use it for</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Service Bus</strong></td><td>Reliable business messaging: queues, topics and subscriptions, dead-letter queue, sessions (ordering), scheduled messages, transactions. Example: <code>LoanApproved</code> events. See the next section for details.</td></tr>
+      <tr><td><strong>Event Hubs</strong></td><td>High-volume event streaming (millions of events per second), with <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a> compatibility. Example: telemetry, click-stream.</td></tr>
+      <tr><td><strong>Event Grid</strong></td><td>Lightweight reactive events: "a blob was created", "a resource changed". Push-based routing to handlers.</td></tr>
+      <tr><td>Storage Queue</td><td>Very simple, cheap queue with large capacity.</td></tr>
+      <tr><td>Logic Apps</td><td>Low-code workflows and connectors to SaaS systems.</td></tr>
+      <tr><td><strong>API Management (APIM)</strong></td><td><a class="xref" href="securing_microservices.html#api-gateway-security">API gateway</a>: authentication, <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limiting</a>, caching, versioning, developer portal.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="azure-service-bus-in-depth">6. Azure Service Bus in Depth<a class="anchor" href="#azure-service-bus-in-depth" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong><a class="xref" href="message_queues_and_events.html#about-message-queue">Azure Service Bus</a></strong> is a fully managed enterprise message broker. Use it when messages carry <strong>business meaning</strong> and must not be lost or processed in the wrong way: commands (<code>DisburseLoan</code>) and events (<code>LoanApproved</code>) between services.</li>
+    <li>Two kinds of entity:
+      <ul>
+        <li><strong>Queue:</strong> point-to-point. Each message is processed by <strong>one</strong> consumer. Many instances of the same consumer share the work (competing consumers).</li>
+        <li><strong>Topic with subscriptions:</strong> publish and subscribe. Each <strong>subscription</strong> receives its own copy of the message. A subscription can have <strong>filter rules</strong> (SQL or correlation filters), so it receives only the messages it needs.</li>
+      </ul>
+    </li>
+    <li>Delivery is <strong>at-least-once</strong>, so consumers must be <a class="xref" href="message_queues_and_events.html#idempotency">idempotent</a>. Service Bus gives you tools to make this safe (see the table).</li>
+  </ol>
+  <table>
+    <thead><tr><th>Feature</th><th>What it does</th><th>Lending example</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Peek-lock</strong> (default receive mode)</td><td>The message is locked for one consumer (default lock 1 minute, renewable) and removed only when the consumer <strong>completes</strong> it. If the consumer crashes, the lock expires and the message is delivered again.</td><td>The payment worker crashes while posting an EMI, so the message comes back and is processed by another instance.</td></tr>
+      <tr><td>Settlement: <em>Complete, Abandon, Dead-letter, Defer</em></td><td>Complete = done. Abandon = release for retry. Dead-letter = move to the <a class="xref" href="message_queues_and_events.html#failure-handling">DLQ</a>. Defer = set aside and fetch later by sequence number.</td><td>A malformed message is dead-lettered at once, not retried ten times.</td></tr>
+      <tr><td><strong>Dead-letter queue (DLQ)</strong></td><td>A sub-queue of every queue and subscription. Messages go there after <code>MaxDeliveryCount</code> failed deliveries (default 10), after expiry, or when the code dead-letters them.</td><td>Operations gets an alert when the DLQ of <code>disbursement-requests</code> is not empty.</td></tr>
+      <tr><td><strong>Sessions</strong></td><td>Guarantees <strong>first-in-first-out order for messages with the same SessionId</strong>. One consumer owns a session at a time.</td><td><code>SessionId = LoanId</code>, so Approved, Disbursed and EmiPaid events of one loan are handled in order, while different loans run in parallel.</td></tr>
+      <tr><td><strong>Duplicate detection</strong></td><td>The broker drops a second message with the same <code>MessageId</code> within a time window (for example 10 minutes).</td><td><code>MessageId = DisbursementId</code>, so a sender retry cannot create a second disbursement request.</td></tr>
+      <tr><td><strong>Scheduled messages</strong></td><td>Delivery at a future time (<code>ScheduledEnqueueTime</code>).</td><td>Send the "EMI due in 3 days" reminder on the right date.</td></tr>
+      <tr><td><strong>Time-to-live (TTL)</strong></td><td>Messages expire if not consumed in time.</td><td>An OTP SMS request older than 5 minutes is useless, so it expires.</td></tr>
+      <tr><td><strong>Transactions</strong></td><td>Receive, complete and send inside one transaction, within the same namespace.</td><td>Complete the "request" message and send the "result" message together.</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li><strong>Tiers:</strong> Basic (queues only), Standard (topics, sessions, transactions, 256 KB messages) and <strong>Premium</strong> (dedicated capacity with predictable latency, large messages up to 100 MB, private endpoints, geo-disaster recovery). Regulated production workloads normally use Premium.</li>
+    <li><strong>Security:</strong> use <strong>Managed Identity with RBAC</strong> (roles <em>Azure Service Bus Data Sender</em> and <em>Data Receiver</em>) instead of connection strings with SAS keys. Add a private endpoint, and keep access per queue or topic to the services that need it.</li>
+    <li><strong>Large payloads:</strong> do not put a 20 MB KYC document in a message. Store it in Blob Storage and send only the reference (the "claim check" pattern).</li>
+    <li><strong>Scaling consumers:</strong> run several instances, raise <code>MaxConcurrentCalls</code>, and let KEDA scale Pods by the queue length. With sessions, parallelism is limited by the number of active sessions.</li>
+    <li><strong>Common mistakes:</strong> a non-idempotent consumer; processing longer than the lock duration (renew the lock or shorten the work); never looking at the DLQ; expecting order without sessions; giving up on poison messages silently; connection strings in config.</li>
+  </ol>
+  <pre><code>// Sender: duplicate detection and ordering through MessageId and SessionId
+await using var client = new ServiceBusClient("lending-sb.servicebus.windows.net", new DefaultAzureCredential());
+var sender = client.CreateSender("disbursement-requests");
+await sender.SendMessageAsync(new ServiceBusMessage(BinaryData.FromObjectAsJson(request))
+{
+    MessageId = request.DisbursementId.ToString(),     // duplicate detection
+    SessionId = request.LoanId.ToString(),             // ordered per loan
+    Subject = "DisburseLoan"
+});
+
+// Receiver: peek-lock, complete only after success
+var processor = client.CreateSessionProcessor("disbursement-requests",
+    new ServiceBusSessionProcessorOptions { MaxConcurrentSessions = 8, AutoCompleteMessages = false });
+processor.ProcessMessageAsync += async args =&gt;
+{
+    var req = args.Message.Body.ToObjectFromJson&lt;DisbursementRequest&gt;();
+    await _disburse.ExecuteAsync(req, args.CancellationToken);          // idempotent by DisbursementId
+    await args.CompleteMessageAsync(args.Message);
+};
+processor.ProcessErrorAsync += args =&gt; { _log.LogError(args.Exception, "Service Bus error"); return Task.CompletedTask; };
+await processor.StartProcessingAsync();</code></pre>
+  <p><strong>Business use case – loan lifecycle events.</strong> A topic <code>loan-events</code> receives <code>LoanApproved</code>, <code>LoanDisbursed</code>, <code>EmiPaid</code> and <code>EmiMissed</code>. Each team has its own subscription, and none of them knows the others:</p>
+  <table>
+    <thead><tr><th>Subscription</th><th>Filter</th><th>What the consumer does</th></tr></thead>
+    <tbody>
+      <tr><td><code>servicing</code></td><td><code>Subject = 'LoanDisbursed'</code></td><td>Creates the EMI schedule</td></tr>
+      <tr><td><code>notifications</code></td><td>All messages</td><td>Sends SMS and push messages</td></tr>
+      <tr><td><code>collections</code></td><td><code>Subject = 'EmiMissed'</code></td><td>Opens a collection case and assigns an agent</td></tr>
+      <tr><td><code>risk-review</code></td><td>SQL filter: <code>Amount &gt; 1000000</code></td><td>Sends high-value loans for manual review</td></tr>
+    </tbody>
+  </table>
+  <p>The money-moving queue <code>disbursement-requests</code> uses sessions by <code>LoanId</code>, duplicate detection by <code>DisbursementId</code>, a short lock, and a DLQ alert. This is the pattern that stops a double disbursement.</p>
+
+  <h2 id="azure-data-lake-storage-adls-gen2">7. Azure Data Lake Storage (ADLS Gen2)<a class="anchor" href="#azure-data-lake-storage-adls-gen2" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Azure Data Lake Storage Gen2</strong> is Blob Storage with the <strong>hierarchical namespace</strong> turned on. It keeps the cheap, huge, durable storage of Blob, and adds real folders, fast atomic rename and POSIX-style permissions (ACLs).</li>
+    <li>It stores data of <strong>any shape</strong> in its original form: CSV, JSON, Parquet, images, PDFs. The structure is applied when the data is read (schema on read). A data warehouse is the opposite: data must be shaped first.</li>
+    <li>Analytics tools (Databricks, Synapse, Data Factory, Power BI) access it with the <code>abfss://container@account.dfs.core.windows.net/path</code> address.</li>
+    <li><strong>Medallion layers</strong> (also called zones) organize the lake as data gets cleaner:
+      <ul>
+        <li><strong>Bronze (raw):</strong> exactly what arrived. Never changed. Allows reprocessing and audit.</li>
+        <li><strong>Silver (cleansed):</strong> deduplicated, validated, standardized types, sensitive data masked.</li>
+        <li><strong>Gold (curated):</strong> business-ready marts and aggregates, such as "portfolio by delinquency bucket".</li>
+      </ul>
+    </li>
+    <li><strong>Use Parquet or Delta</strong> (columnar, compressed) for Silver and Gold, not CSV. They are many times smaller and faster to query. <strong>Delta Lake</strong> adds <a class="xref" href="databases_sql_vs_nosql.html#acid">ACID</a> transactions, updates and deletes (<code>MERGE</code>), schema enforcement and time travel on top of Parquet files.</li>
+    <li><strong>Partition folders</strong> by a column that queries filter on (usually date): <code>payments/year=2026/month=11/day=30/</code>. Avoid thousands of tiny files, because they make reads slow. Compact them.</li>
+    <li><strong>Security:</strong> Azure RBAC for broad access, <strong>ACLs</strong> for folder-level access, Managed Identity for services, private endpoint, encryption at rest, and no public access. Give analysts the Gold layer only, with masked data.</li>
+    <li><strong>Cost:</strong> use lifecycle rules to move old Bronze files to Cool or Archive, and delete after the retention period.</li>
+    <li><strong>Governance:</strong> <strong>Microsoft Purview</strong> catalogs the data, shows lineage (where a number came from) and classifies sensitive fields.</li>
+  </ol>
+  <pre><code>lendinglake (storage account, hierarchical namespace on)
+  bronze/
+    core-loans/ingest_date=2026-11-30/part-0001.parquet
+    payments/ingest_date=2026-11-30/bank_statement_30Nov.csv
+    bureau/ingest_date=2026-11-30/responses.json
+  silver/
+    payments/        (Delta table, deduplicated, PAN masked)
+    emi_schedule/
+  gold/
+    portfolio_daily/ (Delta table: one row per day, product, DPD bucket)</code></pre>
+  <p><strong>Business use case:</strong> a lender must keep bank statements, bureau responses and payment files for about 8 years for audit and regulators, and also wants to analyse them. ADLS stores the raw files cheaply and unchanged, and the same files feed analytics and model training. Old Bronze data moves to the Archive tier automatically.</p>
+
+  <h2 id="azure-data-factory-adf">8. Azure Data Factory (ADF)<a class="anchor" href="#azure-data-factory-adf" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Azure Data Factory</strong> is a managed service for <strong>data movement and orchestration</strong> (ETL and ELT). It copies data between more than 90 sources and sinks, and runs and schedules the steps of a data pipeline. It does not store data and it is not the place for heavy custom transformation logic.</li>
+    <li>Building blocks:
+      <ul>
+        <li><strong>Pipeline:</strong> a group of activities that run together, such as "nightly load".</li>
+        <li><strong>Activity:</strong> one step: <em>Copy data</em>, <em>Data flow</em> (visual Spark transformation), <em>Databricks notebook</em>, <em><a class="xref" href="dotnet_sql_and_data.html#stored-procedures-vs-orm">Stored procedure</a></em>, <em>Web</em>, <em>ForEach</em>, <em>If condition</em>.</li>
+        <li><strong>Linked service:</strong> the connection to a system (SQL Server, ADLS, <a class="xref" href="securing_microservices.html#secrets-management">Key Vault</a>). <strong>Dataset:</strong> the shape and location of data in that system.</li>
+        <li><strong>Integration Runtime (IR):</strong> the compute that does the work. <em>Azure IR</em> for cloud sources. <strong>Self-hosted IR</strong> installed on a machine inside your network to reach on-premises databases. <em>Azure-SSIS IR</em> to run existing SSIS packages.</li>
+        <li><strong>Trigger:</strong> starts a pipeline: schedule, <em>tumbling window</em> (fixed, non-overlapping time slices with retry and dependency), event-based (a file arrives in storage), or manual.</li>
+      </ul>
+    </li>
+    <li><strong>Parameters and expressions</strong> make pipelines reusable: one pipeline with a table list copies 50 tables (<code>ForEach</code> over the list).</li>
+    <li><strong>Incremental load:</strong> do not copy the whole table every night. Keep a <strong>watermark</strong> (for example the last <code>ModifiedOn</code> value copied) and copy only newer rows.</li>
+    <li><strong>Make reruns safe:</strong> write each run to its own folder (or use an upsert), and update the watermark only after the copy succeeded. A failed run can then be restarted without duplicates.</li>
+    <li><strong>Security:</strong> keep connection secrets in Key Vault, access Azure resources with the factory's Managed Identity, and use private endpoints (managed virtual network IR) for private data sources.</li>
+    <li><strong>Operations:</strong> monitor pipeline runs, set alerts on failure and on long run time, use retries on activities, and keep the factory in Git with a <a class="xref" href="dotnet_devops_and_tooling.html#ci-cd-github-actions-azure-devops">CI/CD</a> pipeline to promote dev to test to prod.</li>
+    <li><strong>ADF or Databricks?</strong> ADF moves data and orchestrates. Databricks transforms and analyses it at scale. A common design is: ADF schedules, copies and then calls a Databricks notebook.</li>
+  </ol>
+  <pre><code>-- Incremental load pattern (watermark)
+-- 1) Lookup activity: SELECT WatermarkValue FROM etl.Watermark WHERE TableName = 'Payments'
+-- 2) Lookup activity: SELECT MAX(ModifiedOn) AS NewWatermark FROM dbo.Payments
+-- 3) Copy activity (source query):
+SELECT * FROM dbo.Payments
+WHERE ModifiedOn &gt; '@{activity('OldWatermark').output.firstRow.WatermarkValue}'
+  AND ModifiedOn &lt;= '@{activity('NewWatermark').output.firstRow.NewWatermark}'
+-- 4) Stored procedure activity (only if the copy succeeded): UPDATE etl.Watermark SET WatermarkValue = NewWatermark</code></pre>
+  <p><strong>Business use case:</strong> the core loan system runs on an on-premises SQL Server with 2 million loans and 600 million EMI rows. A nightly pipeline at 1 AM uses a self-hosted IR to copy only the rows changed that day (about 3 million) to the Bronze layer in ADLS, then loads the daily bank statement files from SFTP, then calls the Databricks notebooks, and finally refreshes the reporting mart. The whole run takes about 40 minutes instead of copying hundreds of millions of rows.</p>
+
+  <h2 id="azure-databricks">9. Azure Databricks<a class="anchor" href="#azure-databricks" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Azure Databricks</strong> is a managed analytics platform built on <strong>Apache Spark</strong>, jointly offered with Databricks. Spark spreads data processing over many machines, so it can handle data far bigger than one server's memory.</li>
+    <li>It combines data engineering, SQL analytics and machine learning in one workspace: notebooks (Python, SQL, Scala, R), jobs, SQL warehouses for BI, and <strong>MLflow</strong> to track and deploy models.</li>
+    <li><strong>Delta Lake</strong> is the default table format. It gives ACID transactions, <code>MERGE</code> (upsert), schema enforcement and <strong>time travel</strong> (read the table as it was yesterday) on files in ADLS.</li>
+    <li><strong>Unity Catalog</strong> is the governance layer: a three-level name (<code>catalog.schema.table</code>), central access control down to column level, data lineage and audit. Use it instead of managing access per workspace.</li>
+    <li><strong>Compute:</strong> a <strong>cluster</strong> is a set of VMs. <em>All-purpose clusters</em> are for interactive work. <strong>Job clusters</strong> start for a scheduled job and stop at the end, and are much cheaper. Use autoscaling and auto-termination.</li>
+    <li><strong>Streaming:</strong> Structured Streaming reads continuous data (Event Hubs, Kafka) with the same code style as batch.</li>
+    <li><strong>Cost:</strong> you pay for the VMs plus <strong>DBUs</strong> (Databricks units, per second of use). The biggest savings come from job clusters, auto-termination, right-sized clusters and not leaving idle clusters running.</li>
+    <li><strong>Performance habits:</strong> use Delta and Parquet, avoid many small files (run <code>OPTIMIZE</code>), filter early, use broadcast joins for small lookup tables, avoid <code>collect()</code> on big data (it pulls everything to one machine), and avoid row-by-row Python loops and UDFs where built-in functions exist.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Need</th><th>Typical choice</th></tr></thead>
+    <tbody>
+      <tr><td>Copy data and schedule pipelines</td><td>Data Factory</td></tr>
+      <tr><td>Large-scale transformation, data science, ML</td><td>Databricks</td></tr>
+      <tr><td>Cheap, unlimited file storage</td><td>ADLS Gen2</td></tr>
+      <tr><td>Fast SQL serving to dashboards</td><td>Databricks SQL warehouse, Synapse or Azure SQL</td></tr>
+      <tr><td>Small data (less than a few GB) with simple logic</td><td>Azure SQL or Functions. Spark is too much.</td></tr>
+    </tbody>
+  </table>
+  <pre><code>from pyspark.sql import functions as F
+from delta.tables import DeltaTable
+
+# Silver: clean the raw payments (reading Bronze)
+bronze = spark.read.format("delta").load("abfss://bronze@lendinglake.dfs.core.windows.net/payments/")
+clean = (bronze
+    .filter(F.col("amount") &gt; 0)
+    .dropDuplicates(["payment_id"])
+    .withColumn("pan_masked", F.concat(F.lit("XXXXX"), F.substring("pan", 6, 5)))   # ABCDE1234F -&gt; XXXXX1234F
+    .drop("pan"))
+
+# idempotent upsert: a rerun does not create duplicates
+(DeltaTable.forName(spark, "lending.silver.payments").alias("t")
+    .merge(clean.alias("s"), "t.payment_id = s.payment_id")
+    .whenMatchedUpdateAll()
+    .whenNotMatchedInsertAll()
+    .execute())
+
+# Gold: days past due (DPD) bucket of unpaid EMIs
+emi = spark.table("lending.silver.emi_schedule").filter("status = 'UNPAID'")
+gold = (emi.withColumn("dpd", F.datediff(F.current_date(), F.col("due_date")))
+           .withColumn("bucket", F.when(F.col("dpd") &gt; 90, "90+").when(F.col("dpd") &gt; 60, "61-90")
+                                  .when(F.col("dpd") &gt; 30, "31-60").when(F.col("dpd") &gt; 0, "1-30").otherwise("current")))
+gold.groupBy("product", "bucket").agg(F.sum("emi_amount").alias("amount_due")).write.mode("overwrite").saveAsTable("lending.gold.portfolio_by_bucket")</code></pre>
+  <p><strong>Business use case:</strong> the risk team wants to build a better credit-scoring model from five years of repayment behaviour (about 150 million EMI records). On one SQL Server this takes days. In Databricks a job cluster prepares the features in under an hour, MLflow tracks the experiments, and the approved model is deployed behind a scoring API that the Loan Origination service calls. The same platform also computes the delinquency buckets for collections.</p>
+
+  <h2 id="business-use-case-lending-data-platform-end-to-end">10. Business Use Case: Lending Data Platform End to End<a class="anchor" href="#business-use-case-lending-data-platform-end-to-end" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Lending data platform pipeline"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" role="img" aria-label="Lending data platform pipeline" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="10" y="40" width="130" height="44" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="75.0" y="58.85" font-weight="bold">Core loan DB</tspan><tspan x="75.0" y="72.85" font-weight="normal">(SQL Server)</tspan></text><rect x="10" y="115" width="130" height="44" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="75.0" y="133.85" font-weight="bold">Payment files</tspan><tspan x="75.0" y="147.85" font-weight="normal">(SFTP, daily)</tspan></text><rect x="10" y="190" width="130" height="44" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="75.0" y="208.85" font-weight="bold">Credit bureau</tspan><tspan x="75.0" y="222.85" font-weight="normal">files / API</tspan></text><rect x="175" y="80" width="110" height="110" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="230.0" y="117.85" font-weight="bold">Data Factory</tspan><tspan x="230.0" y="131.85" font-weight="normal">nightly at 1 AM</tspan><tspan x="230.0" y="145.85" font-weight="normal">copy and</tspan><tspan x="230.0" y="159.85" font-weight="normal">orchestrate</tspan></text><line x1="140" y1="62" x2="175" y2="135" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="140" y1="137" x2="175" y2="135" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="140" y1="212" x2="175" y2="135" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="325" y="10" width="275" height="290" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="335" y="292" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="335" dy="0">ADLS Gen2 data lake</tspan></text><rect x="345" y="40" width="235" height="46" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="462.5" y="66.85" font-weight="normal">Bronze: raw files as received</tspan></text><rect x="345" y="135" width="235" height="46" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="10.5" fill="#222"><tspan x="462.5" y="161.675" font-weight="normal">Silver: cleaned, deduplicated, PAN masked</tspan></text><rect x="345" y="225" width="235" height="46" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="462.5" y="251.85" font-weight="normal">Gold: portfolio marts and features</tspan></text><line x1="285" y1="125" x2="345" y2="63" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="311.0" y="90.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="311.0" dy="0">copy</tspan></text><line x1="462" y1="86" x2="462" y2="135" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="534.0" y="106.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="534.0" dy="0">Databricks:</tspan><tspan x="534.0" dy="14">clean, dedupe, mask</tspan></text><line x1="462" y1="181" x2="462" y2="225" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="538.0" y="199.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="538.0" dy="0">Databricks: DPD,</tspan><tspan x="538.0" dy="14">aggregates, features</tspan></text><rect x="645" y="35" width="105" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="697.5" y="54.85" font-weight="bold">Power BI</tspan><tspan x="697.5" y="68.85" font-weight="normal">dashboards</tspan></text><rect x="645" y="125" width="105" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="697.5" y="144.85" font-weight="bold">Azure SQL /</tspan><tspan x="697.5" y="158.85" font-weight="normal">Synapse mart</tspan></text><rect x="645" y="215" width="105" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="697.5" y="234.85" font-weight="bold">ML credit</tspan><tspan x="697.5" y="248.85" font-weight="normal">models</tspan></text><line x1="580" y1="248" x2="645" y2="58" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="580" y1="248" x2="645" y2="148" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="580" y1="248" x2="645" y2="238" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/></svg><figcaption>Diagram: nightly lending data pipeline. Data Factory moves data in, Databricks refines it through Bronze, Silver and Gold, and the results feed reports and models.</figcaption></figure>
+  <p><strong>Problem:</strong> management and regulators need, every morning by 6 AM, the status of the whole loan book: how much money is overdue and for how long, which products and branches perform badly, and how well collections work. Today analysts export Excel files from the production database at 10 AM, which slows the live system and gives numbers that differ between teams. The risk team also cannot train models on full history.</p>
+  <div class="scenario"><p><strong>Goal:</strong> one trusted, automated, secure data platform that does not touch the live system during the day.</p></div>
+  <ol>
+    <li><strong>1:00 AM – Data Factory starts</strong> (schedule trigger). It copies changed rows from the core loan database (through a self-hosted IR), picks up the daily payment gateway and bank statement files from SFTP, and pulls bureau data.</li>
+    <li><strong>Bronze (ADLS):</strong> everything is stored raw, in dated folders. Nothing is changed.</li>
+    <li><strong>Databricks job:</strong> cleans and deduplicates records, validates amounts, <strong>masks the PAN and other personal data</strong>, joins payments to the EMI schedule and writes <strong>Silver</strong> Delta tables with <code>MERGE</code>.</li>
+    <li><strong>Gold:</strong> the same job computes days past due (DPD) buckets, portfolio at risk, collections efficiency and model features.</li>
+    <li><strong>Data quality checks</strong> run before publishing: row counts against the source, no negative amounts, totals matching the ledger. A failed check stops the pipeline and sends an alert, so wrong numbers never reach a dashboard.</li>
+    <li><strong>Serving:</strong> the Gold mart is loaded into Azure SQL or a Databricks SQL warehouse. Power BI dashboards refresh at about 4 AM.</li>
+    <li><strong>Models:</strong> the risk team trains and tests credit and collections-propensity models on Gold features. Approved models run as a scoring service.</li>
+    <li><strong>6:00 AM – the CEO and collection heads open one dashboard</strong> with the same numbers for everyone.</li>
+  </ol>
+  <p><strong>Business measures the platform produces:</strong></p>
+  <table>
+    <thead><tr><th>Measure</th><th>Meaning</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><strong>DPD bucket</strong></td><td>Days past due of an unpaid EMI: 1-30, 31-60, 61-90, 90+</td><td>A loan with an EMI unpaid for 45 days is in the 31-60 bucket</td></tr>
+      <tr><td><strong>PAR30</strong> (portfolio at risk)</td><td>Outstanding principal of loans more than 30 days past due, divided by total outstanding principal</td><td>Rs 15 crore overdue out of Rs 500 crore outstanding = <strong>3%</strong></td></tr>
+      <tr><td><strong>Collections efficiency</strong></td><td>Amount collected divided by amount due in the period</td><td>Rs 92 crore collected out of Rs 100 crore due = <strong>92%</strong></td></tr>
+      <tr><td><strong>Roll rate</strong></td><td>Share of loans that move from one DPD bucket to the next worse one</td><td>30% of 1-30 loans roll into 31-60 this month</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Which Azure service handles which part:</strong></p>
+  <table>
+    <thead><tr><th>Part of the business flow</th><th>Service</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Live events: disbursement request, EMI paid, EMI missed</td><td><strong>Service Bus</strong></td><td>Reliable, ordered by loan, with dead-letter and duplicate detection. Real-time business processing.</td></tr>
+      <tr><td>High-volume app and device telemetry for analytics</td><td>Event Hubs (with capture to the lake)</td><td>Very high throughput streaming, not business commands.</td></tr>
+      <tr><td>Nightly movement of data into the lake</td><td><strong>Data Factory</strong></td><td>Connectors, scheduling, retries, incremental load.</td></tr>
+      <tr><td>Cheap storage of raw and refined data, 8-year retention</td><td><strong>ADLS Gen2</strong></td><td>Any format, low cost, tiering, folder-level security.</td></tr>
+      <tr><td>Cleaning, large joins, DPD, features, ML</td><td><strong>Databricks</strong></td><td>Distributed Spark, Delta tables, MLflow.</td></tr>
+      <tr><td>Dashboards and ad hoc SQL</td><td>Power BI on Azure SQL, Synapse or Databricks SQL</td><td>Fast, governed access for business users.</td></tr>
+      <tr><td>Catalog, lineage, sensitive-data classification</td><td>Microsoft Purview and Unity Catalog</td><td>Auditors can see where every number came from.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Controls that make it production-ready:</strong> private endpoints for the lake, Data Factory and Databricks; Managed Identity and Key Vault; PAN, Aadhaar and phone masked from Silver onward; role-based access (analysts see Gold only); job clusters that stop when the job ends; alerts for failed pipelines and late data; and the whole platform created with Terraform and deployed with a pipeline.</p>
+  <p><strong>Result:</strong> the live system is no longer used for reporting, the morning report is ready before 6 AM with one agreed set of numbers, and new models can be trained on the full history.</p>
+
+  <h2 id="networking">11. Networking<a class="anchor" href="#networking" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Virtual Network (VNet)</strong> is your private network in Azure, divided into <strong>subnets</strong>. <strong>NSGs</strong> (Network Security Groups) allow or deny traffic by IP, port and protocol. <strong>VNet peering</strong> connects two VNets privately.</li>
+    <li><strong>Private Endpoint (Private Link)</strong> gives a PaaS service (SQL, Storage, Key Vault) a private IP inside your VNet, so traffic never uses the public internet. Then you can disable the public endpoint.</li>
+    <li><strong>Service Endpoint</strong> is a simpler option that keeps traffic on the Azure backbone, but the service still has a public address.</li>
+    <li>Connect to on-premises with <strong>VPN Gateway</strong> (over the internet, encrypted) or <strong>ExpressRoute</strong> (private dedicated line).</li>
+  </ol>
+  <table>
+    <thead><tr><th>Service</th><th>Layer / scope</th><th>Use it for</th></tr></thead>
+    <tbody>
+      <tr><td><a class="xref" href="load_balancing.html#about-load-balancer">Load Balancer</a></td><td>Layer 4, regional</td><td>Distribute <a class="xref" href="cdn_and_networking.html#tcp-vs-udp">TCP</a>/UDP traffic across VMs</td></tr>
+      <tr><td>Application Gateway</td><td>Layer 7, regional</td><td>HTTP routing by URL, TLS termination, <strong>WAF</strong></td></tr>
+      <tr><td>Front Door</td><td>Layer 7, global</td><td>Global entry point, <a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a>, WAF, fast failover between regions</td></tr>
+      <tr><td>Traffic Manager</td><td>DNS-based, global</td><td>Route users to regions by priority, weight or latency</td></tr>
+      <tr><td>Azure Firewall</td><td>Network security</td><td>Central outbound / inbound filtering</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="identity-and-security">12. Identity and Security<a class="anchor" href="#identity-and-security" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Microsoft Entra ID</strong> (formerly Azure AD) is the identity provider for users, apps and services. It supports SSO, MFA and Conditional Access.</li>
+    <li><strong>Azure RBAC</strong> grants access to resources by role (Reader, Contributor, Owner, or a custom role) at a scope (subscription, resource group, resource). Give the least privilege that works.</li>
+    <li><strong>Managed Identity</strong> gives an Azure resource (App Service, AKS pod, Function) its own identity, with no password to store. <em>System-assigned</em> is tied to one resource. <em>User-assigned</em> can be shared.</li>
+    <li><strong>Key Vault</strong> stores secrets, keys and certificates. Applications read them with Managed Identity. Turn on soft delete and purge protection.</li>
+    <li><strong>Azure Policy</strong> enforces rules (for example "only allowed regions", "all storage must use HTTPS", "tag is required"). <strong>Microsoft Defender for Cloud</strong> finds misconfigurations and threats.</li>
+    <li>Defence in depth: WAF at the edge, private endpoints, NSGs, encryption at rest and in transit, and no public database endpoints.</li>
+  </ol>
+  <pre><code>// .NET: read a secret from Key Vault with Managed Identity - no password anywhere
+builder.Configuration.AddAzureKeyVault(new Uri("https://lending-kv.vault.azure.net/"), new DefaultAzureCredential());</code></pre>
+
+  <h2 id="monitoring-and-logging">13. Monitoring and Logging<a class="anchor" href="#monitoring-and-logging" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Azure Monitor</strong> is the platform for metrics, logs and alerts. <strong>Log Analytics workspace</strong> stores logs and is queried with <strong>KQL</strong> (Kusto Query Language).</li>
+    <li><strong>Application Insights</strong> is the application performance monitoring (APM) part: requests, dependencies, exceptions, traces, live metrics, and the application map across services. It can be fed by the OpenTelemetry-based Azure Monitor distro.</li>
+    <li>Turn on <strong>diagnostic settings</strong> on resources, so that their logs flow into the workspace.</li>
+    <li>Alerts: metric alerts (CPU, error rate), log alerts (a KQL query), and action groups (email, SMS, <a class="xref" href="api_design.html#webhooks-vs-polling">webhook</a>, Teams).</li>
+  </ol>
+  <pre><code>// KQL: failed requests per operation in the last hour
+requests
+| where timestamp &gt; ago(1h) and success == false
+| summarize failures = count() by operation_Name, resultCode
+| order by failures desc</code></pre>
+
+  <h2 id="reliability-scaling-and-disaster-recovery">14. Reliability, Scaling and Disaster Recovery<a class="anchor" href="#reliability-scaling-and-disaster-recovery" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Run at least two instances across <strong>availability zones</strong>. Many services have a zone-redundant option.</li>
+    <li><strong>Autoscale</strong> by metrics (CPU, queue length, HTTP requests) or by schedule. Scale in as well as out, to control cost.</li>
+    <li>For regional failure: deploy to two regions, put <strong>Front Door</strong> or Traffic Manager in front, and use geo-replication (SQL failover groups, Cosmos DB multi-region, GRS storage).</li>
+    <li><strong>Azure Backup</strong> protects VMs, databases and files. <strong>Azure Site Recovery</strong> replicates VMs to another region.</li>
+    <li>Define <a class="xref" href="high_availability_and_fault_tolerance.html#important-terms">RTO</a> and RPO first. Then choose between backup/restore, warm standby and active-active (see the <a class="xref" href="high_availability_and_fault_tolerance.html#about-high-availability">High Availability</a> note).</li>
+    <li>The composite SLA is lower than each service's SLA when they are chained. For example, 99.95% x 99.99% x 99.9% is about 99.84%.</li>
+  </ol>
+
+  <h2 id="cost-management-and-the-well-architected-framework">15. Cost Management and the Well-Architected Framework<a class="anchor" href="#cost-management-and-the-well-architected-framework" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>The <strong>Azure Well-Architected Framework</strong> has five pillars: <strong>Reliability, Security, Cost Optimization, Operational Excellence, Performance Efficiency</strong>. Interviewers like to hear all five in a design review.</li>
+    <li><strong>Right-size</strong> resources, and delete idle ones. Use <strong>autoscale</strong> and scale-to-zero (Functions, Container Apps).</li>
+    <li>Use <strong>Reservations</strong> or <strong>Savings Plans</strong> (1 or 3 year commitment) for steady workloads, and <strong>Spot VMs</strong> for interruptible jobs.</li>
+    <li>Use the Hot, Cool and Archive storage tiers with lifecycle rules.</li>
+    <li>Use <strong>budgets and alerts</strong> in Cost Management, and tags to charge costs to teams.</li>
+    <li>Use smaller, cheaper SKUs in dev and test, and shut them down at night.</li>
+  </ol>
+
+  <h2 id="infrastructure-as-code-on-azure">16. Infrastructure as Code on Azure<a class="anchor" href="#infrastructure-as-code-on-azure" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Tool</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Bicep</strong></td><td>Azure's own language, which compiles to ARM templates. Very good Azure support on day one. Azure only.</td></tr>
+      <tr><td>ARM templates</td><td>JSON. Verbose. Bicep is the modern replacement.</td></tr>
+      <tr><td><strong>Terraform</strong></td><td>Multi-cloud, uses providers (<code>azurerm</code>, <code>azapi</code>), keeps a state file, large community. See the Terraform scenarios in the Q&amp;A notes.</td></tr>
+    </tbody>
+  </table>
+  <p>Pipelines (Azure DevOps or GitHub Actions) run <code>plan</code> or <code>what-if</code> on every pull request and <code>apply</code> or <code>deploy</code> only after approval. Nobody changes production by hand in the portal.</p>
+
+  <h2 id="reference-architecture-lending-platform-on-azure">17. Reference Architecture – Lending Platform on Azure<a class="anchor" href="#reference-architecture-lending-platform-on-azure" aria-label="Link to this section">#</a></h2>
+  <p>A loan platform has a customer web and mobile app, a loan origination API (apply, KYC, credit score, approve), a servicing API (EMI schedule, payments) and a disbursement service that talks to a bank.</p>
+  <table>
+    <thead><tr><th>Concern</th><th>Azure choice</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Edge and security</td><td>Front Door + WAF, then API Management</td><td>Global entry, TLS, bot and OWASP protection, rate limiting, <a class="xref" href="securing_microservices.html#jwt-json-web-token">JWT</a> validation</td></tr>
+      <tr><td>Services</td><td>AKS (or Container Apps)</td><td>Many microservices with separate scaling: origination, KYC, scoring, payments, notifications</td></tr>
+      <tr><td>Loan and payment data</td><td>Azure SQL (zone redundant, failover group)</td><td>ACID transactions for money</td></tr>
+      <tr><td>Documents (KYC, agreements)</td><td>Blob Storage (private, encrypted, lifecycle to Archive)</td><td>Cheap and durable, with legal retention</td></tr>
+      <tr><td>Events (LoanApproved, EmiPaid)</td><td>Service Bus topics</td><td>Reliable, dead-letter, ordering by session (LoanId)</td></tr>
+      <tr><td>Cache and rate limits</td><td>Azure Cache for Redis</td><td>Rate configuration, sessions, idempotency keys</td></tr>
+      <tr><td>Reporting, analytics and risk models</td><td>Data Factory + ADLS Gen2 + Databricks + Power BI</td><td>A nightly pipeline gives one trusted morning report and model training data, without loading the live database</td></tr>
+      <tr><td>Secrets</td><td>Key Vault with Managed Identity</td><td>No passwords in config</td></tr>
+      <tr><td>Monitoring</td><td>Application Insights + Log Analytics</td><td>Traces across services, alerts on error rate and latency</td></tr>
+      <tr><td>Delivery</td><td>GitHub Actions or Azure DevOps, Terraform, ACR</td><td>Repeatable environments and releases</td></tr>
+    </tbody>
+  </table>
+
+  <hr>
+  <p><strong>Important interview point:</strong> pick the most managed service that fits (App Service, Container Apps, then AKS), keep PaaS services on private endpoints, use Managed Identity and Key Vault instead of secrets, spread across zones, and describe the whole design with the five Well-Architected pillars.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="kubernetes.html">&larr; Kubernetes</a> &nbsp;|&nbsp; <a href="dotnet_platform_basics.html">.NET Platform Basics &rarr;</a></nav>
+</body>
+</html>

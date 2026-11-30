@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Design Interview Approach – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="back_of_envelope_estimation.html">Back-of-the-Envelope Estimation &rarr;</a></nav>
+  <h1>System Design Interview Approach – Notes</h1>
+
+  <h2 id="about-the-interview">1. About the Interview<a class="anchor" href="#about-the-interview" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>System design questions are open-ended. There is no single correct answer.</li>
+    <li>The interviewer checks how we think, how we handle trade-offs and how we communicate.</li>
+    <li>Do not jump to the final architecture. Build it step by step, together with the interviewer.</li>
+    <li>Total time is usually 45 to 60 minutes.</li>
+  </ol>
+
+  <h2 id="step-by-step-framework">2. Step-by-Step Framework<a class="anchor" href="#step-by-step-framework" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Interview framework steps"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-label="Interview framework steps" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="15" y="20" width="160" height="56" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="95.0" y="44.7" font-weight="normal">1. Clarify</tspan><tspan x="95.0" y="59.7" font-weight="normal">requirements</tspan></text><line x1="175" y1="48" x2="202" y2="48" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="202" y="20" width="160" height="56" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="282.0" y="44.7" font-weight="normal">2. Estimate</tspan><tspan x="282.0" y="59.7" font-weight="normal">scale</tspan></text><line x1="362" y1="48" x2="389" y2="48" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="389" y="20" width="160" height="56" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="469.0" y="44.7" font-weight="normal">3. Define</tspan><tspan x="469.0" y="59.7" font-weight="normal">APIs</tspan></text><line x1="549" y1="48" x2="576" y2="48" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="576" y="20" width="160" height="56" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="656.0" y="44.7" font-weight="normal">4. Data</tspan><tspan x="656.0" y="59.7" font-weight="normal">model</tspan></text><rect x="15" y="140" width="160" height="56" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="95.0" y="164.7" font-weight="normal">5. High-level</tspan><tspan x="95.0" y="179.7" font-weight="normal">design</tspan></text><line x1="175" y1="168" x2="202" y2="168" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="202" y="140" width="160" height="56" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="282.0" y="172.2" font-weight="normal">6. Deep dive</tspan></text><line x1="362" y1="168" x2="389" y2="168" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="389" y="140" width="160" height="56" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="469.0" y="164.7" font-weight="normal">7. Bottlenecks</tspan><tspan x="469.0" y="179.7" font-weight="normal">and trade-offs</tspan></text><path d="M682,76 L682,108 L95,108 L95,140" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/></svg><figcaption>Diagram: the seven steps of a system design answer, in order.</figcaption></figure>
+  <table>
+    <thead><tr><th>Step</th><th>What to do</th><th>Time</th></tr></thead>
+    <tbody>
+      <tr><td>1. Clarify requirements</td><td>Ask questions. Decide what is in scope and what is out of scope.</td><td>5 min</td></tr>
+      <tr><td>2. Estimate scale</td><td>Users, requests per second, storage, bandwidth.</td><td>5 min</td></tr>
+      <tr><td>3. Define APIs</td><td>Main endpoints, inputs and outputs.</td><td>5 min</td></tr>
+      <tr><td>4. Data model</td><td>Main entities, relations, and the choice of database.</td><td>5 min</td></tr>
+      <tr><td>5. High-level design</td><td>Draw the main boxes: client, <a class="xref" href="load_balancing.html#about-load-balancer">load balancer</a>, services, database, <a class="xref" href="caching.html#about-caching">cache</a>, queue.</td><td>10 min</td></tr>
+      <tr><td>6. Deep dive</td><td>Go deep into the 1–2 hardest parts that the interviewer chooses.</td><td>10–15 min</td></tr>
+      <tr><td>7. Bottlenecks and trade-offs</td><td>Failures, scaling, security, monitoring, alternatives.</td><td>5 min</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="step-1-clarify-requirements">3. Step 1 – Clarify Requirements<a class="anchor" href="#step-1-clarify-requirements" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Functional requirements:</strong> what the system must do. Example: user can post a message, follow others, see a feed.</li>
+    <li><strong>Non-functional requirements:</strong> how the system must behave. Examples: <a class="xref" href="scalability.html#about-scalability">scalability</a>, availability, latency, consistency, durability, security.</li>
+    <li>Ask: Who are the users? How many? Which regions? Read-heavy or write-heavy?</li>
+    <li>Ask: Is <a class="xref" href="cap_theorem_and_consistency.html#consistency-models">strong consistency</a> needed or is eventual consistency fine?</li>
+    <li>Write the agreed requirements on the board.</li>
+  </ol>
+
+  <h2 id="step-5-build-the-high-level-design">4. Step 5 – Build the High-Level Design<a class="anchor" href="#step-5-build-the-high-level-design" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Start with the simplest design: client, one server, one database.</li>
+    <li>Then improve it where the numbers need it: load balancer, more app servers, cache, <a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a>, queue, <a class="xref" href="sharding_and_replication.html#replication">replicas</a>, <a class="xref" href="sharding_and_replication.html#sharding">sharding</a>.</li>
+    <li>Keep services <a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a>.</li>
+    <li>Explain the full flow of one read request and one write request.</li>
+    <li>Mention authentication, <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limiting</a>, and the <a class="xref" href="securing_microservices.html#api-gateway-security">API gateway</a>.</li>
+  </ol>
+
+  <h2 id="common-building-blocks-checklist">5. Common Building Blocks Checklist<a class="anchor" href="#common-building-blocks-checklist" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Need</th><th>Building block</th></tr></thead>
+    <tbody>
+      <tr><td>Spread traffic</td><td>Load balancer, API gateway</td></tr>
+      <tr><td>Fast reads</td><td>Cache (<a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a>), CDN, read replicas</td></tr>
+      <tr><td>Big data or writes</td><td>Sharding, <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a></td></tr>
+      <tr><td>Slow or background work</td><td><a class="xref" href="message_queues_and_events.html#about-message-queue">Message queue</a>, worker services</td></tr>
+      <tr><td>Files and media</td><td><a class="xref" href="storage_systems.html#object-storage-basics">Object storage</a> and CDN</td></tr>
+      <tr><td>Search</td><td><a class="xref" href="search_and_indexing.html#about-search">Search engine</a> (Elasticsearch)</td></tr>
+      <tr><td>Real-time updates</td><td><a class="xref" href="realtime_communication.html#websockets">WebSocket</a> / SSE, <a class="xref" href="message_queues_and_events.html#queue-vs-topic-pub-sub">Pub/Sub</a></td></tr>
+      <tr><td>Protection</td><td>Rate limiting, authentication, encryption</td></tr>
+      <tr><td>Reliability</td><td>Replication, multi-AZ, retries, <a class="xref" href="high_availability_and_fault_tolerance.html#fault-tolerance-patterns">circuit breaker</a>, <a class="xref" href="message_queues_and_events.html#failure-handling">DLQ</a></td></tr>
+      <tr><td>Visibility</td><td>Logs, metrics, traces, alerts</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="talking-about-trade-offs">6. Talking About Trade-offs<a class="anchor" href="#talking-about-trade-offs" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Every choice has a cost. Say both sides: "I choose X because Y, but the downside is Z."</li>
+    <li>Examples: cache gives speed but stale data; sharding gives scale but complex queries; async gives speed but eventual consistency.</li>
+    <li>Link the choice to the requirement or the numbers you calculated.</li>
+    <li>Say what you would change if the requirement changes (for example 10x more traffic).</li>
+  </ol>
+
+  <h2 id="common-mistakes">7. Common Mistakes<a class="anchor" href="#common-mistakes" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Starting to draw before understanding the requirements.</li>
+    <li>Adding too many technologies (<a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a>, <a class="xref" href="microservices.html#about-microservices">microservices</a>, <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a>) without a reason.</li>
+    <li>Ignoring numbers and scale.</li>
+    <li>Forgetting failure cases, security and monitoring.</li>
+    <li>Silent thinking. Always speak your thoughts aloud.</li>
+    <li>Not asking for feedback from the interviewer.</li>
+  </ol>
+
+  <h2 id="useful-phrases">8. Useful Phrases<a class="anchor" href="#useful-phrases" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>"Let me first clarify the requirements."</li>
+    <li>"Let me start with a simple design and then scale it."</li>
+    <li>"The bottleneck here is the database writes, so I would shard by user id."</li>
+    <li>"The trade-off is eventual consistency. Is that acceptable for this feature?"</li>
+    <li>"If this part fails, the system will degrade like this."</li>
+  </ul>
+
+<!--examples-start-->
+  <h2 id="example-1-design-a-url-shortener-step-by-step">9. Example 1 – Design a URL Shortener (Step by Step)<a class="anchor" href="#example-1-design-a-url-shortener-step-by-step" aria-label="Link to this section">#</a></h2>
+  <p>Question: "Design a service like bit.ly." This is how a good answer flows.</p>
+  <ol>
+    <li><strong>Clarify:</strong> user pastes a long URL and gets a short URL. Opening the short URL redirects to the long URL. Optional: custom alias, expiry date, click count. Out of scope: user accounts.</li>
+    <li><strong>Non-functional:</strong> redirect must be very fast (under 100 ms), the service must be highly available, and a created link must never break.</li>
+    <li><strong>Estimate:</strong> 100 million new links per month. Reads are 100 times more than writes. So about 40 writes per second and 4,000 reads per second. In 5 years: 6 billion links x 500 bytes = about 3 TB.</li>
+    <li><strong>API:</strong> <code>POST /urls</code> to create, <code>GET /{code}</code> to redirect.</li>
+    <li><strong>Data model:</strong> code (key), longUrl, createdAt, expiry. It is a simple key-value lookup.</li>
+    <li><strong>High-level design:</strong> Client, load balancer, API servers, Redis cache, database. The short code is the Base62 form of a unique id.</li>
+    <li><strong>Deep dive:</strong> how two servers avoid creating the same id (each server gets its own id range), and how to keep the cache hit ratio high.</li>
+    <li><strong>Trade-offs:</strong> 302 redirect lets us count every click, but 301 is cached by the browser and reduces our load.</li>
+  </ol>
+
+  <h2 id="example-2-design-a-chat-app-like-whatsapp-short-outline">10. Example 2 – Design a Chat App Like WhatsApp (Short Outline)<a class="anchor" href="#example-2-design-a-chat-app-like-whatsapp-short-outline" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Functional:</strong> one-to-one chat, group chat, sent / delivered / read ticks, online status. Out of scope: voice and video calls.</li>
+    <li><strong>Non-functional:</strong> messages must not be lost, delivery must feel instant, and the system must handle billions of messages per day.</li>
+    <li><strong>Estimate:</strong> 1 billion daily users x 50 messages = 50 billion messages per day = about 580,000 messages per second. At 100 bytes each, that is about 5 TB per day.</li>
+    <li><strong>Design:</strong> WebSocket connection to chat servers, Pub/Sub between chat servers, a partitioned message store, push notification for offline users.</li>
+    <li><strong>Deep dive (interviewer's choice):</strong> how to keep message order, and how to deliver to a user who was offline for 3 days.</li>
+    <li><strong>Trade-off:</strong> store-and-forward (safer, uses more storage) vs delete after delivery (cheaper, but harder to recover).</li>
+  </ol>
+
+  <h2 id="example-3-how-a-trade-off-sentence-sounds">11. Example 3 – How a Trade-off Sentence Sounds<a class="anchor" href="#example-3-how-a-trade-off-sentence-sounds" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Weak answer</th><th>Strong answer</th></tr></thead>
+    <tbody>
+      <tr><td>"I will use Redis."</td><td>"I will cache product data in Redis because the page is read 100 times more than it is written. The downside is stale data, so I will use a 5-minute TTL."</td></tr>
+      <tr><td>"I will use Kafka."</td><td>"Email sending is slow and not urgent, so I will put it in a queue. The user gets a fast response, and we accept that the email can arrive a few seconds later."</td></tr>
+      <tr><td>"I will shard the database."</td><td>"One primary can handle 5,000 writes per second, but we need 50,000. So I will shard by UserId. The cost is that cross-user queries become harder."</td></tr>
+    </tbody>
+  </table>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> A good answer is structured: requirements, scale, API, data model, high-level design, deep dive and trade-offs. Interviewers care more about reasoning than about the exact final diagram.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="back_of_envelope_estimation.html">Back-of-the-Envelope Estimation &rarr;</a></nav>
+</body>
+</html>

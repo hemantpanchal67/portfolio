@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Load Balancing and Proxies – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="cdn_and_networking.html">&larr; CDN and Networking Basics</a> &nbsp;|&nbsp; <a href="caching.html">Caching &rarr;</a></nav>
+  <h1>Load Balancing and Proxies – Notes</h1>
+
+  <h2 id="about-load-balancer">1. About Load Balancer<a class="anchor" href="#about-load-balancer" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Load balancer with health checks"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" role="img" aria-label="Load balancer with health checks" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="100" width="100" height="46" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="70.0" y="127.2" font-weight="normal">Clients</tspan></text><rect x="210" y="90" width="130" height="66" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="275.0" y="119.7" font-weight="bold">Load</tspan><tspan x="275.0" y="134.7" font-weight="normal">Balancer</tspan></text><rect x="480" y="15" width="150" height="44" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="555.0" y="41.2" font-weight="normal">Server 1 (healthy)</tspan></text><rect x="480" y="100" width="150" height="44" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="555.0" y="126.2" font-weight="normal">Server 2 (healthy)</tspan></text><rect x="480" y="185" width="150" height="44" rx="6" fill="#fde4e4" stroke="#d96060" stroke-width="1.5" stroke-dasharray="5 4"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="555.0" y="211.2" font-weight="normal">Server 3 (down)</tspan></text><line x1="120" y1="123" x2="210" y2="123" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="340" y1="110" x2="480" y2="37" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="340" y1="123" x2="480" y2="122" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="340" y1="138" x2="480" y2="207" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="400.0" y="184.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="400.0" dy="0">no traffic</tspan></text><text x="660" y="125" text-anchor="start" font-size="11" font-weight="normal" fill="#555" font-style="italic"><tspan x="660" dy="0">health check</tspan><tspan x="660" dy="14">/health</tspan></text></svg><figcaption>Diagram: the load balancer sends traffic only to healthy servers.</figcaption></figure>
+  <ol>
+    <li>A load balancer distributes incoming requests across multiple servers.</li>
+    <li>It stops one server from getting overloaded while others are idle.</li>
+    <li>It improves performance, availability and <a class="xref" href="scalability.html#about-scalability">scalability</a>.</li>
+    <li>Clients talk to one address (the load balancer). They do not know about the individual servers.</li>
+    <li>It checks which servers are healthy and sends traffic only to healthy ones.</li>
+    <li>A single load balancer can itself fail, so we run two or more in active-passive or active-active mode.</li>
+  </ol>
+
+  <h2 id="load-balancing-algorithms">2. Load Balancing Algorithms<a class="anchor" href="#load-balancing-algorithms" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Algorithm</th><th>How it works</th><th>Good for</th></tr></thead>
+    <tbody>
+      <tr><td>Round Robin</td><td>Sends requests one by one to each server in order</td><td>Servers with equal power and similar requests</td></tr>
+      <tr><td>Weighted Round Robin</td><td>Stronger server gets more requests</td><td>Servers with different capacity</td></tr>
+      <tr><td>Least Connections</td><td>Sends to the server with the fewest active connections</td><td>Long-running requests</td></tr>
+      <tr><td>Least Response Time</td><td>Sends to the fastest responding server</td><td>Performance-sensitive systems</td></tr>
+      <tr><td>IP Hash</td><td>Same client IP always goes to the same server</td><td>Simple sticky behaviour</td></tr>
+      <tr><td><a class="xref" href="consistent_hashing.html#what-is-consistent-hashing">Consistent Hashing</a></td><td>Hash of key decides the server; few keys move when servers change</td><td><a class="xref" href="caching.html#about-caching">Caches</a> and <a class="xref" href="sharding_and_replication.html#sharding">sharded</a> systems</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="layer-4-vs-layer-7">3. Layer 4 vs Layer 7<a class="anchor" href="#layer-4-vs-layer-7" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Layer 7 path based routing"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" role="img" aria-label="Layer 7 path based routing" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="75" width="100" height="46" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="70.0" y="102.2" font-weight="normal">Client</tspan></text><rect x="220" y="65" width="150" height="66" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="295.0" y="94.7" font-weight="bold">Layer 7</tspan><tspan x="295.0" y="109.7" font-weight="normal">Load Balancer</tspan></text><rect x="520" y="20" width="190" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="615.0" y="46.2" font-weight="normal">Order Service</tspan></text><rect x="520" y="130" width="190" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="615.0" y="156.2" font-weight="normal">Payment Service</tspan></text><line x1="120" y1="98" x2="220" y2="98" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="370" y1="80" x2="520" y2="42" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="430.0" y="53.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="430.0" dy="0">/orders</tspan></text><line x1="370" y1="118" x2="520" y2="152" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="430.0" y="151.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="430.0" dy="0">/payments</tspan></text></svg><figcaption>Diagram: a Layer 7 load balancer reads the URL and routes to the right service.</figcaption></figure>
+  <ol>
+    <li>Layer 4 (transport) load balancer routes using IP address and port only.</li>
+    <li>It is very fast because it does not read the request content.</li>
+    <li>Layer 7 (application) load balancer reads HTTP data: URL, headers, cookies.</li>
+    <li>It can route by path. Example: <code>/orders</code> goes to Order Service, <code>/payments</code> goes to Payment Service.</li>
+    <li>Layer 7 can also do SSL termination, compression and caching.</li>
+  </ol>
+
+  <h2 id="health-checks">4. Health Checks<a class="anchor" href="#health-checks" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>The load balancer regularly calls a health endpoint like <code>/health</code> on each server.</li>
+    <li>If a server fails the check, it is removed from rotation.</li>
+    <li>When it recovers, it is added back.</li>
+    <li>A good health check also verifies important dependencies, such as the database connection.</li>
+  </ol>
+
+  <h2 id="sticky-sessions">5. Sticky Sessions<a class="anchor" href="#sticky-sessions" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Sticky session means the same user is always sent to the same server.</li>
+    <li>It is used when the server stores session data in its own memory.</li>
+    <li>Problem: load becomes uneven, and if that server dies the session is lost.</li>
+    <li>Better approach: keep servers <a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a> and store session in <a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a>.</li>
+  </ol>
+
+  <h2 id="forward-proxy-vs-reverse-proxy">6. Forward Proxy vs Reverse Proxy<a class="anchor" href="#forward-proxy-vs-reverse-proxy" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Forward Proxy</th><th>Reverse Proxy</th></tr></thead>
+    <tbody>
+      <tr><td>Sits in front of clients</td><td>Sits in front of servers</td></tr>
+      <tr><td>Hides client identity from the internet</td><td>Hides server details from the client</td></tr>
+      <tr><td>Example: company proxy to control internet access</td><td>Example: Nginx, YARP, Azure Application Gateway</td></tr>
+      <tr><td>Used for filtering and anonymity</td><td>Used for load balancing, SSL, caching, security</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>An <a class="xref" href="securing_microservices.html#api-gateway-security">API Gateway</a> is a reverse proxy with extra features like authentication and <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limiting</a>.</li>
+    <li>A load balancer focuses on distributing traffic. An API Gateway focuses on API management.</li>
+  </ol>
+
+  <h2 id="global-load-balancing">7. Global Load Balancing<a class="anchor" href="#global-load-balancing" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>For users in many countries, we run the application in multiple regions.</li>
+    <li>DNS-based routing sends the user to the nearest or healthiest region.</li>
+    <li>If one region fails, traffic moves to another region (<a class="xref" href="high_availability_and_fault_tolerance.html#redundancy-and-failover">failover</a>).</li>
+  </ol>
+  <p><strong>Tools:</strong> Nginx, HAProxy, YARP (.NET), Azure Load Balancer, Azure Application Gateway, Azure <a class="xref" href="azure_cloud.html#networking">Front Door</a>, Azure Traffic Manager, AWS ELB.</p>
+
+  <h2 id="example">8. Example<a class="anchor" href="#example" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>User opens the website. <a class="xref" href="cdn_and_networking.html#dns">DNS</a> gives the load balancer address.</li>
+    <li>Load balancer checks which of the 3 API servers are healthy.</li>
+    <li>It picks one using least connections.</li>
+    <li>The API server replies through the load balancer to the user.</li>
+    <li>If Server 2 crashes, the health check fails and traffic goes only to Server 1 and Server 3.</li>
+  </ul>
+
+<!--examples-start-->
+  <h2 id="example-1-online-shopping-website-with-three-servers">9. Example 1 – Online Shopping Website With Three Servers<a class="anchor" href="#example-1-online-shopping-website-with-three-servers" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Three API servers: S1, S2, S3. Load balancer uses <strong>least connections</strong>.</li>
+    <li>At this moment S1 has 40 active connections, S2 has 25, and S3 has 60. The next request goes to S2.</li>
+    <li>S3 crashes. The health check <code>/health</code> fails twice, so the load balancer removes S3 within seconds.</li>
+    <li>Customers do not notice. Requests go to S1 and S2 only.</li>
+    <li>S3 is restarted and passes the health check again. The load balancer adds it back automatically.</li>
+  </ol>
+
+  <h2 id="example-2-layer-7-routing-in-an-e-commerce-app">10. Example 2 – Layer 7 Routing in an E-Commerce App<a class="anchor" href="#example-2-layer-7-routing-in-an-e-commerce-app" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>URL path</th><th>Goes to</th></tr></thead>
+    <tbody>
+      <tr><td><code>/search/*</code></td><td>Search Service (many instances, read heavy)</td></tr>
+      <tr><td><code>/cart/*</code></td><td>Cart Service</td></tr>
+      <tr><td><code>/checkout/*</code></td><td>Order and Payment Service (few, protected instances)</td></tr>
+      <tr><td><code>/images/*</code></td><td><a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a> / <a class="xref" href="storage_systems.html#object-storage-basics">Blob storage</a>, not our servers</td></tr>
+    </tbody>
+  </table>
+  <p>One public address, but each path goes to a different group of servers that can be scaled separately.</p>
+
+  <h2 id="example-3-shopping-cart-sticky-session-vs-redis">11. Example 3 – Shopping Cart: Sticky Session vs Redis<a class="anchor" href="#example-3-shopping-cart-sticky-session-vs-redis" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Sticky session:</strong> Asha's cart lives in the memory of Server 2, so the load balancer always sends her to Server 2. If Server 2 restarts, her cart is lost. During a sale, Server 2 can also get overloaded while others are free.</li>
+    <li><strong>Better:</strong> keep the cart in Redis. Any server can read it, so the load balancer can use any algorithm, and a server crash loses nothing.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> A load balancer gives scalability and availability, but it must not become a <a class="xref" href="high_availability_and_fault_tolerance.html#about-high-availability">single point of failure</a> itself. Prefer stateless servers with Layer 7 routing and proper health checks instead of sticky sessions.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="cdn_and_networking.html">&larr; CDN and Networking Basics</a> &nbsp;|&nbsp; <a href="caching.html">Caching &rarr;</a></nav>
+</body>
+</html>

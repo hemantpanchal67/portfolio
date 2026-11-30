@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Databases – SQL vs NoSQL – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="caching.html">&larr; Caching</a> &nbsp;|&nbsp; <a href="sharding_and_replication.html">Replication, Sharding and Partitioning &rarr;</a></nav>
+  <h1>Databases – SQL vs NoSQL – Notes</h1>
+
+  <h2 id="about-databases">1. About Databases<a class="anchor" href="#about-databases" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A database stores data permanently so the application can read and update it later.</li>
+    <li>Database choice depends on the data shape, query style, scale and consistency need.</li>
+    <li>One system can use more than one database (polyglot persistence).</li>
+    <li>Do not choose NoSQL only because it is popular. Choose it for a clear reason.</li>
+  </ol>
+
+  <h2 id="sql-relational-database">2. SQL (Relational) Database<a class="anchor" href="#sql-relational-database" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Data is stored in tables with rows and columns.</li>
+    <li>Tables are connected using primary keys and foreign keys.</li>
+    <li>Schema is fixed. We define columns and types before storing data.</li>
+    <li>Supports JOINs and powerful queries.</li>
+    <li>Supports ACID transactions.</li>
+    <li>Examples: SQL Server, PostgreSQL, MySQL, Oracle.</li>
+    <li>Best for banking, orders, inventory and any data with strong relationships.</li>
+  </ol>
+
+  <h2 id="acid">3. ACID<a class="anchor" href="#acid" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Property</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Atomicity</td><td>All steps of a transaction happen, or none happen</td></tr>
+      <tr><td>Consistency</td><td>Data always follows the rules (constraints) after the transaction</td></tr>
+      <tr><td>Isolation</td><td>Parallel transactions do not disturb each other</td></tr>
+      <tr><td>Durability</td><td>Once committed, data is not lost even if the server crashes</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Example:</strong> Transfer 500 from Account A to Account B. Debit and credit must both succeed or both fail.</p>
+
+  <h2 id="nosql-database-types">4. NoSQL Database Types<a class="anchor" href="#nosql-database-types" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Type</th><th>How data is stored</th><th>Examples</th><th>Good for</th></tr></thead>
+    <tbody>
+      <tr><td>Key-Value</td><td>Simple key and value</td><td><a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a>, DynamoDB</td><td><a class="xref" href="caching.html#about-caching">Cache</a>, session, shopping cart</td></tr>
+      <tr><td>Document</td><td>JSON-like documents</td><td>MongoDB, Cosmos DB</td><td>Product catalog, user profile, flexible data</td></tr>
+      <tr><td>Wide-Column</td><td>Rows with flexible columns grouped in families</td><td>Cassandra, HBase</td><td>Huge write volume, time-series, logs</td></tr>
+      <tr><td>Graph</td><td>Nodes and relationships</td><td>Neo4j, Cosmos DB Gremlin</td><td>Social network, recommendation, fraud detection</td></tr>
+      <tr><td>Search</td><td><a class="xref" href="search_and_indexing.html#inverted-index">Inverted index</a></td><td><a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a></td><td>Full-text search</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sql-vs-nosql">5. SQL vs NoSQL<a class="anchor" href="#sql-vs-nosql" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>SQL</th><th>NoSQL</th></tr></thead>
+    <tbody>
+      <tr><td>Fixed schema</td><td>Flexible schema</td></tr>
+      <tr><td>Strong relationships and JOINs</td><td>Usually no JOINs; data is denormalized</td></tr>
+      <tr><td>Strong ACID support</td><td>Often <a class="xref" href="cap_theorem_and_consistency.html#consistency-models">eventual consistency</a> (varies by product)</td></tr>
+      <tr><td>Mainly scales vertically; <a class="xref" href="scalability.html#horizontal-scaling-scale-out">horizontal scaling</a> is harder</td><td>Designed to scale horizontally</td></tr>
+      <tr><td>Best for structured, relational data</td><td>Best for huge scale, flexible or fast-changing data</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="how-to-choose">6. How to Choose<a class="anchor" href="#how-to-choose" aria-label="Link to this section">#</a></h2>
+  <p><strong>Choose SQL when:</strong></p>
+  <ul>
+    <li>Data is structured and has clear relationships.</li>
+    <li>Transactions and strong consistency are required (payments, orders).</li>
+    <li>We need complex queries, reports and JOINs.</li>
+  </ul>
+  <p><strong>Choose NoSQL when:</strong></p>
+  <ul>
+    <li>Data structure changes often or each record looks different.</li>
+    <li>Very high read/write volume and horizontal scale is needed.</li>
+    <li>Access pattern is simple, mostly by key.</li>
+    <li>Low latency is more important than complex queries.</li>
+  </ul>
+
+  <h2 id="indexing">7. Indexing<a class="anchor" href="#indexing" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>An index is a separate structure that helps find rows quickly, like the index of a book.</li>
+    <li>Without an index, the database scans the full table (slow for big tables).</li>
+    <li>Most databases use a B-Tree index.</li>
+    <li>Index speeds up reads but slows down writes and uses extra storage.</li>
+    <li>Create indexes on columns used in WHERE, JOIN and ORDER BY.</li>
+    <li>Composite index covers more than one column. Column order matters.</li>
+    <li>Do not index every column.</li>
+  </ol>
+
+  <h2 id="normalization-vs-denormalization">8. Normalization vs Denormalization<a class="anchor" href="#normalization-vs-denormalization" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Normalization</th><th>Denormalization</th></tr></thead>
+    <tbody>
+      <tr><td>Split data into many tables to avoid duplication</td><td>Keep duplicate data together to avoid JOINs</td></tr>
+      <tr><td>Saves storage, easy to update</td><td>Faster reads, harder to keep data in sync</td></tr>
+      <tr><td>Used in SQL transactional systems</td><td>Used in NoSQL and reporting systems</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="other-useful-ideas">9. Other Useful Ideas<a class="anchor" href="#other-useful-ideas" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>OLTP: many small transactions (orders, payments). OLAP: heavy analysis and reports (data warehouse).</li>
+    <li>Connection pooling reuses database connections to avoid the cost of opening new ones.</li>
+    <li>Use <a class="xref" href="api_design.html#pagination">pagination</a> and avoid <code>SELECT *</code> on big tables.</li>
+    <li>Use <a class="xref" href="sharding_and_replication.html#replication">read replicas</a> for read-heavy workloads.</li>
+    <li>Use EF Core or Dapper in .NET, with parameterized queries.</li>
+  </ol>
+
+<!--examples-start-->
+  <h2 id="example-1-which-database-for-which-part-of-an-e-commerce-site">10. Example 1 – Which Database for Which Part of an E-Commerce Site<a class="anchor" href="#example-1-which-database-for-which-part-of-an-e-commerce-site" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Part of the system</th><th>Database</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Orders, payments, invoices</td><td>SQL (SQL Server / PostgreSQL)</td><td>Needs ACID transactions and strong relations (order has items, payment, customer).</td></tr>
+      <tr><td>Product catalog</td><td>Document DB (MongoDB / Cosmos DB)</td><td>Each product has different attributes: a phone has RAM, a shirt has size. Flexible schema fits.</td></tr>
+      <tr><td>Shopping cart and sessions</td><td>Key-value (Redis)</td><td>Very fast reads and writes by user id. Data is temporary.</td></tr>
+      <tr><td>Product search</td><td>Elasticsearch</td><td>Full-text search, spelling mistakes, filters.</td></tr>
+      <tr><td>Click-stream, activity logs</td><td>Wide-column (Cassandra)</td><td>Huge number of writes, rarely updated.</td></tr>
+      <tr><td>Recommendations ("people also bought")</td><td>Graph DB</td><td>Relationships between users and products.</td></tr>
+    </tbody>
+  </table>
+  <p>One system, many databases. This is called polyglot persistence.</p>
+
+  <h2 id="example-2-bank-transfer-with-acid-rs-500-from-account-a-to-b">11. Example 2 – Bank Transfer With ACID (Rs 500 From Account A to B)<a class="anchor" href="#example-2-bank-transfer-with-acid-rs-500-from-account-a-to-b" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><code>BEGIN TRANSACTION</code></li>
+    <li>Step 1: read Account A balance (Rs 2,000). Subtract Rs 500. A = Rs 1,500.</li>
+    <li>Step 2: add Rs 500 to Account B. B = Rs 1,500.</li>
+    <li>Step 3: insert a row in the Transactions table (audit record).</li>
+    <li><code>COMMIT</code>. All three steps become permanent together.</li>
+  </ol>
+  <ul>
+    <li><strong>Atomicity:</strong> if the server crashes after Step 1, the database rolls back. The Rs 500 is not lost.</li>
+    <li><strong>Consistency:</strong> a rule "balance cannot be negative" is checked. A transfer of Rs 5,000 from Account A is rejected.</li>
+    <li><strong>Isolation:</strong> if another transaction reads A at the same time, it sees either Rs 2,000 or Rs 1,500, never a half-done state.</li>
+    <li><strong>Durability:</strong> after COMMIT, even a power failure will not lose the transfer.</li>
+  </ul>
+
+  <h2 id="example-3-index-makes-a-query-fast">12. Example 3 – Index Makes a Query Fast<a class="anchor" href="#example-3-index-makes-a-query-fast" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>Table <code>Orders</code> has 10 crore (100 million) rows. Query: <code>SELECT * FROM Orders WHERE CustomerId = 4521</code>.</li>
+    <li><strong>Without an index:</strong> the database reads all 100 million rows (full table scan). It can take many seconds.</li>
+    <li><strong>With an index on CustomerId:</strong> the database walks a B-Tree, which needs only about 4–5 steps, and jumps to that customer's rows. It takes a few milliseconds.</li>
+    <li>Cost: every new order must also update the index, so writes are slightly slower and more storage is used. So we index only the columns we search by.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> There is no "best" database. SQL is the safe default for relational and transactional data. Choose NoSQL only when we need flexible schema or very large horizontal scale, and always explain the reason.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="caching.html">&larr; Caching</a> &nbsp;|&nbsp; <a href="sharding_and_replication.html">Replication, Sharding and Partitioning &rarr;</a></nav>
+</body>
+</html>

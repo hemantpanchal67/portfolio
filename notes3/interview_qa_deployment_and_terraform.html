@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interview Q&amp;A – Deployment and Terraform – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="interview_qa_data_and_performance.html">&larr; Interview Q&amp;A: Data and Performance</a> &nbsp;|&nbsp; <a href="interview_qa_troubleshooting_and_architecture.html">Interview Q&amp;A: Troubleshooting and Architecture &rarr;</a></nav>
+  <h1>Interview Q&amp;A – Deployment and Terraform</h1>
+  <p>Scenario-based questions about release strategies and infrastructure as code, answered with the lending platform as the example. Terraform code uses the <code>azurerm</code> provider.</p>
+
+  <h2 id="the-deployment-context">1. The Deployment Context<a class="anchor" href="#the-deployment-context" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>The lending platform runs on <strong>Azure</strong>: <a class="xref" href="azure_cloud.html#networking">Front Door</a> and <a class="xref" href="azure_cloud.html#messaging-and-integration">API Management</a> at the edge, the Loan Origination API and other services on App Service or <a class="xref" href="kubernetes.html#about-kubernetes">AKS</a>, Azure SQL, <a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a> and <a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>.</li>
+    <li>Requirements: <strong>no downtime</strong> during business hours, <strong>fast rollback</strong>, safe database changes, and every infrastructure change reviewed and repeatable.</li>
+    <li>Releases are built once in a pipeline (<a class="xref" href="dotnet_devops_and_tooling.html#ci-cd-github-actions-azure-devops">GitHub Actions</a> or Azure DevOps), stored as a versioned <a class="xref" href="docker_containers.html#about-containers">container</a> image, and promoted through dev, test and production.</li>
+  </ol>
+
+  <h2 id="q1-how-do-you-implement-blue-green-deployment">2. Q1. How do you implement blue-green deployment?<a class="anchor" href="#q1-how-do-you-implement-blue-green-deployment" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> we release version 2.0 of the Loan Origination API. It has new credit-scoring rules and one new database column. The release must happen in business hours with zero downtime, and we must be able to go back in seconds if something is wrong.</p></div>
+  <p><strong>Answer:</strong> I run two identical production environments, "blue" (live, version 1) and "green" (idle, version 2), and switch the traffic from one to the other in one step.</p>
+  <ol>
+    <li><strong>Two identical environments:</strong> same infrastructure, configuration and scale, created by infrastructure as code, so green is a true copy of blue.</li>
+    <li><strong>Deploy to green only:</strong> the new version gets no user traffic yet. The database change is applied first and is <em>backward compatible</em> (add a nullable column), so blue keeps working.</li>
+    <li><strong>Verify green:</strong> <a class="xref" href="load_balancing.html#health-checks">health checks</a>, smoke tests and synthetic transactions through an internal URL or a header, plus a warm-up (<a class="xref" href="dotnet_platform_basics.html#clr-jit-il-and-aot">JIT</a>, <a class="xref" href="caching.html#about-caching">caches</a>, connections).</li>
+    <li><strong>Switch atomically:</strong> App Service <strong>slot swap</strong>, or in AKS change the Service selector or ingress backend from blue to green, or change the backend pool in Front Door or Application Gateway. <a class="xref" href="cdn_and_networking.html#dns">DNS</a> switching is the last choice because of caching.</li>
+    <li><strong>Watch closely:</strong> error rate, latency and business numbers (applications submitted, approvals) for 15 to 30 minutes. Blue stays warm and untouched.</li>
+    <li><strong>Roll back by switching back</strong> (seconds). This works only because both versions are compatible with the same database.</li>
+    <li><strong>Handle in-flight work:</strong> connection draining for running requests, sessions in Redis (not in memory), and message consumers: only one color consumes a queue at a time, or messages are versioned.</li>
+    <li><strong>Clean up:</strong> when green is stable, it becomes the new blue. I run the "contract" step of the database change later, and scale the old environment down.</li>
+    <li><strong>Know the cost:</strong> double capacity for a short time. I share one database between colors and scale the idle side down after the release.</li>
+  </ol>
+  <p><strong>For example:</strong> on App Service the pipeline deploys to the <code>staging</code> slot, runs smoke tests against the slot URL, then swaps:</p>
+  <pre><code>az webapp deploy -g lending-rg -n loan-api --slot staging --src-path app.zip
+az webapp deployment slot swap -g lending-rg -n loan-api --slot staging --target-slot production
+# rollback = run the same swap again
+
+# AKS: two Deployments (color=blue / color=green), one Service. Switch by changing the selector
+kubectl patch service loan-api -n lending -p '{"spec":{"selector":{"app":"loan-api","color":"green"}}}'</code></pre>
+  <p class="closing"><strong>I deploy to the idle copy, test it, switch the traffic in one step, keep the old copy for an instant rollback, and keep database changes backward compatible.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> How do you handle the database schema change?</p>
+    <p><strong>Answer:</strong> With the expand and contract pattern. In the expand step I add the new column as nullable, and both versions work. After the new version is stable, a later release removes the old column (contract). I never rename or drop a column in the same release that needs it.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> After the switch, a bug appears, but green has already written data using the new column. Can you still roll back?</p>
+    <p><strong>Answer:</strong> Yes, if the schema is backward compatible: blue ignores the new column. I must also be sure the new data does not break blue's logic. If it does, I prefer a fast forward-fix or a feature flag that turns the new behaviour off, instead of a rollback that loses data.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 3:</strong> How is blue-green different from a <a class="xref" href="kubernetes.html#rolling-updates-rollback-and-release-strategies">rolling update</a>?</p>
+    <p><strong>Answer:</strong> A rolling update replaces instances one by one, so for some minutes both versions serve users, and rollback means another rolling update. Blue-green switches all traffic at once from a fully tested copy and rolls back instantly, but it needs double capacity.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 4:</strong> How do you test green before users reach it?</p>
+    <p><strong>Answer:</strong> Through the slot or internal URL, a test header that routes to green, synthetic end-to-end tests with test accounts, and optionally shadow traffic (a copy of real requests whose responses are discarded).</p>
+  </div>
+
+  <h2 id="q2-how-do-you-implement-canary-deployment">3. Q2. How do you implement canary deployment?<a class="anchor" href="#q2-how-do-you-implement-canary-deployment" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> a new credit-scoring model changes approval decisions. A mistake would approve risky loans or reject good customers. We want to expose it to 5% of applications first, then 25%, 50% and 100%, and go back automatically if the numbers look wrong.</p></div>
+  <p><strong>Answer:</strong> A canary sends a small share of real traffic to the new version while the old version serves the rest, and I compare the two before I increase the share.</p>
+  <ol>
+    <li><strong>Traffic splitting:</strong> NGINX ingress canary annotations, <a class="xref" href="service_discovery_and_service_mesh.html#what-is-a-service-mesh">Istio</a> <code>VirtualService</code> weights, <strong>Argo Rollouts</strong> or Flagger on Kubernetes, weighted origins in Front Door, or traffic routing percentages in App Service.</li>
+    <li><strong>Define the gates before the release:</strong> technical (5xx rate, p95 latency, CPU, dependency errors) and business (approval rate inside an expected band, decision time, fraud flags).</li>
+    <li><strong>Progress in steps:</strong> 5%, then 25%, 50%, 100%, with a wait ("bake time") at each step, long enough to see enough applications.</li>
+    <li><strong>Automate the analysis:</strong> the rollout tool queries Prometheus or <a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a> at each step and decides to continue or abort.</li>
+    <li><strong>Abort automatically:</strong> if a gate fails, the canary share goes to 0% and an alert is sent.</li>
+    <li><strong>Keep users on one version:</strong> sticky routing by a cookie or a hash of the customer id, so one loan application journey is not split across two versions.</li>
+    <li><strong>Be compatible:</strong> database, messages and APIs must work for both versions at the same time.</li>
+    <li><strong>Make the results visible:</strong> logs, metrics and traces carry a <code>version</code> label, so I can compare canary and stable on one dashboard.</li>
+    <li><strong>Separate deploy from release:</strong> for a business rule change, I also use a feature flag, so I can switch the behaviour off without redeploying.</li>
+  </ol>
+  <p><strong>For example:</strong> an Argo Rollouts canary with automatic analysis:</p>
+  <pre><code>apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata: { name: loan-api, namespace: lending }
+spec:
+  replicas: 6
+  # selector and pod template are the same as in a normal Deployment
+  strategy:
+    canary:
+      steps:
+        - setWeight: 5
+        - pause: { duration: 10m }
+        - analysis:
+            templates: [ { templateName: error-rate-and-approval-rate } ]   # queries Prometheus
+        - setWeight: 25
+        - pause: { duration: 15m }
+        - setWeight: 50
+        - pause: { duration: 15m }
+        # after the last step, 100% goes to the new version</code></pre>
+  <p class="closing"><strong>I release to a small share of real traffic, compare technical and business metrics against the stable version, and let the pipeline promote or abort by itself.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> Canary or blue-green: how do you choose?</p>
+    <p><strong>Answer:</strong> Blue-green gives an instant switch and rollback for the whole system, and suits changes that are well tested but risky to run side by side. Canary limits the blast radius with real traffic and suits changes whose behaviour is hard to predict, like a scoring model. Canary needs good metrics and compatibility between versions.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> How do you judge success for a business-logic change, not just errors?</p>
+    <p><strong>Answer:</strong> I add business metrics as gates: approval rate, average loan amount, decline reasons, time to decision. I compare canary with stable for the same period and segment. A technically healthy canary can still be wrong, for example by approving 20% more loans.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 3:</strong> 5% of traffic is too small to see a difference in the first hour. What do you do?</p>
+    <p><strong>Answer:</strong> I lengthen the bake time, start with an internal or employee group (ring-based rollout), add synthetic traffic, and use statistical thresholds that account for the small sample size instead of a single percentage.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 4:</strong> How do feature flags relate to canary releases?</p>
+    <p><strong>Answer:</strong> A canary controls which <em>version of the code</em> runs. A feature flag controls which <em>behaviour</em> is switched on, per user, percentage or segment. I use both: ship the code dark with a flag off, then enable it gradually, and I can turn it off in seconds without a deployment.</p>
+  </div>
+
+  <h2 id="q3-terraform-how-do-you-create-the-same-infrastructure-for-dev-test-and-prod">4. Q3. Terraform: how do you create the same infrastructure for dev, test and prod?<a class="anchor" href="#q3-terraform-how-do-you-create-the-same-infrastructure-for-dev-test-and-prod" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> the lending platform needs a resource group, virtual network, AKS cluster, Azure SQL and <a class="xref" href="securing_microservices.html#secrets-management">Key Vault</a>. The team created dev by hand and prod by hand, and they are now different. The new rule is that all environments must be created from code and be identical except for size.</p></div>
+  <p><strong>Answer:</strong> I describe the infrastructure once as Terraform modules, and create each environment from the same code with different input values and its own state.</p>
+  <ol>
+    <li><strong>Code in Git:</strong> modules for <code>network</code>, <code>aks</code>, <code>sql</code>, <code>keyvault</code>. A root configuration per environment calls them.</li>
+    <li><strong>Variables per environment:</strong> <code>dev.tfvars</code>, <code>test.tfvars</code>, <code>prod.tfvars</code> change only names, SKUs and counts.</li>
+    <li><strong>Remote state with locking:</strong> state in an Azure Storage container (blob lease gives the lock), with a separate state key for each environment.</li>
+    <li><strong>Pinned versions:</strong> <code>required_version</code>, provider version constraints and the committed <code>.terraform.lock.hcl</code>, so everyone gets the same provider.</li>
+    <li><strong>Plan in the pull request, apply after approval</strong> from a pipeline. Nobody applies from a laptop.</li>
+    <li><strong>Pipeline identity:</strong> OIDC federation or a managed identity, so no client secret is stored.</li>
+    <li><strong>Quality checks:</strong> <code>terraform fmt</code>, <code>validate</code>, <code>tflint</code> and a policy scanner (Checkov or tfsec) before the plan.</li>
+    <li><strong>Consistent names and tags:</strong> built from <code>var.env</code>, so cost and ownership are visible.</li>
+  </ol>
+  <p><strong>For example:</strong></p>
+  <pre><code># main.tf
+terraform {
+  required_version = "&gt;= 1.6"
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~&gt; 4.0"
+    }
+  }
+  backend "azurerm" {
+    resource_group_name  = "tfstate-rg"
+    storage_account_name = "lendingtfstate"
+    container_name       = "tfstate"
+    key                  = "prod/platform.tfstate"     # test uses "test/platform.tfstate"
+  }
+}
+
+provider "azurerm" {
+  features {}
+  subscription_id = var.subscription_id               # required by azurerm 4.x
+}
+
+variable "env" {
+  type = string
+}
+variable "location" {
+  type    = string
+  default = "centralindia"
+}
+variable "aks_node_count" {
+  type = number
+}
+
+resource "azurerm_resource_group" "rg" {
+  name     = "lending-${var.env}-rg"
+  location = var.location
+  tags     = { env = var.env, app = "lending" }
+}
+
+module "network" {
+  source              = "./modules/network"
+  env                 = var.env
+  location            = var.location
+  resource_group_name = azurerm_resource_group.rg.name
+}
+
+module "aks" {
+  source              = "./modules/aks"
+  env                 = var.env
+  location            = var.location
+  resource_group_name = azurerm_resource_group.rg.name
+  subnet_id           = module.network.aks_subnet_id
+  node_count          = var.aks_node_count
+}
+
+# prod.tfvars:  env = "prod"   aks_node_count = 6
+# dev.tfvars:   env = "dev"    aks_node_count = 2
+
+# terraform init -backend-config=...   then   terraform plan -var-file=prod.tfvars</code></pre>
+  <p class="closing"><strong>One set of modules, one state per environment, inputs in tfvars, and plan and apply only through a reviewed pipeline.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> Workspaces or separate state per environment?</p>
+    <p><strong>Answer:</strong> I prefer separate state (separate folders or backend keys) with a separate pipeline stage and permissions for each environment. Workspaces share one backend configuration and one code path, so a wrong workspace selection can touch production by mistake. For simple cases workspaces can work, but they make access control and differences between environments harder.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> Why split the infrastructure into several states (network, platform, apps)?</p>
+    <p><strong>Answer:</strong> It limits the blast radius and the plan time, reduces lock contention, and lets teams with different permissions own their layers. Layers share values with outputs and <code>terraform_remote_state</code> or data sources.</p>
+  </div>
+
+  <h2 id="q4-terraform-five-engineers-change-the-infrastructure-how-do-you-avoid-conflicts-and-a-broken-state">5. Q4. Terraform: five engineers change the infrastructure. How do you avoid conflicts and a broken state?<a class="anchor" href="#q4-terraform-five-engineers-change-the-infrastructure-how-do-you-avoid-conflicts-and-a-broken-state" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> two engineers ran <code>terraform apply</code> at the same time from their laptops. One of them got a state lock error, the other changed a resource that the first engineer's plan did not expect. Last week an apply stopped half way because of a quota error.</p></div>
+  <p><strong>Answer:</strong> I move all changes into a pipeline with remote locked state, so one reviewed run at a time changes the infrastructure.</p>
+  <ol>
+    <li><strong>Remote backend with locking:</strong> the <code>azurerm</code> backend locks the state blob during a run. A second run waits or fails instead of corrupting the state.</li>
+    <li><strong>Only the pipeline applies.</strong> Engineers may run <code>plan</code> locally with read access, but only the pipeline identity has write permission to the environment.</li>
+    <li><strong>Pull request flow:</strong> the PR runs <code>plan</code> and posts it as a comment, a reviewer approves, and merge triggers <code>apply</code> of that saved plan.</li>
+    <li><strong>Protect the state:</strong> the storage account is private, uses <a class="xref" href="securing_microservices.html#authorization">RBAC</a>, has versioning and soft delete, so I can recover a previous state.</li>
+    <li><strong>Small states:</strong> split by layer and environment, so fewer people and fewer resources collide.</li>
+    <li><strong>Stuck lock:</strong> <code>terraform force-unlock</code> only after I confirm that no run is active.</li>
+  </ol>
+  <p><strong>For example:</strong> a pipeline job that signs in with OIDC (no secret) and plans:</p>
+  <pre><code>name: terraform-prod
+on:
+  pull_request: { paths: [ "infra/**" ] }
+permissions: { id-token: write, contents: read, pull-requests: write }
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: infra/prod } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform init -input=false
+      - run: terraform fmt -check &amp;&amp; terraform validate
+      - run: terraform plan -input=false -out=tfplan
+      # a separate job (environment with required approval) runs: terraform apply tfplan</code></pre>
+  <p class="closing"><strong>Locked remote state, one pipeline identity that applies reviewed plans, and small states keep concurrent teams safe.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> An apply failed half way. What is the state now, and what do you do?</p>
+    <p><strong>Answer:</strong> Terraform saves what it created successfully, so the state matches reality for those resources. I read the error (quota, permission, name conflict), fix the cause, and run <code>plan</code> and <code>apply</code> again. Terraform continues with the missing resources. If one resource is half-created and broken, <code>terraform apply -replace=&lt;address&gt;</code> recreates it. I do not edit the state file by hand.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> What is in the state file, and why does it matter?</p>
+    <p><strong>Answer:</strong> It maps each resource in the code to the real object and stores all attributes, <em>including secrets</em> such as generated passwords, in plain text. So the state storage must be private, encrypted and access-controlled, and it must be backed up.</p>
+  </div>
+
+  <h2 id="q5-terraform-someone-changed-a-firewall-rule-in-the-portal-how-do-you-detect-and-handle-drift">6. Q5. Terraform: someone changed a firewall rule in the portal. How do you detect and handle drift?<a class="anchor" href="#q5-terraform-someone-changed-a-firewall-rule-in-the-portal-how-do-you-detect-and-handle-drift" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> during an incident, an engineer opened the Azure SQL firewall to a wider IP range from the portal and forgot to close it. Terraform code still says the rule is narrow. How do you find and fix such changes, and stop them?</p></div>
+  <p><strong>Answer:</strong> Drift is a difference between the real infrastructure and the Terraform code and state. I detect it automatically, decide whether the code or the real world is right, and block the cause.</p>
+  <ol>
+    <li><strong>Detect:</strong> <code>terraform plan</code> refreshes the real state and shows the difference. <code>terraform plan -refresh-only</code> shows only the drift.</li>
+    <li><strong>Automate detection:</strong> a scheduled pipeline runs <code>terraform plan -detailed-exitcode</code>. Exit code 2 means changes exist, and the pipeline alerts the team.</li>
+    <li><strong>Decide:</strong> if the portal change was wrong, run <code>apply</code> to restore the code's state. If it was right, update the code (and review it) so code is the truth again.</li>
+    <li><strong>Prevent:</strong> least-privilege RBAC (people cannot write to production resources), Azure Policy with deny rules, and resource locks on critical resources. Emergency access is time-limited (PIM) and logged.</li>
+    <li><strong>Ignore only on purpose:</strong> use <code>lifecycle { ignore_changes = [...] }</code> for attributes that another system legitimately manages, such as autoscale counts or tags added by policy.</li>
+    <li><strong>Protect critical resources:</strong> <code>prevent_destroy = true</code> on databases and vaults.</li>
+  </ol>
+  <p><strong>For example:</strong></p>
+  <pre><code>resource "azurerm_mssql_firewall_rule" "office" {
+  name             = "office"
+  server_id        = azurerm_mssql_server.sql.id
+  start_ip_address = "203.0.113.10"
+  end_ip_address   = "203.0.113.10"
+}
+
+resource "azurerm_mssql_database" "loans" {
+  name      = "loans"
+  server_id = azurerm_mssql_server.sql.id
+  sku_name  = "S3"
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [ tags ]        # tags are added by Azure Policy
+  }
+}
+
+# scheduled check:  terraform plan -detailed-exitcode -refresh-only   (exit code 2 = drift)</code></pre>
+  <p class="closing"><strong>I detect drift on a schedule, decide which side is right, and prevent portal changes with RBAC, policy and locks.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> The plan wants to destroy and recreate your production database, and you did not change it. What do you do?</p>
+    <p><strong>Answer:</strong> I stop and read the plan: "forces replacement" shows which attribute causes it (a renamed resource, a changed immutable property, or a provider upgrade). I never apply a plan I do not understand. <code>prevent_destroy</code> would block it, and I fix the cause (revert the attribute, use <code>moved</code>, or pin the provider version).</p>
+  </div>
+
+  <h2 id="q6-terraform-how-do-you-keep-secrets-such-as-the-database-password-out-of-code">7. Q6. Terraform: how do you keep secrets such as the database password out of code?<a class="anchor" href="#q6-terraform-how-do-you-keep-secrets-such-as-the-database-password-out-of-code" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> Azure SQL needs an administrator password. The first version of the Terraform code had the password in a <code>.tfvars</code> file in Git. A security review failed it.</p></div>
+  <p><strong>Answer:</strong> Secrets must not be in Git, and I assume anything Terraform manages also appears in the state, so I protect the state as well.</p>
+  <ol>
+    <li><strong>Never in code or tfvars in Git.</strong> Add secret scanning to the repository and the pipeline.</li>
+    <li><strong>Generate, do not type:</strong> <code>random_password</code> creates the value, and an <code>azurerm_key_vault_secret</code> stores it in Key Vault. Applications read it from Key Vault through <a class="xref" href="azure_cloud.html#identity-and-security">Managed Identity</a>.</li>
+    <li><strong>Avoid passwords when possible:</strong> use Microsoft Entra ID authentication for SQL and Managed Identity for the applications, so no password is used at all.</li>
+    <li><strong><code>sensitive = true</code></strong> hides a value in the plan and the output only. The value is still stored in the state, so I protect the state: private storage, RBAC, encryption, no public access, versioning.</li>
+    <li><strong>Pipeline credentials:</strong> OIDC workload identity federation instead of a stored client secret.</li>
+    <li><strong>Newer Terraform versions</strong> add ephemeral values and write-only arguments for some resources, which keep secrets out of the state. I use them where the provider supports them.</li>
+  </ol>
+  <p><strong>For example:</strong></p>
+  <pre><code>resource "random_password" "sql_admin" {
+  length  = 24
+  special = true
+}
+
+resource "azurerm_mssql_server" "sql" {
+  name                          = "lending-${var.env}-sql"
+  resource_group_name           = azurerm_resource_group.rg.name
+  location                      = azurerm_resource_group.rg.location
+  version                       = "12.0"
+  administrator_login           = "sqladmin"
+  administrator_login_password  = random_password.sql_admin.result
+  public_network_access_enabled = false
+
+  azuread_administrator {
+    login_username = "lending-dba-group"
+    object_id      = var.dba_group_object_id
+  }
+}
+
+resource "azurerm_key_vault_secret" "sql_admin" {
+  name         = "sql-admin-password"
+  value        = random_password.sql_admin.result
+  key_vault_id = azurerm_key_vault.kv.id
+}</code></pre>
+  <p class="closing"><strong>I generate secrets, store them in Key Vault, prefer identity-based access, and treat the Terraform state as a secret.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> You marked the variable <code>sensitive</code>. Is the secret now safe?</p>
+    <p><strong>Answer:</strong> No. It is hidden in the console output only. It is still written to the state file in plain text. That is why access to the state storage must be as strict as access to the secret itself.</p>
+  </div>
+
+  <h2 id="q7-terraform-how-do-you-implement-blue-green-deployment-with-terraform">8. Q7. Terraform: how do you implement blue-green deployment with Terraform?<a class="anchor" href="#q7-terraform-how-do-you-implement-blue-green-deployment-with-terraform" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> the Loan API runs on Azure App Service. We want blue-green releases with Terraform managing the infrastructure and the pipeline managing the releases.</p></div>
+  <p><strong>Answer:</strong> Terraform describes the <em>infrastructure</em> that makes blue-green possible, and the pipeline performs the <em>release operation</em> (deploy and swap), because a swap is an action and not a desired state.</p>
+  <ol>
+    <li><strong>Terraform creates</strong> the production app and a <strong>staging slot</strong> (slots need the Standard plan tier or higher), with the same settings, identity, health check and network rules.</li>
+    <li><strong>Slot-specific settings</strong> (such as a test database connection) are marked as slot settings, so they do not move with the swap.</li>
+    <li><strong>The pipeline</strong> deploys the new build to the staging slot, runs smoke tests, then runs the swap command. Rollback is the same swap again.</li>
+    <li><strong>Terraform does not run the swap</strong>, and I keep the app code version out of Terraform. If Terraform managed the version, every plan would fight the pipeline.</li>
+    <li><strong>For Kubernetes</strong> I use Terraform for the cluster and namespace, and <a class="xref" href="kubernetes.html#helm-and-gitops">Helm</a> or the pipeline to deploy the blue and green Deployments and switch the Service selector.</li>
+  </ol>
+  <p><strong>For example:</strong></p>
+  <pre><code>resource "azurerm_service_plan" "plan" {
+  name                = "lending-${var.env}-plan"
+  resource_group_name = azurerm_resource_group.rg.name
+  location            = azurerm_resource_group.rg.location
+  os_type             = "Linux"
+  sku_name            = "P1v3"
+}
+
+resource "azurerm_linux_web_app" "api" {
+  name                = "lending-${var.env}-loan-api"
+  resource_group_name = azurerm_resource_group.rg.name
+  location            = azurerm_resource_group.rg.location
+  service_plan_id     = azurerm_service_plan.plan.id
+  https_only          = true
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  site_config {
+    health_check_path = "/health/ready"
+    application_stack {
+      dotnet_version = "8.0"
+    }
+  }
+}
+
+resource "azurerm_linux_web_app_slot" "staging" {
+  name           = "staging"
+  app_service_id = azurerm_linux_web_app.api.id
+  https_only     = true
+
+  site_config {
+    health_check_path = "/health/ready"
+    application_stack {
+      dotnet_version = "8.0"
+    }
+  }
+}
+
+# pipeline step (not Terraform):
+#   az webapp deployment slot swap -g lending-prod-rg -n lending-prod-loan-api --slot staging --target-slot production</code></pre>
+  <p class="closing"><strong>Terraform builds the two identical slots, and the pipeline deploys, tests and swaps them, so infrastructure state and release actions stay separate.</strong></p>
+
+  <h2 id="q8-terraform-how-do-you-implement-a-canary-release-with-terraform">9. Q8. Terraform: how do you implement a canary release with Terraform?<a class="anchor" href="#q8-terraform-how-do-you-implement-a-canary-release-with-terraform" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> we have a stable Loan API app and a canary app running the new version. We want to send 5%, then 25%, then 50% of production traffic to the canary, and change the percentage through code review.</p></div>
+  <p><strong>Answer:</strong> I let Terraform own the traffic weights as a variable at the edge (Front Door origin weights), and the pipeline raises the value step by step with a metrics check between steps.</p>
+  <ol>
+    <li><strong>Two origins</strong> in one Front Door origin group: stable and canary, each with a weight.</li>
+    <li><strong>A variable <code>canary_percent</code></strong> sets the weights. Changing it is a one-line change that goes through pull request and plan review.</li>
+    <li><strong>A pipeline stage per step:</strong> apply 5%, wait, check metrics (error rate, latency, approval rate), apply 25%, and so on. If a check fails, apply 0%.</li>
+    <li><strong>Disable the canary origin at 0%</strong>, because a weight cannot be zero.</li>
+    <li><strong>Keep users on one version</strong> with session affinity (if the journey needs it).</li>
+    <li>For finer, automatic control inside Kubernetes I use Argo Rollouts or a mesh, and let Terraform only create the platform.</li>
+  </ol>
+  <p><strong>For example:</strong></p>
+  <pre><code>variable "canary_percent" {
+  type    = number
+  default = 0
+}
+
+resource "azurerm_cdn_frontdoor_origin" "stable" {
+  name                           = "stable"
+  cdn_frontdoor_origin_group_id  = azurerm_cdn_frontdoor_origin_group.api.id
+  enabled                        = true
+  host_name                      = azurerm_linux_web_app.stable.default_hostname
+  origin_host_header             = azurerm_linux_web_app.stable.default_hostname
+  certificate_name_check_enabled = true
+  priority                       = 1
+  weight                         = 100 - var.canary_percent
+}
+
+resource "azurerm_cdn_frontdoor_origin" "canary" {
+  name                           = "canary"
+  cdn_frontdoor_origin_group_id  = azurerm_cdn_frontdoor_origin_group.api.id
+  enabled                        = var.canary_percent &gt; 0
+  host_name                      = azurerm_linux_web_app.canary.default_hostname
+  origin_host_header             = azurerm_linux_web_app.canary.default_hostname
+  certificate_name_check_enabled = true
+  priority                       = 1
+  weight                         = max(var.canary_percent, 1)
+}
+
+# pipeline:  terraform apply -var canary_percent=5   -&gt; check metrics -&gt; -var canary_percent=25 ...</code></pre>
+  <p class="closing"><strong>The traffic split is a reviewed Terraform variable, and the pipeline moves it up step by step and back to zero on failure.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> Is Terraform the right tool to drive a canary?</p>
+    <p><strong>Answer:</strong> It works for coarse, edge-level steps and gives review and audit. For fast, automatic, metric-driven progression, a progressive delivery tool (Argo Rollouts, Flagger) is better, because Terraform runs are slow and not made for automated analysis loops. I often use both: Terraform for the platform, the rollout tool for the release.</p>
+  </div>
+
+  <h2 id="q9-terraform-some-production-resources-were-created-by-hand-how-do-you-bring-them-under-terraform-and-rename-or-move-resources-safely">10. Q9. Terraform: some production resources were created by hand. How do you bring them under Terraform, and rename or move resources safely?<a class="anchor" href="#q9-terraform-some-production-resources-were-created-by-hand-how-do-you-bring-them-under-terraform-and-rename-or-move-resources-safely" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> the production storage account for loan documents was created in the portal. We must manage it in Terraform without recreating it. Later, we refactor the code and move it into a module, and we must not destroy it.</p></div>
+  <p><strong>Answer:</strong> I import the real resource into the state, make the code match it, and use <code>moved</code> blocks for refactoring, and I read every plan for destroy and replace.</p>
+  <ol>
+    <li><strong>Write the resource block</strong> that describes the existing resource.</li>
+    <li><strong>Import it</strong> with an <code>import</code> block (Terraform 1.5 and later), which is reviewed in a pull request like any other code.</li>
+    <li><strong>Run the plan until it shows no changes.</strong> Any difference means my code does not match the real resource yet. <code>terraform plan -generate-config-out</code> can draft the code.</li>
+    <li><strong>Refactor with <code>moved</code> blocks</strong>, so Terraform changes the address in the state and does not destroy and recreate.</li>
+    <li><strong>Protect it:</strong> <code>prevent_destroy = true</code> and an Azure resource lock on the storage account.</li>
+    <li><strong>Review the plan for "destroy" or "must be replaced"</strong> before every apply.</li>
+  </ol>
+  <p><strong>For example:</strong></p>
+  <pre><code>import {
+  to = azurerm_storage_account.docs
+  id = "/subscriptions/&lt;sub-id&gt;/resourceGroups/lending-prod-rg/providers/Microsoft.Storage/storageAccounts/lendingdocsprod"
+}
+
+resource "azurerm_storage_account" "docs" {
+  name                     = "lendingdocsprod"
+  resource_group_name      = "lending-prod-rg"
+  location                 = "centralindia"
+  account_tier             = "Standard"
+  account_replication_type = "ZRS"
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# later: the resource is moved into a module, without destroying it
+moved {
+  from = azurerm_storage_account.docs
+  to   = module.storage.azurerm_storage_account.docs
+}</code></pre>
+  <p class="closing"><strong>Import to adopt what exists, plan until it is clean, move with <code>moved</code> blocks, and never apply a plan that destroys production by surprise.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> What is the difference between <code>terraform import</code> and an <code>import</code> block?</p>
+    <p><strong>Answer:</strong> The CLI command changes the state immediately and is not reviewed. The <code>import</code> block is part of the code, so it shows up in the plan, goes through code review and can run in the pipeline. I prefer the block.</p>
+  </div>
+
+  <hr>
+  <p><strong>Important interview point:</strong> blue-green switches all traffic between two identical environments and canary moves traffic in small, measured steps, and both need backward-compatible database changes. With Terraform, keep infrastructure as reviewed code with locked remote state, never put secrets in code or tfvars, and let the pipeline, not people, apply the changes.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="interview_qa_data_and_performance.html">&larr; Interview Q&amp;A: Data and Performance</a> &nbsp;|&nbsp; <a href="interview_qa_troubleshooting_and_architecture.html">Interview Q&amp;A: Troubleshooting and Architecture &rarr;</a></nav>
+</body>
+</html>

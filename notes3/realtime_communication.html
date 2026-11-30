@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real-Time Communication – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="search_and_indexing.html">&larr; Search and Indexing</a> &nbsp;|&nbsp; <a href="docker_containers.html">Docker and Containers &rarr;</a></nav>
+  <h1>Real-Time Communication – Notes</h1>
+
+  <h2 id="about-real-time-communication">1. About Real-Time Communication<a class="anchor" href="#about-real-time-communication" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Normal HTTP works as request and response. The client always asks first.</li>
+    <li>Some features need the server to send data to the client immediately: chat, live score, notifications, stock price, live location.</li>
+    <li>There are four common ways: Polling, Long Polling, Server-Sent Events and WebSockets.</li>
+  </ol>
+
+  <h2 id="polling">2. Polling<a class="anchor" href="#polling" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Client calls the server again and again after a fixed time, for example every 5 seconds.</li>
+    <li>Very simple to build.</li>
+    <li>Wastes requests when there is no new data, and updates have delay.</li>
+    <li>Fine for low-frequency updates.</li>
+  </ol>
+
+  <h2 id="long-polling">3. Long Polling<a class="anchor" href="#long-polling" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Client sends a request. Server keeps it open until new data is available or a timeout happens.</li>
+    <li>When the server replies, the client immediately sends a new request.</li>
+    <li>Gives near real-time updates using plain HTTP.</li>
+    <li>Many open connections are held on the server, and it has overhead on every cycle.</li>
+  </ol>
+
+  <h2 id="server-sent-events-sse">4. Server-Sent Events (SSE)<a class="anchor" href="#server-sent-events-sse" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Client opens one long-lived HTTP connection. Server keeps pushing events through it.</li>
+    <li>One direction only: server to client.</li>
+    <li>Browser reconnects automatically if the connection breaks.</li>
+    <li>Works over normal HTTP, so it is simple and proxy-friendly.</li>
+    <li>Good for live feeds, notifications, progress bars, dashboards.</li>
+  </ol>
+
+  <h2 id="websockets">5. WebSockets<a class="anchor" href="#websockets" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A persistent two-way connection between client and server.</li>
+    <li>It starts as an HTTP request and is upgraded to a WebSocket connection (handshake).</li>
+    <li>Both sides can send messages at any time with very low overhead.</li>
+    <li>Good for chat, multiplayer games, collaborative editing, live trading.</li>
+    <li>The server must keep many open connections, so it needs more memory and careful scaling.</li>
+  </ol>
+
+  <h2 id="comparison">6. Comparison<a class="anchor" href="#comparison" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Method</th><th>Direction</th><th>Connection</th><th>Best for</th></tr></thead>
+    <tbody>
+      <tr><td>Polling</td><td>Client asks</td><td>New request each time</td><td>Simple, rare updates</td></tr>
+      <tr><td>Long Polling</td><td>Client asks, server answers when ready</td><td>Held open, then reopened</td><td>Near real-time without special support</td></tr>
+      <tr><td>SSE</td><td>Server to client</td><td>One long HTTP stream</td><td>Notifications, live feed</td></tr>
+      <tr><td>WebSocket</td><td>Both ways</td><td>One persistent socket</td><td>Chat, games, collaboration</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="scaling-websockets">7. Scaling WebSockets<a class="anchor" href="#scaling-websockets" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Scaling WebSockets with pub/sub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" role="img" aria-label="Scaling WebSockets with pub/sub" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="10" y="75" width="80" height="46" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="50.0" y="102.2" font-weight="normal">Asha</tspan></text><rect x="130" y="70" width="110" height="56" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="185.0" y="94.7" font-weight="bold">Chat</tspan><tspan x="185.0" y="109.7" font-weight="normal">Server 1</tspan></text><rect x="310" y="70" width="130" height="56" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="375.0" y="94.7" font-weight="bold">Redis</tspan><tspan x="375.0" y="109.7" font-weight="normal">Pub/Sub</tspan></text><rect x="510" y="70" width="110" height="56" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="565.0" y="94.7" font-weight="bold">Chat</tspan><tspan x="565.0" y="109.7" font-weight="normal">Server 2</tspan></text><rect x="670" y="75" width="80" height="46" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="710.0" y="102.2" font-weight="normal">Ravi</tspan></text><rect x="130" y="160" width="110" height="46" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="185.0" y="187.2" font-weight="normal">Message DB</tspan></text><line x1="90" y1="98" x2="130" y2="98" stroke="#555" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/><line x1="240" y1="98" x2="310" y2="98" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="275.0" y="92.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="275.0" dy="0">publish</tspan></text><line x1="440" y1="98" x2="510" y2="98" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="475.0" y="92.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="475.0" dy="0">deliver</tspan></text><line x1="620" y1="98" x2="670" y2="98" stroke="#555" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/><line x1="185" y1="126" x2="185" y2="160" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="203.0" y="147.0" text-anchor="start" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="203.0" dy="0">save</tspan></text><text x="110" y="55" text-anchor="middle" font-size="11" font-weight="normal" fill="#555" font-style="italic"><tspan x="110" dy="0">WebSocket</tspan></text><text x="645" y="55" text-anchor="middle" font-size="11" font-weight="normal" fill="#555" font-style="italic"><tspan x="645" dy="0">WebSocket</tspan></text></svg><figcaption>Diagram: Asha and Ravi are on different chat servers. A Pub/Sub backplane passes the message between servers.</figcaption></figure>
+  <ol>
+    <li>One server can hold thousands of connections, but not millions. We need many servers.</li>
+    <li>A user connected to Server 1 may need a message sent by a user on Server 2.</li>
+    <li>Use a <a class="xref" href="message_queues_and_events.html#queue-vs-topic-pub-sub">Pub/Sub</a> backplane (<a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a> Pub/Sub, <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a>, Azure SignalR Service) so all servers can share messages.</li>
+    <li>Keep a mapping of "user to server" in Redis so we know where the user is connected.</li>
+    <li><a class="xref" href="load_balancing.html#about-load-balancer">Load balancer</a> should support WebSocket and long-lived connections.</li>
+    <li>Add heartbeat (ping/pong) to detect dead connections.</li>
+    <li>The client should reconnect automatically with backoff after a disconnect.</li>
+    <li>Authenticate during the handshake with a token.</li>
+  </ol>
+  <p><strong>Example – Chat message flow:</strong></p>
+  <ul>
+    <li>Asha is connected to Server 1. Ravi is connected to Server 2.</li>
+    <li>Asha sends a message. Server 1 saves it in the database and publishes it to Redis Pub/Sub.</li>
+    <li>Server 2 receives the event and pushes it to Ravi over his WebSocket.</li>
+    <li>If Ravi is offline, the message stays in the database and a push notification is sent.</li>
+  </ul>
+
+  <h2 id="push-notifications">8. Push Notifications<a class="anchor" href="#push-notifications" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>When the app is closed, we cannot use WebSocket. Use mobile push services (FCM for Android, APNs for iOS) or web push.</li>
+    <li>Use a queue so notifications are sent in the background and failures can be retried.</li>
+  </ol>
+  <p><strong>Tools:</strong> ASP.NET Core SignalR, Azure SignalR Service, Socket.IO, Redis Pub/Sub, Firebase Cloud Messaging, Azure Notification Hubs.</p>
+
+<!--examples-start-->
+  <h2 id="example-1-whatsapp-chat-websocket">9. Example 1 – WhatsApp Chat (WebSocket)<a class="anchor" href="#example-1-whatsapp-chat-websocket" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>When the app opens, it creates a WebSocket connection to a chat server. The connection stays open.</li>
+    <li>Asha sends "Hi". It goes through her socket to her chat server. The server saves it, and the app shows one tick (sent).</li>
+    <li>The server finds the chat server where Ravi is connected (user-to-server map in Redis) and passes the message through Pub/Sub.</li>
+    <li>Ravi's server pushes the message through his socket. His phone shows it at once, and sends back "delivered". Asha sees two ticks.</li>
+    <li>When Ravi opens the chat, "read" is sent, and Asha sees blue ticks.</li>
+    <li>If Ravi is offline, the message waits in the database and a push notification is sent through FCM / APNs.</li>
+  </ol>
+
+  <h2 id="example-2-live-cricket-score-server-sent-events">10. Example 2 – Live Cricket Score (Server-Sent Events)<a class="anchor" href="#example-2-live-cricket-score-server-sent-events" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>The score page only needs updates from the server to the browser. It never sends anything back.</li>
+    <li>The browser opens one SSE connection to <code>/live/match/123</code>. The server pushes an event for every ball: "Kohli 4 runs, score 156/2".</li>
+    <li>If the connection breaks, the browser reconnects by itself and continues.</li>
+    <li>SSE is simpler and cheaper than WebSocket for a one-way feed. A <a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a> or <a class="xref" href="caching.html#about-caching">cache</a> can fan out the same feed to millions of viewers.</li>
+  </ul>
+
+  <h2 id="example-3-uber-ola-live-driver-location">11. Example 3 – Uber / Ola Live Driver Location<a class="anchor" href="#example-3-uber-ola-live-driver-location" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>The driver's phone sends its location every 3–5 seconds. The server keeps only the latest location in Redis (geo index).</li>
+    <li>The rider's app is connected by WebSocket (or SSE). The server pushes the car's new position, and the car moves smoothly on the map.</li>
+    <li>When the trip ends, the connection is closed. Only the final route is saved in the database.</li>
+  </ul>
+
+  <h2 id="example-4-which-option-for-which-feature">12. Example 4 – Which Option for Which Feature<a class="anchor" href="#example-4-which-option-for-which-feature" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Feature</th><th>Choice</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>Chat, multiplayer game, Google Docs co-editing</td><td>WebSocket</td><td>Both sides send often.</td></tr>
+      <tr><td>Live score, stock ticker, order status page, notifications</td><td>SSE</td><td>Server pushes, client only listens.</td></tr>
+      <tr><td>Environment where WebSocket or SSE is blocked</td><td>Long polling</td><td>Works over plain HTTP.</td></tr>
+      <tr><td>Weather widget updated every 5 minutes</td><td>Simple polling</td><td>Rare updates, easiest.</td></tr>
+      <tr><td>App is closed</td><td>Push notification (FCM / APNs)</td><td>No connection can stay open.</td></tr>
+    </tbody>
+  </table>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Use WebSockets only when two-way real-time communication is needed. SSE is enough for server-to-client updates. To scale WebSockets, use a Pub/Sub backplane so servers can share messages.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="search_and_indexing.html">&larr; Search and Indexing</a> &nbsp;|&nbsp; <a href="docker_containers.html">Docker and Containers &rarr;</a></nav>
+</body>
+</html>

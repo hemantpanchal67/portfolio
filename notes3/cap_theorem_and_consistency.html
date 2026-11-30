@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAP Theorem and Consistency – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="consistent_hashing.html">&larr; Consistent Hashing</a> &nbsp;|&nbsp; <a href="api_design.html">API Design &rarr;</a></nav>
+  <h1>CAP Theorem and Consistency – Notes</h1>
+
+  <h2 id="about-cap-theorem">1. About CAP Theorem<a class="anchor" href="#about-cap-theorem" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>CAP theorem is about distributed systems, where data is stored on many servers connected by a network.</li>
+    <li>It says that during a network failure, we can guarantee only one of Consistency or Availability.</li>
+    <li>The three letters are Consistency, Availability and Partition Tolerance.</li>
+  </ol>
+
+  <h2 id="the-three-letters">2. The Three Letters<a class="anchor" href="#the-three-letters" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Letter</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>C – Consistency</td><td>Every read gets the latest write, or an error. All nodes show the same data.</td></tr>
+      <tr><td>A – Availability</td><td>Every request gets a response, even if some nodes are down. The response may not be the latest data.</td></tr>
+      <tr><td>P – Partition Tolerance</td><td>The system keeps working even if the network between nodes breaks.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="why-only-two">3. Why Only Two?<a class="anchor" href="#why-only-two" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="CAP triangle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" role="img" aria-label="CAP triangle" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><polygon points="380,40 190,250 570,250" fill="#fafafa" stroke="#999" stroke-width="1.5"/><circle cx="380" cy="40" r="26" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text x="380" y="45.6" text-anchor="middle" font-size="16" font-weight="normal" fill="#222"><tspan x="380" dy="0">C</tspan></text><circle cx="190" cy="250" r="26" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text x="190" y="255.6" text-anchor="middle" font-size="16" font-weight="normal" fill="#222"><tspan x="190" dy="0">A</tspan></text><circle cx="570" cy="250" r="26" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text x="570" y="255.6" text-anchor="middle" font-size="16" font-weight="normal" fill="#222"><tspan x="570" dy="0">P</tspan></text><text x="380" y="12" text-anchor="middle" font-size="12" font-weight="bold" fill="#222"><tspan x="380" dy="0">Consistency</tspan></text><text x="190" y="296" text-anchor="middle" font-size="12" font-weight="bold" fill="#222"><tspan x="190" dy="0">Availability</tspan></text><text x="570" y="296" text-anchor="middle" font-size="12" font-weight="bold" fill="#222"><tspan x="570" dy="0">Partition tolerance</tspan></text><text x="240" y="130" text-anchor="end" font-size="11.5" font-weight="normal" fill="#555"><tspan x="240" dy="0">CA</tspan><tspan x="240" dy="14.5">only without network</tspan><tspan x="240" dy="14.5">partition (single node)</tspan></text><text x="520" y="130" text-anchor="start" font-size="11.5" font-weight="normal" fill="#555"><tspan x="520" dy="0">CP</tspan><tspan x="520" dy="14.5">bank, payments,</tspan><tspan x="520" dy="14.5">seat booking</tspan></text><text x="380" y="232" text-anchor="middle" font-size="11.5" font-weight="normal" fill="#555"><tspan x="380" dy="0">AP</tspan><tspan x="380" dy="14.5">feed, likes, catalog,</tspan><tspan x="380" dy="14.5">shopping cart</tspan></text></svg><figcaption>Diagram: P is a must in a distributed system, so the real choice is between C and A during a partition.</figcaption></figure>
+  <ol>
+    <li>In a real network, partitions (network breaks) will happen. So P is not optional.</li>
+    <li>So the real choice is between C and A when a partition happens.</li>
+    <li><strong>CP:</strong> stop or reject some requests to keep the data correct.</li>
+    <li><strong>AP:</strong> keep answering, but some answers may be old. Data is fixed later.</li>
+    <li>When there is no partition, we can have both consistency and availability.</li>
+  </ol>
+  <p><strong>Example:</strong></p>
+  <ul>
+    <li>Two database nodes, one in Mumbai and one in Delhi. The link between them breaks.</li>
+    <li>User updates the address in Mumbai. Delhi has not received it.</li>
+    <li>CP system: Delhi refuses the read (or returns an error) until it syncs. Data is correct but not available.</li>
+    <li>AP system: Delhi returns the old address. System is available but data is stale.</li>
+  </ul>
+
+  <h2 id="cp-vs-ap">4. CP vs AP<a class="anchor" href="#cp-vs-ap" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>CP System</th><th>AP System</th></tr></thead>
+    <tbody>
+      <tr><td>Correct data is more important</td><td>Always responding is more important</td></tr>
+      <tr><td>May return an error during partition</td><td>May return old data during partition</td></tr>
+      <tr><td>Used for banking, payments, inventory count, booking seats</td><td>Used for social feed, likes count, product catalog, shopping cart</td></tr>
+      <tr><td>Examples: HBase, MongoDB (default settings), <a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a> cluster, SQL with strict <a class="xref" href="sharding_and_replication.html#replication">replication</a></td><td>Examples: Cassandra, DynamoDB, CouchDB</td></tr>
+    </tbody>
+  </table>
+  <p>Note: many databases can be tuned either way using settings, so avoid labelling a product too strictly.</p>
+
+  <h2 id="consistency-models">5. Consistency Models<a class="anchor" href="#consistency-models" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Model</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Strong Consistency</td><td>After a write, every read sees it immediately. Slower and less available.</td></tr>
+      <tr><td>Eventual Consistency</td><td>After a write, all nodes will become the same after some time. Fast and highly available.</td></tr>
+      <tr><td>Read-your-own-writes</td><td>A user always sees their own update, even if others see it later.</td></tr>
+      <tr><td>Causal Consistency</td><td>If B happened because of A, everyone sees A before B.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Example of eventual consistency:</strong> You post a photo. Your friend in another country sees it after a few seconds. That is acceptable.</p>
+
+  <h2 id="quorum-tunable-consistency">6. Quorum (Tunable Consistency)<a class="anchor" href="#quorum-tunable-consistency" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Data has N copies. A write must be confirmed by W nodes. A read asks R nodes.</li>
+    <li>If <strong>R + W &gt; N</strong>, the read will always include at least one node with the latest write.</li>
+    <li>Example: N = 3, W = 2, R = 2. Strong consistency.</li>
+    <li>Example: N = 3, W = 1, R = 1. Very fast, but eventually consistent.</li>
+  </ol>
+
+  <h2 id="base-vs-acid">7. BASE vs ACID<a class="anchor" href="#base-vs-acid" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>ACID</th><th>BASE</th></tr></thead>
+    <tbody>
+      <tr><td>Atomic, Consistent, Isolated, Durable</td><td>Basically Available, Soft state, Eventually consistent</td></tr>
+      <tr><td>Strong guarantees</td><td>Relaxed guarantees for scale</td></tr>
+      <tr><td>Typical for SQL</td><td>Typical for many <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a> systems</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="pacelc-short-note">8. PACELC (Short Note)<a class="anchor" href="#pacelc-short-note" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>CAP talks only about partition time. PACELC adds the normal time.</li>
+    <li>If Partition: choose Availability or Consistency. Else (normal): choose Latency or Consistency.</li>
+    <li>Meaning: even without failure, stronger consistency costs more latency.</li>
+  </ol>
+
+  <h2 id="how-to-decide-in-interview">9. How to Decide in Interview<a class="anchor" href="#how-to-decide-in-interview" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Ask: what happens to the business if the user sees old data?</li>
+    <li>Money, seats, stock: choose strong consistency.</li>
+    <li>Likes, views, feed, recommendations: eventual consistency is fine.</li>
+    <li>Different parts of the same system can choose differently.</li>
+  </ol>
+
+<!--examples-start-->
+  <h2 id="example-1-banking-transaction-cp-consistency-partition-tolerance">10. Example 1 – Banking Transaction (CP: Consistency + Partition Tolerance)<a class="anchor" href="#example-1-banking-transaction-cp-consistency-partition-tolerance" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Banking example CP during partition"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-label="Banking example CP during partition" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="25" width="300" height="195" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="30" y="212" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="30" dy="0">Mumbai data center</tspan></text><rect x="440" y="25" width="300" height="195" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="450" y="212" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="450" dy="0">Delhi data center</tspan></text><rect x="40" y="55" width="100" height="44" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="90.0" y="73.7" font-weight="bold">ATM</tspan><tspan x="90.0" y="88.7" font-weight="normal">Mumbai</tspan></text><rect x="190" y="50" width="110" height="56" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="245.0" y="74.7" font-weight="bold">Primary DB</tspan><tspan x="245.0" y="89.7" font-weight="normal">Balance Rs 2,000</tspan></text><line x1="140" y1="77" x2="190" y2="77" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="165.0" y="51.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="165.0" dy="0">withdraw</tspan><tspan x="165.0" dy="14">Rs 8,000</tspan></text><rect x="40" y="135" width="260" height="40" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="170.0" y="159.2" font-weight="normal">Accepted. Balance is now Rs 2,000</tspan></text><rect x="460" y="55" width="100" height="44" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="510.0" y="73.7" font-weight="bold">ATM</tspan><tspan x="510.0" y="88.7" font-weight="normal">Delhi</tspan></text><rect x="610" y="50" width="110" height="56" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="665.0" y="67.2" font-weight="bold">Replica DB</tspan><tspan x="665.0" y="82.2" font-weight="normal">Balance Rs 10,000</tspan><tspan x="665.0" y="97.2" font-weight="normal">(out of date)</tspan></text><line x1="560" y1="77" x2="610" y2="77" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="585.0" y="51.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="585.0" dy="0">withdraw</tspan><tspan x="585.0" dy="14">Rs 8,000</tspan></text><rect x="460" y="135" width="260" height="40" rx="6" fill="#fde4e4" stroke="#d96060" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="590.0" y="159.2" font-weight="normal">Refused: try again later (CP)</tspan></text><line x1="320" y1="120" x2="440" y2="120" stroke="#d96060" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)" marker-start="url(#ah)"/><text x="380" y="108" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#c03030"><tspan x="380" dy="0">network</tspan></text><text x="380" y="140" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#c03030"><tspan x="380" dy="0">partition</tspan></text><text x="380" y="252" text-anchor="middle" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="380" dy="0">An AP bank would allow both: Rs 16,000 out of an Rs 10,000 account (double spend).</tspan></text></svg><figcaption>Diagram: during a network partition the bank refuses the Delhi withdrawal, so the balance stays correct (CP).</figcaption></figure>
+  <p><strong>Setup:</strong> a bank keeps the account data in two data centers, Mumbai (primary) and Delhi (replica). Ravi has <strong>Rs 10,000</strong> in his account.</p>
+  <ol>
+    <li>The network cable between Mumbai and Delhi is cut. This is the <strong>partition</strong>. The two data centers cannot talk to each other, but both are still running.</li>
+    <li>Ravi withdraws <strong>Rs 8,000</strong> from an ATM connected to Mumbai. Balance in Mumbai is now Rs 2,000.</li>
+    <li>Delhi does not know about this withdrawal, because the link is broken. Delhi still thinks the balance is Rs 10,000.</li>
+    <li>Ravi's friend (using the same joint account) now tries to withdraw Rs 8,000 from an ATM connected to Delhi.</li>
+  </ol>
+  <p><strong>If the bank chooses Availability (AP):</strong> Delhi allows it. Total withdrawn = Rs 16,000 from an account of Rs 10,000. The account is now at minus Rs 6,000. This is a <strong>double spend</strong>, and it is real money loss.</p>
+  <p><strong>If the bank chooses Consistency (CP):</strong> Delhi refuses: "Service temporarily unavailable. Please try again later." The customer is a little unhappy, but the balance is always correct.</p>
+  <table>
+    <thead><tr><th>What the bank sacrifices</th><th>What the bank protects</th></tr></thead>
+    <tbody>
+      <tr><td>Availability for some customers during the failure</td><td>Correct balance, no double spending, trust, and legal compliance</td></tr>
+    </tbody>
+  </table>
+  <p><strong>How it is built:</strong></p>
+  <ul>
+    <li>One leader (primary) decides every write. A replica that cannot reach the leader does not accept writes.</li>
+    <li>Quorum: a write succeeds only if the majority of nodes (for example 2 out of 3) confirm it, so R + W is greater than N.</li>
+    <li>Synchronous replication between the primary and at least one replica.</li>
+  </ul>
+  <p><strong>Other CP examples:</strong> UPI / card payments (the transaction fails or is reversed, it is never half-done), stock trading, last seat in a flight or movie ticket booking, and inventory count of the last item in a flash sale.</p>
+
+  <h2 id="example-2-e-commerce-and-social-site-ap-availability-partition-tolerance">11. Example 2 – E-Commerce and Social Site (AP: Availability + Partition Tolerance)<a class="anchor" href="#example-2-e-commerce-and-social-site-ap-availability-partition-tolerance" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="E-commerce example AP during partition"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-label="E-commerce example AP during partition" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="25" width="300" height="130" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="30" y="147" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="30" dy="0">India region</tspan></text><rect x="440" y="25" width="300" height="130" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="450" y="147" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="450" dy="0">USA region</tspan></text><rect x="40" y="50" width="110" height="44" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="95.0" y="68.7" font-weight="bold">Asha adds</tspan><tspan x="95.0" y="83.7" font-weight="normal">Phone</tspan></text><rect x="190" y="50" width="110" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="245.0" y="68.7" font-weight="bold">India node</tspan><tspan x="245.0" y="83.7" font-weight="normal">Cart: [Phone]</tspan></text><line x1="150" y1="72" x2="190" y2="72" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="460" y="50" width="110" height="44" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="515.0" y="68.7" font-weight="bold">Asha adds</tspan><tspan x="515.0" y="83.7" font-weight="normal">Phone Case</tspan></text><rect x="610" y="50" width="110" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="665.0" y="68.7" font-weight="bold">USA node</tspan><tspan x="665.0" y="83.7" font-weight="normal">Cart: [Case]</tspan></text><line x1="570" y1="72" x2="610" y2="72" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="95" y="118" text-anchor="middle" font-size="12" font-weight="bold" fill="#2f7a45"><tspan x="95" dy="0">accepted: OK</tspan></text><text x="515" y="118" text-anchor="middle" font-size="12" font-weight="bold" fill="#2f7a45"><tspan x="515" dy="0">accepted: OK</tspan></text><line x1="320" y1="72" x2="440" y2="72" stroke="#d96060" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)" marker-start="url(#ah)"/><text x="380" y="60" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#c03030"><tspan x="380" dy="0">network</tspan></text><text x="380" y="98" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#c03030"><tspan x="380" dy="0">partition</tspan></text><rect x="250" y="215" width="260" height="54" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="380.0" y="238.7" font-weight="bold">After the network is repaired:</tspan><tspan x="380.0" y="253.7" font-weight="normal">merge  =&gt;  Cart: [Phone, Phone Case]</tspan></text><line x1="245" y1="94" x2="330" y2="215" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="269.5" y="154.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="269.5" dy="0">sync</tspan></text><line x1="665" y1="94" x2="430" y2="215" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="565.5" y="154.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="565.5" dy="0">sync</tspan></text><text x="380" y="292" text-anchor="middle" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="380" dy="0">Nothing is rejected and nothing is lost. The data is only different for a short time (eventual consistency).</tspan></text></svg><figcaption>Diagram: both regions keep accepting changes during the partition, and the carts are merged afterwards (AP).</figcaption></figure>
+  <p><strong>Setup:</strong> an online shopping site runs in two regions, India and USA. Both regions keep a copy of the data.</p>
+  <p><strong>Shopping cart (E-commerce):</strong></p>
+  <ol>
+    <li>The link between India and USA breaks (partition). Both regions keep running.</li>
+    <li>Asha adds a <strong>Phone</strong> to her cart. Her request goes to the India node. It accepts and answers "added".</li>
+    <li>At the same time, she opens the app on her laptop, which is served by the USA node. She adds a <strong>Phone Case</strong>. That node also accepts it.</li>
+    <li>For some minutes, the two nodes have different carts (Phone only, and Phone Case only).</li>
+    <li>The network is repaired. The nodes exchange data and <strong>merge</strong> the carts. Now the cart has Phone and Phone Case. Nothing is lost.</li>
+  </ol>
+  <p><strong>Why AP here:</strong> if the site rejected "Add to cart" during a network problem, the customer would go to another site and the sale is lost. Showing a slightly old cart for a few minutes costs much less. (Amazon's Dynamo database was designed with this exact rule: "never reject an add to cart".)</p>
+  <p><strong>Social media (Instagram / Facebook / X):</strong></p>
+  <ul>
+    <li>Ravi likes a photo. The like count in one region shows 1,204 and in another region 1,210 for a short time.</li>
+    <li>After a few seconds, the regions sync and both show the same number. This is <strong>eventual consistency</strong>.</li>
+    <li>Nobody is harmed by a wrong like count for 5 seconds, but everybody would be harmed if the app showed an error page. So the feed, likes, comments count, followers and view counts choose availability.</li>
+  </ul>
+  <p><strong>How conflicts are fixed after the partition heals:</strong></p>
+  <ul>
+    <li><strong>Last write wins:</strong> the newest timestamp is kept. Simple, but an update can be lost.</li>
+    <li><strong>Merge:</strong> combine both changes (cart items from both sides).</li>
+    <li><strong>Counters (CRDT):</strong> each node counts its own likes, and the totals are added together.</li>
+    <li><strong>Vector clocks / version numbers:</strong> detect which updates were truly parallel, then merge.</li>
+  </ul>
+  <p><strong>Databases used:</strong> Cassandra, DynamoDB, Cosmos DB (eventual mode), CouchDB.</p>
+
+  <h2 id="example-3-single-database-server-ca-consistency-availability">12. Example 3 – Single Database Server (CA: Consistency + Availability)<a class="anchor" href="#example-3-single-database-server-ca-consistency-availability" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>A small company runs one SQL Server instance for its internal application. All reads and writes go to that one machine.</li>
+    <li>It is always consistent (only one copy of data) and available while the server is up. There is no network between database nodes, so no partition can happen.</li>
+    <li>But it is not a distributed system. If the server or its network goes down, the application is down. It also cannot scale beyond one machine.</li>
+    <li>Real distributed systems cannot rely on this, because network partitions will happen. So in interviews, say that CA is only possible without a partition, and the real choice is CP or AP.</li>
+  </ul>
+
+  <h2 id="summary-which-feature-chooses-what">13. Summary – Which Feature Chooses What<a class="anchor" href="#summary-which-feature-chooses-what" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Feature</th><th>Choice</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>Bank balance, money transfer, UPI payment</td><td>CP</td><td>Wrong balance means real money loss.</td></tr>
+      <tr><td>Last seat / last item in stock</td><td>CP</td><td>Two people must not get the same seat or item.</td></tr>
+      <tr><td>Shopping cart, wish list</td><td>AP</td><td>Never lose a sale. Merge later.</td></tr>
+      <tr><td>Product catalog and reviews</td><td>AP</td><td>A review appearing 5 seconds late is fine.</td></tr>
+      <tr><td>Social feed, likes, follower count, views</td><td>AP</td><td>Slightly old numbers are harmless.</td></tr>
+      <tr><td>WhatsApp "last seen" and online status</td><td>AP</td><td>Approximate information is fine.</td></tr>
+      <tr><td>Checkout payment on the same e-commerce site</td><td>CP</td><td>Same website, different feature, different choice.</td></tr>
+    </tbody>
+  </table>
+  <p>A single application mixes both. The cart is AP, but the payment step is CP.</p>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Partition tolerance is a must in distributed systems, so the real trade-off is consistency vs availability. Decide per feature, based on the business cost of showing stale data.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="consistent_hashing.html">&larr; Consistent Hashing</a> &nbsp;|&nbsp; <a href="api_design.html">API Design &rarr;</a></nav>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C# and Runtime Fundamentals – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_platform_basics.html">&larr; .NET Platform Basics</a> &nbsp;|&nbsp; <a href="dotnet_garbage_collection.html">Garbage Collection Deep Dive &rarr;</a></nav>
+  <h1>C# and Runtime Fundamentals – Notes</h1>
+  <p>The most common C# and .NET runtime interview topics, explained in simple language with small examples.</p>
+
+  <h2 id="async-await-internals">1. async/await Internals<a class="anchor" href="#async-await-internals" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="async await timeline"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" role="img" aria-label="async await timeline" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="15" y="50" width="150" height="64" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="90.0" y="78.7" font-weight="bold">Thread runs code</tspan><tspan x="90.0" y="93.7" font-weight="normal">up to the await</tspan></text><rect x="210" y="50" width="180" height="64" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="300.0" y="78.7" font-weight="bold">await: thread returns</tspan><tspan x="300.0" y="93.7" font-weight="normal">to the thread pool</tspan></text><rect x="435" y="50" width="150" height="64" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="510.0" y="78.7" font-weight="bold">I/O in progress</tspan><tspan x="510.0" y="93.7" font-weight="normal">(no thread used)</tspan></text><rect x="620" y="50" width="125" height="64" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="682.5" y="78.7" font-weight="bold">Rest of method</tspan><tspan x="682.5" y="93.7" font-weight="normal">runs (continuation)</tspan></text><line x1="165" y1="82" x2="210" y2="82" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="390" y1="82" x2="435" y2="82" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="585" y1="82" x2="620" y2="82" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="602.5" y="74.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="602.5" dy="0">I/O done</tspan></text><text x="300" y="150" text-anchor="middle" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="300" dy="0">In this time the same thread can serve other requests.</tspan></text><text x="300" y="172" text-anchor="middle" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="300" dy="0">With a blocking call, the thread would just wait here.</tspan></text></svg><figcaption>Diagram: while the I/O is running, no thread is used. The thread goes back to the pool and serves other requests.</figcaption></figure>
+  <ol>
+    <li><code>async/await</code> lets a method wait for slow work (database, file, HTTP call) <strong>without blocking a thread</strong>.</li>
+    <li>The compiler rewrites an <code>async</code> method into a <strong>state machine</strong>. Each <code>await</code> is a point where the method can pause and later continue.</li>
+    <li>The code before the first <code>await</code> runs synchronously on the caller's thread.</li>
+    <li>At an <code>await</code>, if the task is already complete, execution continues at once. If not, the method returns an incomplete <code>Task</code> to the caller and registers a continuation: "run the rest of the method when the task finishes".</li>
+    <li>When the work finishes (for I/O, the operating system signals completion), the rest of the method runs on a thread-pool thread, or on the captured <code>SynchronizationContext</code> if there is one (UI apps, old ASP.NET).</li>
+    <li><strong>await does not create a new thread.</strong> While a database call is in progress, no thread is used at all. That is why one server can handle thousands of requests.</li>
+    <li>async is for <strong>I/O-bound</strong> work. For <strong>CPU-bound</strong> work, use <code>Task.Run</code> (UI apps) or <code>Parallel</code> / <a class="xref" href="dotnet_concurrency_and_performance.html#parallel-for-and-plinq">PLINQ</a>, because waiting does not make a calculation faster.</li>
+    <li><code>ConfigureAwait(false)</code> tells the code not to return to the captured context. It is recommended in library code. ASP.NET Core has no <code>SynchronizationContext</code>, so it is less important there.</li>
+  </ol>
+  <pre><code>public async Task&lt;Order&gt; GetOrderAsync(int id)
+{
+    var order = await _db.Orders.FindAsync(id);      // thread is released here
+    var customer = await _http.GetFromJsonAsync&lt;Customer&gt;($"/customers/{order.CustomerId}");
+    order.CustomerName = customer.Name;               // continues when the HTTP call completes
+    return order;
+}</code></pre>
+  <table>
+    <thead><tr><th>Blocking (sync) call</th><th>async call</th></tr></thead>
+    <tbody>
+      <tr><td>Thread waits and does nothing for 200 ms</td><td>Thread goes back to the pool and serves other requests</td></tr>
+      <tr><td>1,000 slow requests need about 1,000 threads</td><td>1,000 slow requests can use a handful of threads</td></tr>
+      <tr><td>Thread-pool starvation under load</td><td>Scales much better</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="async-void">2. async void<a class="anchor" href="#async-void" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>An <code>async void</code> method returns nothing, so the caller cannot <code>await</code> it and cannot know when it finishes.</li>
+    <li>An exception thrown inside it cannot be caught by the caller. It is raised on the thread pool or the UI context and can <strong>crash the whole process</strong>.</li>
+    <li>It is difficult to unit-test, because the test does not know when it is done.</li>
+    <li>The only valid use: <strong>event handlers</strong> (for example a button click), because the event signature requires <code>void</code>.</li>
+    <li>Everywhere else, return <code>Task</code> (or <code>Task&lt;T&gt;</code> / <code>ValueTask</code>).</li>
+    <li>Do not use <code>async void</code> in lambdas passed as <code>Action</code> either (for example inside <code>List.ForEach</code>). Use <code>Func&lt;Task&gt;</code>.</li>
+  </ol>
+  <pre><code>// BAD - the exception cannot be caught, the process may crash
+public async void SaveAsync() { await Task.Delay(100); throw new Exception("boom"); }
+
+// GOOD
+public async Task SaveAsync() { await Task.Delay(100); throw new Exception("boom"); }
+try { await SaveAsync(); } catch (Exception ex) { /* handled */ }</code></pre>
+
+  <h2 id="deadlocks-with-result-and-wait">3. Deadlocks With .Result and .Wait()<a class="anchor" href="#deadlocks-with-result-and-wait" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Deadlock with .Result"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" role="img" aria-label="Deadlock with .Result" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="30" y="45" width="230" height="66" rx="6" fill="#fde4e4" stroke="#d96060" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="145.0" y="74.7" font-weight="bold">UI / request thread</tspan><tspan x="145.0" y="89.7" font-weight="normal">blocked on .Result</tspan></text><rect x="480" y="45" width="250" height="66" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="605.0" y="74.7" font-weight="bold">async method continuation</tspan><tspan x="605.0" y="89.7" font-weight="normal">needs that same thread</tspan></text><line x1="260" y1="66" x2="480" y2="66" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="370.0" y="58.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="370.0" dy="0">waits for the task to finish</tspan></text><line x1="480" y1="92" x2="260" y2="92" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="370.0" y="108.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="370.0" dy="0">waits for the thread to be free</tspan></text><text x="380" y="160" text-anchor="middle" font-size="14" font-weight="bold" fill="#c03030"><tspan x="380" dy="0">DEADLOCK: nobody can continue</tspan></text></svg><figcaption>Diagram: the classic sync-over-async deadlock. Each side waits for the other.</figcaption></figure>
+  <ol>
+    <li><code>.Result</code> and <code>.Wait()</code> block the current thread until the task is finished. This is called "sync over async".</li>
+    <li>In an environment with a <code>SynchronizationContext</code> that allows only one thread at a time (WinForms, WPF, old ASP.NET), this causes a <strong>deadlock</strong>.</li>
+    <li>Step by step: the UI thread calls <code>GetDataAsync().Result</code> and blocks. The async method finishes its I/O and wants to continue on the UI thread, but the UI thread is blocked waiting for it. Each side waits for the other, forever.</li>
+    <li><strong>ASP.NET Core</strong> has no such context, so a plain deadlock does not happen. But blocking still wastes a thread, and under load it causes <strong>thread-pool starvation</strong> (the application becomes very slow).</li>
+    <li><strong>Fix:</strong> go "async all the way". Make the caller async too and use <code>await</code>. If you really must block in library code, use <code>ConfigureAwait(false)</code> inside the async method.</li>
+    <li>Other blocking traps: <code>Task.WaitAll</code>, <code>GetAwaiter().GetResult()</code>, <code>Thread.Sleep</code> inside async code (use <code>await Task.Delay</code>).</li>
+  </ol>
+  <pre><code>// BAD - may deadlock in UI / old ASP.NET, wastes a thread in ASP.NET Core
+var data = GetDataAsync().Result;
+
+// GOOD
+var data = await GetDataAsync();</code></pre>
+
+  <h2 id="garbage-collection-gen-0-1-2-loh">4. Garbage Collection (Gen 0 / 1 / 2, LOH)<a class="anchor" href="#garbage-collection-gen-0-1-2-loh" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="GC generations"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" role="img" aria-label="GC generations" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="40" width="160" height="76" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="100.0" y="67.2" font-weight="bold">Gen 0</tspan><tspan x="100.0" y="82.2" font-weight="normal">new objects</tspan><tspan x="100.0" y="97.2" font-weight="normal">collected often</tspan></text><rect x="260" y="40" width="160" height="76" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="340.0" y="67.2" font-weight="bold">Gen 1</tspan><tspan x="340.0" y="82.2" font-weight="normal">buffer between</tspan><tspan x="340.0" y="97.2" font-weight="normal">young and old</tspan></text><rect x="500" y="40" width="200" height="76" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="600.0" y="67.2" font-weight="bold">Gen 2</tspan><tspan x="600.0" y="82.2" font-weight="normal">long-lived objects</tspan><tspan x="600.0" y="97.2" font-weight="normal">full (expensive) GC</tspan></text><line x1="180" y1="78" x2="260" y2="78" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="220.0" y="70.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="220.0" dy="0">survives</tspan></text><line x1="420" y1="78" x2="500" y2="78" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="460.0" y="70.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="460.0" dy="0">survives</tspan></text><line x1="100" y1="116" x2="100" y2="170" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="162.0" y="143.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="162.0" dy="0">not reachable:</tspan><tspan x="162.0" dy="14">memory freed</tspan></text><rect x="500" y="160" width="200" height="60" rx="6" fill="#fde4e4" stroke="#d96060" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="600.0" y="186.7" font-weight="bold">LOH (85,000+ bytes)</tspan><tspan x="600.0" y="201.7" font-weight="normal">collected with Gen 2</tspan></text><line x1="600" y1="116" x2="600" y2="160" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="668.0" y="138.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="668.0" dy="0">big objects go here</tspan></text></svg><figcaption>Diagram: objects start in Gen 0 and move to older generations only if they survive a collection.</figcaption></figure>
+  <ol>
+    <li>The <a class="xref" href="dotnet_garbage_collection.html#how-allocation-and-collection-work">Garbage Collector</a> (GC) frees memory of objects that are no longer reachable from any root (static fields, local variables, CPU registers). We do not free memory manually.</li>
+    <li>The managed heap is divided into <strong>generations</strong>, because most objects die young.</li>
+    <li><strong>Gen 0:</strong> new, short-lived objects. Small, collected very often and very fast.</li>
+    <li><strong>Gen 1:</strong> objects that survived one Gen 0 collection. A buffer between short-lived and long-lived.</li>
+    <li><strong>Gen 2:</strong> long-lived objects (<a class="xref" href="caching.html#about-caching">caches</a>, static data). A Gen 2 collection is full and expensive.</li>
+    <li>An object that survives a collection is <strong>promoted</strong> to the next generation.</li>
+    <li><strong><a class="xref" href="dotnet_garbage_collection.html#large-object-heap-loh-and-pinned-object-heap-poh">LOH</a> (Large Object Heap):</strong> objects of about 85,000 bytes or more (big arrays, large strings). They are collected only with Gen 2 and, by default, are not compacted, so the LOH can become fragmented. Avoid allocating big temporary arrays; use <code>ArrayPool</code>.</li>
+    <li><strong>Workstation vs <a class="xref" href="dotnet_garbage_collection.html#workstation-vs-server-gc-and-concurrent-gc">Server GC</a>:</strong> workstation is for desktop apps; server GC uses one heap and one GC thread per core, and gives better throughput for web servers. Background (concurrent) GC lets the app continue during most of a Gen 2 collection.</li>
+    <li>Do not call <code>GC.Collect()</code> yourself in normal code. The GC knows better.</li>
+    <li>"Memory leak" in .NET usually means an object is still referenced: static collections that only grow, event handlers that are never unsubscribed, caches without a limit, or <code>HttpClient</code> / timers created and never released.</li>
+  </ol>
+
+  <h2 id="idisposable-and-finalizers">5. IDisposable and Finalizers<a class="anchor" href="#idisposable-and-finalizers" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>The GC manages only memory. <strong>Unmanaged resources</strong> such as file handles, database connections, sockets and native memory must be released by us.</li>
+    <li>A class that owns such resources implements <code>IDisposable</code>. Calling <code>Dispose()</code> releases them <strong>immediately and predictably</strong>.</li>
+    <li>Use the <code>using</code> statement (or <code>using var x = ...;</code>, or <code>await using</code> for <code>IAsyncDisposable</code>) so <code>Dispose</code> is called even if an exception occurs.</li>
+    <li>A <strong><a class="xref" href="dotnet_garbage_collection.html#finalization">finalizer</a></strong> (<code>~MyClass()</code>) is a safety net. The GC calls it at some unknown time, after the object is found unreachable. It is costly: the object lives through an extra GC, so it is promoted and kept longer.</li>
+    <li>Rule: implement a finalizer only if you directly hold an unmanaged handle. Even then, prefer wrapping the handle in a <code>SafeHandle</code>.</li>
+    <li>Call <code>GC.SuppressFinalize(this)</code> inside <code>Dispose</code>, so the finalizer is not run for an object that is already cleaned.</li>
+    <li>Never use a disposed object, and in <a class="xref" href="dotnet_aspnet_core.html#dependency-injection-lifetimes-and-captive-dependencies">dependency injection</a> do not call <code>Dispose</code> on services created by the <a class="xref" href="docker_containers.html#about-containers">container</a> (the container does it).</li>
+  </ol>
+  <pre><code>public class ReportWriter : IDisposable
+{
+    private readonly FileStream _file = File.Create("report.txt");
+    private bool _disposed;
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _file.Dispose();              // release the managed wrapper of the handle
+        _disposed = true;
+        GC.SuppressFinalize(this);
+    }
+}
+
+using var writer = new ReportWriter();   // Dispose() is called at the end of the scope</code></pre>
+
+  <h2 id="ienumerable-vs-iqueryable">6. IEnumerable vs IQueryable<a class="anchor" href="#ienumerable-vs-iqueryable" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><code>IEnumerable&lt;T&gt;</code> works on data already <strong>in memory</strong>. LINQ methods take a delegate (<code>Func&lt;T, bool&gt;</code>) and run it in C# one item at a time.</li>
+    <li><code>IQueryable&lt;T&gt;</code> represents a query that is <strong>not yet executed</strong>. LINQ methods take an expression tree (<code>Expression&lt;Func&lt;T, bool&gt;&gt;</code>), which a provider (such as EF Core) converts into SQL and runs in the database.</li>
+    <li>With <code>IQueryable</code> the filtering, sorting and paging happen in the database, so only the needed rows travel over the network.</li>
+    <li><strong>Common mistake:</strong> calling <code>ToList()</code> or <code>AsEnumerable()</code> too early. Then the whole table is loaded into memory and filtered in C#.</li>
+    <li>Another mistake: passing a normal method or a <code>Func</code> inside <code>Where</code> on an <code>IQueryable</code>. EF cannot translate it to SQL, so it either throws an error or loads everything first.</li>
+    <li>Return <code>IQueryable</code> from a repository only if the caller is expected to add more filters; otherwise return a materialized <code>List</code> / DTO so the database access stays in one place.</li>
+  </ol>
+  <pre><code>// IQueryable - SQL: SELECT TOP 10 ... WHERE Price &gt; 1000 ORDER BY Price
+var top = db.Products.Where(p =&gt; p.Price &gt; 1000).OrderBy(p =&gt; p.Price).Take(10).ToList();
+
+// BAD - loads ALL products, then filters in memory
+var bad = db.Products.ToList().Where(p =&gt; p.Price &gt; 1000).Take(10).ToList();</code></pre>
+  <table>
+    <thead><tr><th>IEnumerable</th><th>IQueryable</th></tr></thead>
+    <tbody>
+      <tr><td>LINQ to Objects (in memory)</td><td>LINQ to a provider (SQL, OData, Cosmos)</td></tr>
+      <tr><td>Takes <code>Func</code> delegates</td><td>Takes <code>Expression</code> trees</td></tr>
+      <tr><td>Filtering happens in the application</td><td>Filtering happens in the database</td></tr>
+      <tr><td>Good for small in-memory collections</td><td>Good for large database sets</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="value-types-vs-reference-types-boxing-and-unboxing">7. Value Types vs Reference Types, Boxing and Unboxing<a class="anchor" href="#value-types-vs-reference-types-boxing-and-unboxing" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Value types</strong> (<code>int</code>, <code>double</code>, <code>bool</code>, <code>DateTime</code>, <code>struct</code>, <code>enum</code>) hold their data directly. Assigning one to another <strong>copies the value</strong>.</li>
+    <li><strong>Reference types</strong> (<code>class</code>, <code>string</code>, arrays, delegates, <code>record</code>) hold a reference (address) to an object on the heap. Assigning one to another <strong>copies the reference</strong>, so both variables point to the same object.</li>
+    <li>"Value types live on the stack" is only partly true. A value type inside a class lives on the heap with that object. The real difference is copy behaviour.</li>
+    <li>Use a <code>struct</code> only for small (about 16 bytes or less), immutable, short-lived values (point, money, id). Large mutable structs cause bugs and slow copying.</li>
+    <li><strong>Boxing</strong> means converting a value type to <code>object</code> (or to an interface). It allocates a new object on the heap and copies the value into it. <strong>Unboxing</strong> is converting it back, which needs an explicit cast and a type check.</li>
+    <li>Boxing is slow and creates garbage, especially inside loops. It happens with old collections like <code>ArrayList</code>, with <code>string.Format("{0}", 5)</code> on older code paths, and when a struct is passed as an interface.</li>
+    <li>Use generics (<code>List&lt;int&gt;</code>) to avoid boxing.</li>
+  </ol>
+  <pre><code>int a = 5; int b = a; b = 10;            // a is still 5 (copy)
+var p1 = new Person { Name = "Asha" };   // class
+var p2 = p1; p2.Name = "Ravi";           // p1.Name is also "Ravi" (same object)
+
+object o = 42;        // boxing: new heap object
+int n = (int)o;       // unboxing: type check and copy
+var list = new ArrayList(); list.Add(1);     // boxes every int
+var good = new List&lt;int&gt;(); good.Add(1);    // no boxing</code></pre>
+
+  <h2 id="linq-deferred-execution">8. LINQ Deferred Execution<a class="anchor" href="#linq-deferred-execution" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A LINQ query is just a <strong>description</strong> of work. It does not run when you write it. It runs when you <strong>enumerate</strong> it: <code>foreach</code>, <code>ToList()</code>, <code>ToArray()</code>, <code>Count()</code>, <code>First()</code>, <code>Sum()</code>, and so on.</li>
+    <li>Operators like <code>Where</code>, <code>Select</code>, <code>Take</code> are <strong>streaming</strong>: they produce items one by one. <code>OrderBy</code>, <code>GroupBy</code>, <code>Reverse</code> are <strong>buffering</strong>: they must read all items first.</li>
+    <li>Each time you enumerate the query, it runs again. With a database query, enumerating twice means two database calls.</li>
+    <li>The query sees the data as it is <strong>at execution time</strong>, not at definition time.</li>
+    <li>Variables captured in the query are also read at execution time.</li>
+    <li>Use <code>ToList()</code> when you want a snapshot and to run the query only once.</li>
+  </ol>
+  <pre><code>var numbers = new List&lt;int&gt; { 1, 2, 3 };
+var query = numbers.Where(n =&gt; n &gt; 1);   // nothing runs yet
+numbers.Add(4);
+Console.WriteLine(string.Join(",", query)); // 2,3,4  (4 is included - runs now)
+
+var snapshot = numbers.Where(n =&gt; n &gt; 1).ToList(); // runs now
+numbers.Add(5);                                      // snapshot still 2,3,4</code></pre>
+
+  <h2 id="delegates-events-func-action-and-closures">9. Delegates, Events, Func/Action and Closures<a class="anchor" href="#delegates-events-func-action-and-closures" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A <strong>delegate</strong> is a type-safe reference to a method. It lets us pass a method as a parameter, for callbacks and LINQ.</li>
+    <li>Built-in generic delegates: <code>Func&lt;T, TResult&gt;</code> (returns a value), <code>Action&lt;T&gt;</code> (returns nothing), <code>Predicate&lt;T&gt;</code> (returns bool). We rarely write custom delegate types now.</li>
+    <li>A delegate can be <strong>multicast</strong>: many methods are added with <code>+=</code> and all are called in order.</li>
+    <li>An <strong>event</strong> is a delegate with protection. Outside classes can only subscribe (<code>+=</code>) and unsubscribe (<code>-=</code>). Only the owner class can raise it. The standard pattern is <code>EventHandler&lt;TEventArgs&gt;</code>.</li>
+    <li><strong>Memory leak risk:</strong> a publisher holds references to its subscribers. If a short-lived subscriber never unsubscribes from a long-lived publisher, it cannot be garbage collected.</li>
+    <li>A <strong>closure</strong> is a lambda that captures variables from the surrounding method. It captures the <strong>variable</strong>, not a copy of its value at that moment.</li>
+    <li>The compiler turns captured variables into fields of a hidden class. So captured variables live as long as the lambda lives.</li>
+    <li>In a <code>foreach</code> loop each iteration has a new variable (since C# 5). In a classic <code>for</code> loop the single loop variable is shared, so lambdas see its final value.</li>
+  </ol>
+  <pre><code>public class OrderService
+{
+    public event EventHandler&lt;int&gt;? OrderPlaced;                  // only this class can raise it
+    public void Place(int id) =&gt; OrderPlaced?.Invoke(this, id);
+}
+
+var svc = new OrderService();
+svc.OrderPlaced += (s, id) =&gt; Console.WriteLine($"Order {id} placed");
+
+// closure trap in a for loop
+var actions = new List&lt;Action&gt;();
+for (int i = 0; i &lt; 3; i++) actions.Add(() =&gt; Console.WriteLine(i));
+foreach (var a in actions) a();     // prints 3 3 3, not 0 1 2
+// fix: copy into a new variable inside the loop: var copy = i; actions.Add(() =&gt; Console.WriteLine(copy));</code></pre>
+
+  <h2 id="reflection-and-attributes">10. Reflection and Attributes<a class="anchor" href="#reflection-and-attributes" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Reflection</strong> reads type information (metadata) at run time: the properties of a class, the methods of an object, and also lets us create objects and call methods dynamically.</li>
+    <li>Main classes: <code>Type</code>, <code>PropertyInfo</code>, <code>MethodInfo</code>, <code>Assembly</code>, and <code>Activator.CreateInstance</code>.</li>
+    <li>Frameworks use it a lot: dependency injection, <a class="xref" href="dotnet_aspnet_core.html#routing-and-model-binding">model binding</a>, serializers, ORMs and test runners.</li>
+    <li><strong>Cost:</strong> reflection is slower than a normal call, and it is not friendly to trimming and <a class="xref" href="dotnet_platform_basics.html#clr-jit-il-and-aot">Native AOT</a> because the linker cannot see what you use.</li>
+    <li>To reduce the cost: cache the <code>PropertyInfo</code> / <code>MethodInfo</code>, use compiled expression trees or delegates, or use <strong>source generators</strong> that create the code at compile time.</li>
+    <li><strong>Attributes</strong> attach declarative metadata to code, such as <code>[Required]</code>, <code>[HttpGet]</code>, <code>[Obsolete]</code>, <code>[Authorize]</code>. They do nothing by themselves. Some other code must read them, usually with reflection.</li>
+    <li>A custom attribute is a class that inherits from <code>Attribute</code> and normally ends with the word "Attribute".</li>
+  </ol>
+  <pre><code>[AttributeUsage(AttributeTargets.Property)]
+public class MaskAttribute : Attribute { }
+
+public class Customer { public string Name { get; set; } = ""; [Mask] public string Pan { get; set; } = ""; }
+
+foreach (var prop in typeof(Customer).GetProperties())
+{
+    bool mask = prop.GetCustomAttribute&lt;MaskAttribute&gt;() != null;
+    Console.WriteLine($"{prop.Name} -&gt; mask: {mask}");
+}</code></pre>
+
+  <h2 id="string-immutability-and-stringbuilder">11. String Immutability and StringBuilder<a class="anchor" href="#string-immutability-and-stringbuilder" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A <code>string</code> is <strong>immutable</strong>. Once created, it can never change. Methods like <code>Replace</code>, <code>ToUpper</code> or <code>+</code> create a <strong>new</strong> string.</li>
+    <li>Benefits: strings are <a class="xref" href="dotnet_concurrency_and_performance.html#thread-safety-and-race-conditions">thread-safe</a>, can be shared, and are safe as dictionary keys. The runtime can <strong>intern</strong> (reuse) identical literals.</li>
+    <li>Problem: joining strings in a loop creates a new string every time. For N items, the total copying grows with the square of N and creates a lot of garbage.</li>
+    <li><code>StringBuilder</code> keeps a mutable buffer and appends into it. Use it when you build a string in a loop or from many parts.</li>
+    <li>For a few joins, plain <code>+</code> or string interpolation is fine and more readable. The compiler optimizes <code>a + b + c</code> into one call.</li>
+    <li>Use <code>string.Join</code> for a list of items. Use <code>ReadOnlySpan&lt;char&gt;</code> for parsing without allocating substrings.</li>
+    <li>Compare strings with an explicit rule: <code>string.Equals(a, b, StringComparison.OrdinalIgnoreCase)</code>.</li>
+  </ol>
+  <pre><code>// BAD for a large loop: 10,000 intermediate strings
+string s = "";
+for (int i = 0; i &lt; 10_000; i++) s += i + ",";
+
+// GOOD
+var sb = new StringBuilder();
+for (int i = 0; i &lt; 10_000; i++) sb.Append(i).Append(',');
+string result = sb.ToString();</code></pre>
+
+  <h2 id="exception-handling-best-practices">12. Exception Handling Best Practices<a class="anchor" href="#exception-handling-best-practices" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Catch <strong>specific</strong> exceptions that you can really handle. Do not write <code>catch (Exception)</code> everywhere.</li>
+    <li>Never leave an empty <code>catch</code> block. A swallowed exception hides bugs.</li>
+    <li>To pass an exception up, use <code>throw;</code>. Do not write <code>throw ex;</code>, because it resets the stack trace and you lose the original location.</li>
+    <li>Do not use exceptions for normal flow. They are slow. Use <code>TryParse</code>, <code>TryGetValue</code> or a check before the call.</li>
+    <li>Use <code>finally</code> or <code>using</code> to release resources.</li>
+    <li>Use exception filters (<code>catch (SqlException ex) when (ex.Number == 1205)</code>) to catch only the case you want.</li>
+    <li>Validate arguments early with guard methods: <code>ArgumentNullException.ThrowIfNull(order);</code>.</li>
+    <li>Create a custom exception only when the caller needs to react differently to it (for example <code>OrderNotFoundException</code>).</li>
+    <li>In ASP.NET Core, handle exceptions in <strong>one place</strong> (exception-handling <a class="xref" href="dotnet_aspnet_core.html#middleware-pipeline-and-order">middleware</a> / <code>IExceptionHandler</code>) and return a <code>ProblemDetails</code> response. Do not put try-catch in every controller action.</li>
+    <li><strong>Log once</strong>, at the place where the exception is finally handled, to avoid duplicate logs. Never expose stack traces to the client.</li>
+    <li>With <code>async</code> methods, exceptions are stored in the returned <code>Task</code> and are thrown when you <code>await</code> it.</li>
+  </ol>
+  <pre><code>try
+{
+    await _payment.ChargeAsync(order);
+}
+catch (PaymentDeclinedException ex)           // specific, we can handle it
+{
+    _logger.LogWarning(ex, "Payment declined for order {OrderId}", order.Id);
+    return Results.BadRequest("Payment declined");
+}
+// unknown exceptions go up to the global handler</code></pre>
+
+  <h2 id="generics-constraints-covariance-and-contravariance">13. Generics, Constraints, Covariance and Contravariance<a class="anchor" href="#generics-constraints-covariance-and-contravariance" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Generics</strong> let us write one class or method that works with many types, with compile-time type safety and no boxing. Example: <code>List&lt;T&gt;</code>, <code>Task&lt;T&gt;</code>.</li>
+    <li><strong>Constraints</strong> tell the compiler what the type argument must support:
+      <ul>
+        <li><code>where T : class</code> / <code>struct</code> – reference type / value type.</li>
+        <li><code>where T : new()</code> – has a public parameterless constructor.</li>
+        <li><code>where T : IComparable&lt;T&gt;</code> – implements an interface (or inherits a base class).</li>
+        <li><code>where T : notnull</code>, <code>where T : unmanaged</code>, <code>where T : struct, INumber&lt;T&gt;</code> (generic math).</li>
+      </ul>
+    </li>
+    <li><strong>Covariance (<code>out</code>)</strong>: a generic type with a more specific type argument can be used where a less specific one is expected. <code>IEnumerable&lt;Dog&gt;</code> can be assigned to <code>IEnumerable&lt;Animal&gt;</code>, because we only <em>read</em> items out.</li>
+    <li><strong>Contravariance (<code>in</code>)</strong>: the opposite. <code>Action&lt;Animal&gt;</code> can be used as <code>Action&lt;Dog&gt;</code>, because a method that accepts any animal can surely accept a dog. <code>IComparer&lt;in T&gt;</code> works the same way.</li>
+    <li>Variance works only for <strong>interfaces and delegates</strong>, not for classes such as <code>List&lt;T&gt;</code>. <code>List&lt;Dog&gt;</code> is not a <code>List&lt;Animal&gt;</code>, because we could then add a <code>Cat</code> to a list of dogs.</li>
+    <li>Arrays are covariant in C#, which is unsafe: <code>Animal[] a = new Dog[1]; a[0] = new Cat();</code> compiles but throws <code>ArrayTypeMismatchException</code> at run time.</li>
+  </ol>
+  <pre><code>public T Max&lt;T&gt;(T a, T b) where T : IComparable&lt;T&gt; =&gt; a.CompareTo(b) &gt;= 0 ? a : b;
+
+public class Repository&lt;T&gt; where T : class, IEntity, new() { /* ... */ }
+
+IEnumerable&lt;Dog&gt; dogs = new List&lt;Dog&gt;();
+IEnumerable&lt;Animal&gt; animals = dogs;          // covariance (out) - OK
+Action&lt;Animal&gt; feedAnimal = a =&gt; { };
+Action&lt;Dog&gt; feedDog = feedAnimal;            // contravariance (in) - OK</code></pre>
+
+  <h2 id="examples-in-detail">14. Examples in Detail<a class="anchor" href="#examples-in-detail" aria-label="Link to this section">#</a></h2>
+  <p><strong>Example 1 – A real deadlock and its fix</strong></p>
+  <ol>
+    <li>A WinForms (or old ASP.NET) button handler is written as: <code>var price = GetPriceAsync().Result;</code>.</li>
+    <li>The UI thread is now blocked waiting for the task.</li>
+    <li><code>GetPriceAsync</code> awaits an HTTP call. When the HTTP call returns, the rest of the method must run on the UI thread, but that thread is blocked.</li>
+    <li>The application freezes. No exception, no error. It simply hangs.</li>
+    <li>Fix: change the handler to <code>private async void Button_Click(...)</code> (valid here because it is an event handler) and write <code>var price = await GetPriceAsync();</code>.</li>
+  </ol>
+  <p><strong>Example 2 – A memory leak from an event handler</strong></p>
+  <ul>
+    <li>A static <code>EventBus</code> is long-lived. A page / view-model subscribes with <code>EventBus.PriceChanged += OnPriceChanged</code> when it opens, but never unsubscribes.</li>
+    <li>After the page closes, the EventBus still holds a reference to it, so the GC cannot free it. The user opens the page 500 times, and memory keeps growing.</li>
+    <li>Fix: unsubscribe in <code>Dispose</code> (<code>-=</code>), or use weak events, or a scoped event aggregator.</li>
+  </ul>
+  <p><strong>Example 3 – Loading the whole table by mistake</strong></p>
+  <ul>
+    <li>Code: <code>var list = db.Orders.ToList(); var mine = list.Where(o =&gt; o.CustomerId == id);</code>.</li>
+    <li>The Orders table has 5 million rows. All rows are loaded in memory (several GB, and objects get promoted to Gen 2 and the LOH), only to keep 20 rows.</li>
+    <li>Fix: keep it <code>IQueryable</code> until the end: <code>db.Orders.Where(o =&gt; o.CustomerId == id).ToList()</code>. The database returns only 20 rows.</li>
+  </ul>
+  <p><strong>Example 4 – Boxing and strings in a hot path</strong></p>
+  <ul>
+    <li>A logging helper takes <code>params object[] args</code> and is called for every request with <code>int</code> values. Each int is boxed, and an array is allocated. At 20,000 requests per second, this produces a lot of Gen 0 garbage.</li>
+    <li>Fix: use generic or typed overloads (or the <code>LoggerMessage</code> source generator), and <code>StringBuilder</code> / spans for building text. Measure the improvement with <a class="xref" href="dotnet_concurrency_and_performance.html#benchmarking-benchmarkdotnet">BenchmarkDotNet</a>.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Important interview point:</strong> async/await frees threads while waiting for I/O, so never block on a task with .Result or .Wait(). Know how the GC generations work, always dispose unmanaged resources, and keep database queries as IQueryable until the filter is complete.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_platform_basics.html">&larr; .NET Platform Basics</a> &nbsp;|&nbsp; <a href="dotnet_garbage_collection.html">Garbage Collection Deep Dive &rarr;</a></nav>
+</body>
+</html>

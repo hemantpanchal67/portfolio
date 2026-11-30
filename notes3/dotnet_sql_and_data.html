@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SQL and Data – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_entity_framework_core.html">&larr; Entity Framework Core</a> &nbsp;|&nbsp; <a href="dotnet_concurrency_and_performance.html">Concurrency and Performance &rarr;</a></nav>
+  <h1>SQL and Data – Notes</h1>
+  <p>Relational database topics that .NET developers are asked about. Examples use SQL Server syntax, and the ideas apply to other databases too.</p>
+
+  <h2 id="indexes-clustered-non-clustered-and-execution-plans">1. Indexes (Clustered / Non-Clustered) and Execution Plans<a class="anchor" href="#indexes-clustered-non-clustered-and-execution-plans" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Non-clustered index and key lookup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-label="Non-clustered index and key lookup" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="15" width="200" height="40" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="120.0" y="39.2" font-weight="normal">WHERE CustomerId = 4521</tspan></text><rect x="20" y="95" width="200" height="60" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="120.0" y="121.7" font-weight="bold">Non-clustered index</tspan><tspan x="120.0" y="136.7" font-weight="normal">(CustomerId, OrderDate)</tspan></text><rect x="330" y="95" width="200" height="60" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="430.0" y="121.7" font-weight="bold">Clustered index</tspan><tspan x="430.0" y="136.7" font-weight="normal">(table rows, sorted by Id)</tspan></text><rect x="630" y="95" width="110" height="60" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="685.0" y="121.7" font-weight="bold">Row data</tspan><tspan x="685.0" y="136.7" font-weight="normal">returned</tspan></text><line x1="120" y1="55" x2="120" y2="95" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="164.0" y="75.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="164.0" dy="0">index seek</tspan></text><line x1="220" y1="125" x2="330" y2="125" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="275.0" y="99.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="275.0" dy="0">key lookup</tspan><tspan x="275.0" dy="14">(Id pointer)</tspan></text><line x1="530" y1="125" x2="630" y2="125" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><path d="M120,155 L120,215 L685,215 L685,155" fill="none" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="400" y="208" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="400" dy="0">covering index (INCLUDE Total, Status): no key lookup</tspan></text></svg><figcaption>Diagram: a non-clustered index finds the row, and a key lookup fetches the other columns from the clustered index. A covering index avoids the lookup.</figcaption></figure>
+  <ol>
+    <li>An index is a separate sorted structure (usually a B-Tree) that helps the database find rows quickly without reading the whole table.</li>
+    <li><strong>Clustered index:</strong> the table data itself is stored in the order of the index key. There can be <strong>only one</strong> per table. By default the primary key is the clustered index. A narrow, ever-increasing key (an <code>int</code> identity) is best, because new rows are added at the end.</li>
+    <li><strong>Non-clustered index:</strong> a separate structure that holds the key columns and a pointer to the row (the clustered key). A table can have many (SQL Server allows up to 999).</li>
+    <li>After finding a row in a non-clustered index, the database may need a <strong>key lookup</strong> to fetch other columns from the clustered index. This is slow for many rows.</li>
+    <li><strong>Covering index:</strong> an index that contains all the columns the query needs, using <code>INCLUDE</code> columns, so no key lookup is needed.</li>
+    <li><strong>Composite index:</strong> has more than one column. The <strong>order matters</strong>: put the equality column first, and the range column after it. An index on (CustomerId, OrderDate) helps queries on CustomerId, and on CustomerId + OrderDate, but not on OrderDate alone.</li>
+    <li>Indexes speed up reads but slow down INSERT / UPDATE / DELETE and use storage. Do not create an index on every column.</li>
+    <li><strong>Sargable queries:</strong> write conditions so that the index can be used. Do not wrap the column in a function: <code>WHERE YEAR(OrderDate) = 2025</code> cannot use the index, but <code>WHERE OrderDate &gt;= '2025-01-01' AND OrderDate &lt; '2026-01-01'</code> can. <code>LIKE '%abc'</code> (leading wildcard) also cannot use it.</li>
+  </ol>
+  <pre><code>CREATE CLUSTERED INDEX CX_Orders_Id ON Orders (Id);                              -- usually the primary key
+CREATE NONCLUSTERED INDEX IX_Orders_Customer_Date
+    ON Orders (CustomerId, OrderDate)
+    INCLUDE (Total, Status);                                                     -- covering index</code></pre>
+  <p><strong>Execution plan:</strong> shows how the database will run (estimated plan) or has run (actual plan) a query. In SSMS use "Include Actual Execution Plan" (Ctrl+M).</p>
+  <ol>
+    <li><strong>Index Seek</strong> = jumps directly to the rows (good). <strong>Index / Table Scan</strong> = reads everything (bad on big tables, fine on tiny tables).</li>
+    <li><strong>Key Lookup</strong> with many rows = consider a covering index.</li>
+    <li>Look for thick arrows (many rows), a large difference between estimated and actual rows (outdated statistics), warnings (yellow triangle), sorts and spills to disk.</li>
+    <li>The plan may suggest a "missing index". Treat it as a hint, not as an order.</li>
+    <li>Also use <code>SET STATISTICS IO ON</code> to see logical reads. Fewer reads means a better query.</li>
+    <li>Keep statistics updated and rebuild or reorganize heavily fragmented indexes.</li>
+  </ol>
+
+  <h2 id="joins-normalization-vs-denormalization">2. Joins, Normalization vs Denormalization<a class="anchor" href="#joins-normalization-vs-denormalization" aria-label="Link to this section">#</a></h2>
+  <p>Tables used in the examples: <code>Customers(Id, Name)</code> and <code>Orders(Id, CustomerId, Total)</code>.</p>
+  <table>
+    <thead><tr><th>Join</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td><code>INNER JOIN</code></td><td>Only rows that match in both tables. Customers with no orders are not shown.</td></tr>
+      <tr><td><code>LEFT JOIN</code></td><td>All rows of the left table (Customers), and matching rows of the right (Orders). Customers without orders get NULL.</td></tr>
+      <tr><td><code>RIGHT JOIN</code></td><td>The opposite of LEFT JOIN. Rarely used, because we can swap the tables.</td></tr>
+      <tr><td><code>FULL OUTER JOIN</code></td><td>All rows from both tables, matched where possible.</td></tr>
+      <tr><td><code>CROSS JOIN</code></td><td>Every row with every row (cartesian product). Example: all sizes x all colours.</td></tr>
+      <tr><td>Self join</td><td>A table joined to itself, for example Employee and Manager in the same table.</td></tr>
+    </tbody>
+  </table>
+  <pre><code>-- customers who have never ordered
+SELECT c.Name
+FROM Customers c
+LEFT JOIN Orders o ON o.CustomerId = c.Id
+WHERE o.Id IS NULL;</code></pre>
+  <ol>
+    <li>The database chooses the join algorithm: <strong>Nested Loop</strong> (small inputs or indexed lookups), <strong>Hash Join</strong> (large unsorted inputs), <strong>Merge Join</strong> (both inputs sorted).</li>
+    <li>Index the foreign key columns used in joins.</li>
+  </ol>
+  <p><strong>Normalization</strong> means organizing data so that each fact is stored in only one place, to avoid duplication and update problems.</p>
+  <ol>
+    <li><strong>1NF:</strong> each column holds one value (no comma-separated lists), each row is unique.</li>
+    <li><strong>2NF:</strong> 1NF, and every non-key column depends on the whole key (matters for composite keys).</li>
+    <li><strong>3NF:</strong> 2NF, and non-key columns depend only on the key, not on other non-key columns. Example: do not store <code>CustomerName</code> in the Orders table. Store <code>CustomerId</code> and keep the name in Customers.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Normalized</th><th>Denormalized</th></tr></thead>
+    <tbody>
+      <tr><td>No duplicate data, easy and consistent updates</td><td>Duplicate data on purpose, for fast reads</td></tr>
+      <tr><td>Reads need JOINs</td><td>Fewer or no JOINs</td></tr>
+      <tr><td>Best for transactional systems (OLTP)</td><td>Best for reporting, data warehouses, read-heavy views, <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a></td></tr>
+      <tr><td>Example: Orders has CustomerId</td><td>Example: Orders also stores CustomerName and a precomputed Total</td></tr>
+    </tbody>
+  </table>
+  <p>Start normalized. Denormalize only a proven slow read, and keep the copies in sync (trigger, application code or a scheduled job).</p>
+
+  <h2 id="stored-procedures-vs-orm">3. Stored Procedures vs ORM<a class="anchor" href="#stored-procedures-vs-orm" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Stored Procedure</th><th>ORM (EF Core)</th></tr></thead>
+    <tbody>
+      <tr><td>SQL code stored and run in the database</td><td>LINQ in C#, translated to SQL at run time</td></tr>
+      <tr><td>Full control of the SQL, easy to tune; good for complex reports and bulk work</td><td>Very productive for normal CRUD; strongly typed; migrations; fewer lines of code</td></tr>
+      <tr><td>Execution plan is <a class="xref" href="caching.html#about-caching">cached</a> and reused (ORMs with parameterized queries also get plan caching)</td><td>Generated SQL may be less efficient in complex cases</td></tr>
+      <tr><td>Permission can be given only to the procedure, not to tables</td><td>Needs table permissions</td></tr>
+      <tr><td>Business logic splits between app and database; harder to test, debug and version</td><td>Logic stays in C#, so it is easy to unit-test and version in Git</td></tr>
+      <tr><td>Changing a procedure changes behaviour without redeploying the app, but may break it silently</td><td>Schema and code are checked together at compile time and by migrations</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>Both are safe against <a class="xref" href="securing_microservices.html#common-security-attacks">SQL injection</a> if used with parameters. Never build SQL by joining strings.</li>
+    <li><strong>Practical approach:</strong> use EF Core for most CRUD, and use a stored procedure, a view or <strong>Dapper</strong> (a micro-ORM) with hand-written SQL for heavy reports and performance-critical queries.</li>
+    <li>EF Core can call stored procedures: <code>db.Database.SqlQuery&lt;T&gt;($"EXEC GetSales {year}")</code> or <code>FromSqlInterpolated</code> (both are parameterized).</li>
+    <li>Keep database scripts in source control (migrations or a database project).</li>
+  </ol>
+
+  <h2 id="transactions-and-isolation-levels">4. Transactions and Isolation Levels<a class="anchor" href="#transactions-and-isolation-levels" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A transaction groups statements so that they are Atomic, Consistent, Isolated and Durable (<a class="xref" href="databases_sql_vs_nosql.html#acid">ACID</a>). Keep transactions <strong>short</strong>.</li>
+    <li><strong>Isolation level</strong> decides how much one transaction can see the uncommitted or changing data of other transactions. Higher isolation = fewer anomalies but more blocking.</li>
+    <li>Anomalies (problems):
+      <ul>
+        <li><strong>Dirty read:</strong> reading data that another transaction has not yet committed (it may be rolled back).</li>
+        <li><strong>Non-repeatable read:</strong> reading the same row twice in a transaction and getting different values, because another transaction updated it in between.</li>
+        <li><strong>Phantom read:</strong> running the same query twice and getting extra or missing rows, because another transaction inserted or deleted rows.</li>
+      </ul>
+    </li>
+  </ol>
+  <table>
+    <thead><tr><th>Isolation level</th><th>Dirty read</th><th>Non-repeatable read</th><th>Phantom</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Read Uncommitted</td><td>Possible</td><td>Possible</td><td>Possible</td><td><code>NOLOCK</code> hint behaves like this. Avoid it for important data.</td></tr>
+      <tr><td>Read Committed (SQL Server default)</td><td>No</td><td>Possible</td><td>Possible</td><td>Readers wait for writers (blocking), unless RCSI is enabled.</td></tr>
+      <tr><td>Repeatable Read</td><td>No</td><td>No</td><td>Possible</td><td>Holds read locks until the end of the transaction.</td></tr>
+      <tr><td>Serializable</td><td>No</td><td>No</td><td>No</td><td>Strongest, most blocking. Like running one after another.</td></tr>
+      <tr><td>Snapshot / Read Committed Snapshot (RCSI)</td><td>No</td><td>No (Snapshot)</td><td>No (Snapshot)</td><td>Uses row versions in tempdb. Readers do not block writers and writers do not block readers.</td></tr>
+    </tbody>
+  </table>
+  <pre><code>SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+BEGIN TRANSACTION;
+    UPDATE Accounts SET Balance = Balance - 500 WHERE Id = 1;
+    UPDATE Accounts SET Balance = Balance + 500 WHERE Id = 2;
+COMMIT;</code></pre>
+  <ol start="4">
+    <li>Many applications enable <strong>RCSI</strong> (<code>ALTER DATABASE ... SET READ_COMMITTED_SNAPSHOT ON</code>) to reduce blocking, with the same default behaviour for the code.</li>
+    <li>Choose by need: normal operations use Read Committed (or RCSI). Reports that tolerate small differences can use Snapshot. Strict rules that must not break (unique seat, no overlapping bookings) use Serializable, or better, a unique constraint or an explicit lock.</li>
+  </ol>
+
+  <h2 id="deadlocks">5. Deadlocks<a class="anchor" href="#deadlocks" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Database deadlock"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" role="img" aria-label="Database deadlock" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="80" width="150" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="95.0" y="109.2" font-weight="normal">Transaction 1</tspan></text><rect x="590" y="80" width="150" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="665.0" y="109.2" font-weight="normal">Transaction 2</tspan></text><rect x="260" y="15" width="160" height="40" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="340.0" y="39.2" font-weight="normal">Row: Account 1</tspan></text><rect x="340" y="160" width="160" height="40" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="420.0" y="184.2" font-weight="normal">Row: Account 2</tspan></text><line x1="170" y1="88" x2="260" y2="42" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="203.0" y="59.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="203.0" dy="0">holds lock</tspan></text><line x1="590" y1="122" x2="500" y2="172" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="559.0" y="161.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="559.0" dy="0">holds lock</tspan></text><line x1="120" y1="130" x2="340" y2="178" stroke="#d96060" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="220.0" y="170.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="220.0" dy="0">wants: waits</tspan></text><line x1="590" y1="90" x2="420" y2="38" stroke="#d96060" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="519.0" y="54.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="519.0" dy="0">wants: waits</tspan></text><text x="380" y="232" text-anchor="middle" font-size="12" font-weight="bold" fill="#c03030"><tspan x="380" dy="0">DEADLOCK: SQL Server stops one transaction (error 1205). Retry it.</tspan></text></svg><figcaption>Diagram: each transaction holds one lock and waits for the lock held by the other one.</figcaption></figure>
+  <ol>
+    <li>A <strong>deadlock</strong> happens when two (or more) transactions each hold a lock that the other needs, so both wait forever.</li>
+    <li>SQL Server detects it automatically, kills one transaction (the "victim", with the lowest cost to roll back), and raises <strong>error 1205</strong>. The other transaction continues.</li>
+    <li><strong>Common cause:</strong> two transactions update the same tables or rows in a <strong>different order</strong>.</li>
+    <li><strong>Prevention:</strong>
+      <ul>
+        <li>Always access tables and rows in the <strong>same order</strong> everywhere.</li>
+        <li>Keep transactions short. Do not wait for user input or call external services inside a transaction.</li>
+        <li>Use proper indexes, so a query locks fewer rows (a scan can lock many rows).</li>
+        <li>Use RCSI / Snapshot isolation, so readers do not take shared locks.</li>
+        <li>Use the lowest isolation level that is correct.</li>
+      </ul>
+    </li>
+    <li><strong>Handling:</strong> catch error 1205 and <strong>retry</strong> the whole transaction a few times (with a short delay). In EF Core, <code>EnableRetryOnFailure</code> retries only errors it treats as transient, so check that error 1205 is covered and add it with <code>errorNumbersToAdd</code> if needed, or write your own retry (for example with Polly).</li>
+    <li><strong>Diagnosis:</strong> use the deadlock graph (Extended Events <code>xml_deadlock_report</code>, or the system_health session) to see which queries and resources were involved.</li>
+  </ol>
+  <pre><code>-- Session 1                                   -- Session 2
+BEGIN TRAN;                                    BEGIN TRAN;
+UPDATE Accounts SET ... WHERE Id = 1;          UPDATE Accounts SET ... WHERE Id = 2;
+UPDATE Accounts SET ... WHERE Id = 2;  -- waits   UPDATE Accounts SET ... WHERE Id = 1;  -- waits
+-- Each waits for the other = DEADLOCK. One session gets error 1205.</code></pre>
+
+  <h2 id="examples-in-detail">6. Examples in Detail<a class="anchor" href="#examples-in-detail" aria-label="Link to this section">#</a></h2>
+  <p><strong>Example 1 – Fixing a slow query step by step</strong></p>
+  <ol>
+    <li>Query: <code>SELECT * FROM Orders WHERE YEAR(OrderDate) = 2025 AND CustomerId = 4521</code>. The Orders table has 100 million rows. It takes 8 seconds.</li>
+    <li>The actual execution plan shows a <strong>Clustered Index Scan</strong> with 100 million rows read. The function on <code>OrderDate</code> makes the condition non-sargable.</li>
+    <li>Change the condition to a range: <code>OrderDate &gt;= '2025-01-01' AND OrderDate &lt; '2026-01-01'</code>.</li>
+    <li>Create <code>IX_Orders_Customer_Date (CustomerId, OrderDate) INCLUDE (Total, Status)</code> and select only the needed columns instead of <code>*</code>.</li>
+    <li>The plan now shows an <strong>Index Seek</strong> reading about 40 rows, and logical reads drop from millions to a few. The query runs in about 5 ms.</li>
+  </ol>
+  <p><strong>Example 2 – Bank transfer deadlock and its fix</strong></p>
+  <ul>
+    <li>Transfer A: 1 to 2. It locks account 1 and then account 2. Transfer B: 2 to 1. It locks account 2 and then account 1. If they run at the same moment, they deadlock.</li>
+    <li>Fix: always lock the accounts in the same order, for example <strong>lowest Id first</strong>, whatever the direction of the transfer. Both transfers then lock account 1 first, so one simply waits for the other.</li>
+    <li>Also add retry logic for error 1205, as a safety net.</li>
+  </ul>
+  <p><strong>Example 3 – Choosing the isolation level</strong></p>
+  <table>
+    <thead><tr><th>Scenario</th><th>Choice</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>Normal order entry screens</td><td>Read Committed with RCSI</td><td>No dirty reads, little blocking.</td></tr>
+      <tr><td>Month-end report on a busy system</td><td>Snapshot</td><td>Consistent view, does not block writers.</td></tr>
+      <tr><td>Check "seat not booked" then insert booking</td><td>Unique constraint, or Serializable / UPDLOCK</td><td>Prevent two people from taking the same seat (phantom problem).</td></tr>
+      <tr><td>Quick approximate dashboard count</td><td>Read Uncommitted (NOLOCK), knowingly</td><td>Speed is more important than exactness.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Example 4 – Normalize or not?</strong></p>
+  <ul>
+    <li>The Orders table stores <code>CustomerName</code> as a copy. A customer changes the name, and old orders still show the old name. This may be exactly what the business wants for invoices (a snapshot of the data at the time of sale).</li>
+    <li>But for the customer's current phone number, the copy would become wrong. So store only <code>CustomerId</code>.</li>
+    <li>Rule: copy data when you need the value as it was at that time; use a reference when you need the current value.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Important interview point:</strong> an index seek on a covering, sargable query is the goal. Know the clustered vs non-clustered difference, the four isolation anomalies, and prevent deadlocks by using the same lock order, short transactions and retries.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_entity_framework_core.html">&larr; Entity Framework Core</a> &nbsp;|&nbsp; <a href="dotnet_concurrency_and_performance.html">Concurrency and Performance &rarr;</a></nav>
+</body>
+</html>

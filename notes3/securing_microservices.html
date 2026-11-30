@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Securing Microservices – Complete Notes</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.6;
+      color: #222;
+      max-width: 1000px;
+      margin: 32px auto;
+      padding: 0 22px;
+    }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 22px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f2f2f2; }
+    pre {
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="microservices.html">&larr; Microservices Architecture</a> &nbsp;|&nbsp; <a href="service_discovery_and_service_mesh.html">Service Discovery and Service Mesh &rarr;</a></nav>
+  <h1>Securing Microservices – Complete Notes</h1>
+  <p>These notes cover <a class="xref" href="microservices.html#about-microservices">microservices</a> security from an architecture and .NET implementation perspective, using simple examples.</p>
+
+  <h2 id="about-microservices-security">1. About Microservices Security<a class="anchor" href="#about-microservices-security" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Microservices security means protecting every individual service, its APIs, databases and communication.</li>
+    <li>We should not assume that services inside our internal network are automatically secure.</li>
+    <li>Every incoming request should be authenticated and authorized.</li>
+    <li>Communication between services should also be secured.</li>
+    <li>Sensitive information like passwords, tokens, connection strings and personal data should be protected.</li>
+    <li>API Gateway provides a common security entry point, but individual services must also validate security.</li>
+    <li>We should follow the <strong>Zero Trust Security</strong> approach: Never trust a request just because it comes from an internal service.</li>
+  </ol>
+
+  <h2 id="authentication">2. Authentication<a class="anchor" href="#authentication" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Authentication with access token"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" role="img" aria-label="Authentication with access token" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="85" width="110" height="50" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="75.0" y="114.2" font-weight="normal">Client</tspan></text><rect x="310" y="15" width="170" height="52" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="395.0" y="37.7" font-weight="bold">Identity Provider</tspan><tspan x="395.0" y="52.7" font-weight="normal">(Entra ID, Keycloak)</tspan></text><rect x="310" y="160" width="170" height="52" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="395.0" y="182.7" font-weight="bold">Microservice</tspan><tspan x="395.0" y="197.7" font-weight="normal">(validates token)</tspan></text><line x1="130" y1="92" x2="310" y2="35" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="200.0" y="55.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="200.0" dy="0">1. login</tspan></text><line x1="310" y1="52" x2="130" y2="108" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="230.0" y="96.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="230.0" dy="0">2. access token</tspan></text><line x1="130" y1="128" x2="310" y2="182" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="215.0" y="173.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="215.0" dy="0">3. request + token</tspan></text><line x1="395" y1="160" x2="395" y2="67" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="483.0" y="113.5" text-anchor="start" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="483.0" dy="0">4. check signature,</tspan><tspan x="483.0" dy="14">issuer, expiry</tspan></text></svg><figcaption>Diagram: user logs in at the Identity Provider, then sends the access token with every API request.</figcaption></figure>
+  <ol>
+    <li>Authentication means verifying who the user is.</li>
+    <li>Users can authenticate using username/password, OTP or Single Sign-On (SSO).</li>
+    <li>OAuth 2.0 and OpenID Connect (OIDC) are commonly used authentication standards.</li>
+    <li>An Identity Provider (IdP) verifies the user credentials.</li>
+    <li>After successful authentication, the Identity Provider issues an access token.</li>
+    <li>The client sends this token with every API request.</li>
+    <li>Each microservice validates the token before processing the request.</li>
+  </ol>
+  <p><strong>Common tools:</strong></p>
+  <ul>
+    <li>Microsoft <a class="xref" href="azure_cloud.html#identity-and-security">Entra ID</a></li>
+    <li>Keycloak</li>
+    <li>Auth0</li>
+    <li>IdentityServer</li>
+  </ul>
+
+  <h2 id="authorization">3. Authorization<a class="anchor" href="#authorization" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Authorization means checking what an authenticated user is allowed to do.</li>
+    <li>Authentication verifies identity; authorization verifies permissions.</li>
+    <li>We can implement Role-Based Access Control (RBAC).</li>
+    <li>Example roles: Admin, Manager, Employee.</li>
+    <li>We can also implement permission-based authorization.</li>
+    <li>Example permissions: CreateLead, ViewLead, UpdateLead, DeleteLead.</li>
+    <li>Field-level authorization can restrict access to sensitive fields like PAN, salary or bank account details.</li>
+    <li>Every microservice should enforce its own authorization rules.</li>
+  </ol>
+
+  <h2 id="jwt-json-web-token">4. JWT (JSON Web Token)<a class="anchor" href="#jwt-json-web-token" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>JWT is a token format used to transfer user identity and claims securely.</li>
+    <li>It contains three parts:
+      <ul><li>Header</li><li>Payload</li><li>Signature</li></ul>
+    </li>
+    <li>The header contains the token algorithm and token type.</li>
+    <li>The payload contains claims like UserId, Role, Issuer and Expiry.</li>
+    <li>The signature ensures that the token has not been modified.</li>
+    <li>The client sends JWT using the Authorization header.</li>
+    <li>The receiving service validates the signature, issuer, audience and expiry.</li>
+    <li>JWT is signed, not automatically encrypted. Avoid putting sensitive information in its payload.</li>
+  </ol>
+  <p><strong>Example:</strong></p>
+  <pre><code>Authorization: Bearer &lt;access_token&gt;</code></pre>
+
+  <h2 id="api-gateway-security">5. API Gateway Security<a class="anchor" href="#api-gateway-security" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>API Gateway acts as a single entry point for external clients.</li>
+    <li>All external requests should pass through the gateway.</li>
+    <li>It can validate access tokens before forwarding requests.</li>
+    <li><a class="xref" href="rate_limiting.html#about-rate-limiting">Rate limiting</a> prevents excessive API requests.</li>
+    <li>IP filtering can restrict access to approved IP addresses.</li>
+    <li>Request size limits help prevent oversized requests.</li>
+    <li>Gateway can handle TLS termination and routing.</li>
+    <li>Backend services should not be directly exposed to the public internet.</li>
+    <li>Backend services must still validate authorization and other security requirements.</li>
+  </ol>
+  <p><strong>Tools:</strong> Azure <a class="xref" href="azure_cloud.html#messaging-and-integration">API Management</a>, Ocelot, Kong, AWS API Gateway.</p>
+
+  <h2 id="service-to-service-authentication">6. Service-to-Service Authentication<a class="anchor" href="#service-to-service-authentication" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Service to service authentication"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" role="img" aria-label="Service to service authentication" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="100" width="140" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="90.0" y="121.7" font-weight="bold">Order</tspan><tspan x="90.0" y="136.7" font-weight="normal">Service</tspan></text><rect x="310" y="15" width="150" height="50" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="385.0" y="36.7" font-weight="bold">Token endpoint</tspan><tspan x="385.0" y="51.7" font-weight="normal">(Identity Provider)</tspan></text><rect x="580" y="100" width="150" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="655.0" y="121.7" font-weight="bold">Payment</tspan><tspan x="655.0" y="136.7" font-weight="normal">Service</tspan></text><line x1="120" y1="100" x2="330" y2="65" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="185.0" y="76.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="185.0" dy="0">1. client credentials</tspan></text><line x1="330" y1="65" x2="120" y2="100" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="160" y1="125" x2="580" y2="125" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="370.0" y="117.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="370.0" dy="0">2. call with token</tspan></text><line x1="650" y1="100" x2="460" y2="55" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="595.0" y="71.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="595.0" dy="0">3. validate token</tspan></text><text x="380" y="185" text-anchor="middle" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="380" dy="0">Payment Service also checks the permission before doing the work.</tspan></text></svg><figcaption>Diagram: Order Service gets its own token (client credentials) and Payment Service validates it.</figcaption></figure>
+  <ol>
+    <li>Microservices also communicate with each other.</li>
+    <li>We should not blindly trust internal service requests.</li>
+    <li>Each service should have its own identity.</li>
+    <li>Use OAuth 2.0 Client Credentials Flow for machine-to-machine authentication.</li>
+    <li>The calling service obtains an access token using its client identity.</li>
+    <li>The receiving service validates the token before processing the request.</li>
+    <li>Managed Identities can avoid storing credentials in Azure applications.</li>
+    <li>Mutual TLS (mTLS) can authenticate both communicating services using certificates.</li>
+  </ol>
+  <p><strong>Example:</strong></p>
+  <ul>
+    <li>Order Service calls Payment Service.</li>
+    <li>Order Service obtains an access token.</li>
+    <li>It sends the token with the payment request.</li>
+    <li>Payment Service validates the token and checks the required permission.</li>
+    <li>Only then does Payment Service process the request.</li>
+  </ul>
+
+  <h2 id="secure-communication-https-tls">7. Secure Communication (HTTPS / TLS)<a class="anchor" href="#secure-communication-https-tls" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>All external API communication should use HTTPS.</li>
+    <li>HTTPS uses TLS to encrypt communication between client and server.</li>
+    <li>It prevents attackers from reading or modifying data during transmission.</li>
+    <li>Internal service-to-service communication should also use TLS.</li>
+    <li>Certificates should be issued and renewed securely.</li>
+    <li>Disable outdated TLS versions and weak cipher suites.</li>
+    <li>Use mTLS when mutual service identity verification is required.</li>
+  </ol>
+
+  <h2 id="secrets-management">8. Secrets Management<a class="anchor" href="#secrets-management" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Never hardcode passwords, API keys, connection strings or tokens in source code.</li>
+    <li>Never commit secrets to GitHub or source control.</li>
+    <li>Store secrets in a centralized secrets manager.</li>
+    <li>Use Azure Key Vault for storing sensitive application secrets.</li>
+    <li>Use Managed Identity to allow applications to access Key Vault without storing credentials.</li>
+    <li>Apply access policies using least privilege.</li>
+    <li>Rotate secrets and certificates periodically.</li>
+    <li>Avoid logging secrets or access tokens.</li>
+  </ol>
+  <p><strong>Example:</strong></p>
+  <ul>
+    <li>.NET application runs on Azure App Service.</li>
+    <li>App Service uses Managed Identity.</li>
+    <li>Managed Identity accesses Azure Key Vault.</li>
+    <li>Application retrieves the required database connection string securely.</li>
+    <li>Application connects to Azure SQL Database.</li>
+  </ul>
+
+  <h2 id="database-security">9. Database Security<a class="anchor" href="#database-security" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Each microservice should own its database.</li>
+    <li>Use separate database credentials for individual services.</li>
+    <li>Apply least-privilege database permissions.</li>
+    <li>Encrypt sensitive data at rest.</li>
+    <li>Use TLS for database connections.</li>
+    <li>Avoid storing plain-text passwords.</li>
+    <li>Use parameterized queries or EF Core to prevent SQL injection.</li>
+    <li>Restrict database network access.</li>
+    <li>Enable database auditing and monitor suspicious access.</li>
+  </ol>
+
+  <h2 id="data-encryption-and-masking">10. Data Encryption and Masking<a class="anchor" href="#data-encryption-and-masking" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Sensitive information should be encrypted before storing it in the database.</li>
+    <li>Use AES-256 or an approved encryption standard for application-level data encryption.</li>
+    <li>Use Azure Key Vault to manage encryption keys.</li>
+    <li>Avoid storing encryption keys directly in application configuration.</li>
+    <li>Mask sensitive information in API responses and logs.</li>
+    <li>Example: PAN number <code>ABCDE1234F</code> can be displayed as <code>ABXXX1234F</code>.</li>
+    <li>Apply field-level permissions to control who can view sensitive data.</li>
+    <li>Use encryption in transit and at rest.</li>
+  </ol>
+
+  <h2 id="input-validation-and-api-security">11. Input Validation and API Security<a class="anchor" href="#input-validation-and-api-security" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Validate every incoming request.</li>
+    <li>Never trust data received from the client.</li>
+    <li>Validate data types, lengths, formats and allowed values.</li>
+    <li>Use DTOs instead of directly accepting database entities.</li>
+    <li>Prevent SQL Injection using parameterized queries.</li>
+    <li>Prevent Cross-Site Scripting (XSS) by safely handling untrusted output.</li>
+    <li>Protect against mass assignment by explicitly mapping allowed fields.</li>
+    <li>Configure CORS to allow only trusted origins.</li>
+    <li>Apply request size limits and rate limiting.</li>
+    <li>Return generic error messages without exposing internal implementation details.</li>
+  </ol>
+
+  <h2 id="microservices-network-security">12. Microservices Network Security<a class="anchor" href="#microservices-network-security" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Keep internal services inside a private network wherever possible.</li>
+    <li>Do not expose internal service endpoints publicly.</li>
+    <li>Use network segmentation to separate application, database and management layers.</li>
+    <li>Apply firewall rules and Network Security Groups.</li>
+    <li>Allow only required service-to-service communication.</li>
+    <li>Use <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a> Network Policies to restrict pod-to-pod traffic.</li>
+    <li>Use private endpoints for supported cloud services.</li>
+    <li>Monitor unusual network traffic.</li>
+  </ol>
+
+  <h2 id="message-queue-security-kafka-rabbitmq">13. Message Queue Security (Kafka / RabbitMQ)<a class="anchor" href="#message-queue-security-kafka-rabbitmq" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Secure <a class="xref" href="message_queues_and_events.html#about-message-queue">message brokers</a> using authentication.</li>
+    <li>Use TLS to encrypt communication.</li>
+    <li>Apply authorization at topic, queue and exchange level.</li>
+    <li>Give each service access only to required topics or queues.</li>
+    <li>Validate incoming messages before processing.</li>
+    <li>Never publish passwords, access tokens or unnecessary sensitive information in events.</li>
+    <li>Protect against duplicate message processing using <a class="xref" href="message_queues_and_events.html#idempotency">idempotency</a>.</li>
+    <li>Use <a class="xref" href="message_queues_and_events.html#failure-handling">Dead Letter Queues</a> (DLQ) for messages that repeatedly fail.</li>
+    <li>Monitor unauthorized access and unusual message activity.</li>
+  </ol>
+
+  <h2 id="logging-auditing-and-monitoring">14. Logging, Auditing and Monitoring<a class="anchor" href="#logging-auditing-and-monitoring" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Maintain centralized logs for all microservices.</li>
+    <li>Never log passwords, access tokens or encryption keys.</li>
+    <li>Use <a class="xref" href="observability_and_monitoring.html#logging">Correlation IDs</a> to trace requests across multiple services.</li>
+    <li>Maintain audit logs for sensitive business operations.</li>
+    <li>Record user ID, timestamp, operation and relevant activity.</li>
+    <li>Monitor repeated failed login attempts.</li>
+    <li>Monitor unauthorized API access.</li>
+    <li>Configure alerts for suspicious activities.</li>
+    <li>Use <a class="xref" href="observability_and_monitoring.html#distributed-tracing">distributed tracing</a> to identify security and performance issues.</li>
+  </ol>
+  <p><strong>Tools:</strong> ELK Stack, Azure Monitor, <a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>, Grafana and OpenTelemetry.</p>
+
+  <h2 id="docker-and-kubernetes-security">15. Docker and Kubernetes Security<a class="anchor" href="#docker-and-kubernetes-security" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Use trusted and minimal base images.</li>
+    <li>Scan <a class="xref" href="docker_containers.html#about-containers">Docker</a> images for known vulnerabilities.</li>
+    <li>Do not run containers as root unless required.</li>
+    <li>Do not store secrets inside Docker images.</li>
+    <li>Use Kubernetes Secrets with appropriate encryption and access controls.</li>
+    <li>Apply RBAC to control Kubernetes user and service permissions.</li>
+    <li>Use Network Policies to restrict communication between pods.</li>
+    <li>Scan container images before deployment.</li>
+    <li>Keep Kubernetes and container runtimes updated.</li>
+    <li>Apply CPU and memory limits to containers.</li>
+  </ol>
+
+  <h2 id="ci-cd-pipeline-security">16. CI/CD Pipeline Security<a class="anchor" href="#ci-cd-pipeline-security" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Perform static code analysis before deployment.</li>
+    <li>Scan dependencies for known vulnerabilities.</li>
+    <li>Scan Docker images for security issues.</li>
+    <li>Scan infrastructure configuration for misconfigurations.</li>
+    <li>Store pipeline secrets in secure secret stores.</li>
+    <li>Restrict deployment permissions.</li>
+    <li>Use signed and trusted container images where appropriate.</li>
+    <li>Block deployment when critical security vulnerabilities are detected.</li>
+    <li>Maintain deployment audit logs.</li>
+  </ol>
+  <p><strong>Tools:</strong></p>
+  <ul>
+    <li>SonarQube – Code quality and static analysis.</li>
+    <li>Snyk – Dependency and container vulnerability scanning.</li>
+    <li>OWASP ZAP – Dynamic application security testing.</li>
+    <li>Trivy – Container and configuration scanning.</li>
+    <li>GitHub Advanced Security – Code and dependency security.</li>
+  </ul>
+
+  <h2 id="common-security-attacks">17. Common Security Attacks<a class="anchor" href="#common-security-attacks" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Attack</th><th>Protection</th></tr></thead>
+    <tbody>
+      <tr><td>SQL Injection</td><td>Parameterized queries</td></tr>
+      <tr><td>XSS</td><td>Output encoding</td></tr>
+      <tr><td>CSRF</td><td>Anti-forgery tokens and appropriate cookie settings</td></tr>
+      <tr><td>Brute Force</td><td>Rate limiting and account lockout</td></tr>
+      <tr><td>Token Theft</td><td>Secure token storage and short token lifetime</td></tr>
+      <tr><td>Man-in-the-Middle</td><td>HTTPS / TLS</td></tr>
+      <tr><td>DDoS</td><td>WAF, rate limiting and DDoS protection</td></tr>
+      <tr><td>Privilege Escalation</td><td>RBAC and least privilege</td></tr>
+      <tr><td>Replay Attack</td><td>Nonces, timestamps and idempotency where appropriate</td></tr>
+      <tr><td>Data Leakage</td><td>Encryption, masking and access control</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="important-security-principles">18. Important Security Principles<a class="anchor" href="#important-security-principles" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Zero Trust:</strong> Never trust a request automatically.</li>
+    <li><strong>Least Privilege:</strong> Give only the minimum permissions required.</li>
+    <li><strong>Defense in Depth:</strong> Apply multiple layers of security.</li>
+    <li><strong>Secure by Design:</strong> Consider security during architecture and development.</li>
+    <li><strong>Data Minimization:</strong> Collect and expose only necessary information.</li>
+    <li><strong>Separation of Duties:</strong> Avoid giving complete control to one role.</li>
+    <li><strong>Continuous Monitoring:</strong> Continuously monitor security events and vulnerabilities.</li>
+    <li><strong>Regular Updates:</strong> Keep frameworks, libraries and infrastructure updated.</li>
+  </ol>
+<!--examples-start-->
+  <h2 id="example-1-login-to-a-banking-app-with-a-jwt-step-by-step">19. Example 1 – Login to a Banking App With a JWT (Step by Step)<a class="anchor" href="#example-1-login-to-a-banking-app-with-a-jwt-step-by-step" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Asha enters her username, password and OTP in the mobile app. The app sends them to the Identity Provider (for example Microsoft Entra ID).</li>
+    <li>The Identity Provider verifies them and returns a short-lived <strong>access token</strong> (valid for 15 minutes) and a refresh token.</li>
+    <li>For every API call, the app sends <code>Authorization: Bearer &lt;access_token&gt;</code>.</li>
+    <li>The API Gateway checks the token signature and expiry, then applies rate limiting.</li>
+    <li>The Account Service checks the token again, and checks that Asha has the permission <code>ViewAccount</code> and that the account really belongs to her (to stop her from opening another customer's account number).</li>
+    <li>After 15 minutes the token expires. The app silently uses the refresh token to get a new access token.</li>
+  </ol>
+  <p><strong>Payload of the token (decoded):</strong></p>
+  <pre><code>{
+  "sub": "user-4521",
+  "role": "Customer",
+  "scope": "accounts.read payments.write",
+  "iss": "https://login.mybank.com",
+  "aud": "mybank-api",
+  "exp": 1767225600
+}</code></pre>
+  <p>Anyone can read this payload, because it is only signed, not encrypted. So we never put a password or card number in it.</p>
+
+  <h2 id="example-2-order-service-calling-payment-service-securely">20. Example 2 – Order Service Calling Payment Service Securely<a class="anchor" href="#example-2-order-service-calling-payment-service-securely" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Order Service runs on Azure with a Managed Identity. There is no password in code or config.</li>
+    <li>It asks Entra ID for a token for the Payment API (client credentials flow).</li>
+    <li>It calls <code>POST https://payment.internal/charge</code> with the token, over TLS (or mTLS).</li>
+    <li>Payment Service validates the token, checks that the caller is "Order Service" and has the role <code>Payments.Charge</code>, and only then charges the card.</li>
+    <li>The payment gateway API key is stored in Azure Key Vault. Payment Service reads it at startup using its own Managed Identity.</li>
+    <li>If someone breaks into another service, such as the Email Service, they still cannot call Payment Service, because that service has no <code>Payments.Charge</code> role. This is Zero Trust and least privilege.</li>
+  </ol>
+
+  <h2 id="example-3-sql-injection-on-a-login-page">21. Example 3 – SQL Injection on a Login Page<a class="anchor" href="#example-3-sql-injection-on-a-login-page" aria-label="Link to this section">#</a></h2>
+  <p><strong>Bad code:</strong></p>
+  <pre><code>var sql = "SELECT * FROM Users WHERE Email = '" + email + "' AND Password = '" + pwd + "'";</code></pre>
+  <ul>
+    <li>The attacker types <code>' OR 1=1 --</code> as the email. The query becomes <code>... WHERE Email = '' OR 1=1 --' ...</code>. The condition is always true, and the attacker logs in as the first user, often an admin.</li>
+  </ul>
+  <p><strong>Safe code (parameterized query / EF Core):</strong></p>
+  <pre><code>var user = await db.Users
+    .FirstOrDefaultAsync(u =&gt; u.Email == email);   // value is sent as data, never as SQL</code></pre>
+  <ul>
+    <li>The database treats the typed text only as a value. It cannot change the meaning of the query.</li>
+  </ul>
+
+  <h2 id="example-4-brute-force-on-otp">22. Example 4 – Brute Force on OTP<a class="anchor" href="#example-4-brute-force-on-otp" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>A 6-digit OTP has only 1,000,000 combinations. A bot can try thousands per minute.</li>
+    <li>Protection: allow 3 OTP attempts, then lock the request for 15 minutes. Allow only 3 OTP requests per phone number per hour. Expire the OTP in 5 minutes. Add CAPTCHA after repeated failures.</li>
+    <li>Result: guessing the OTP becomes practically impossible. An alert is raised when one IP or one account shows many failures.</li>
+  </ul>
+<!--examples-end-->
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="microservices.html">&larr; Microservices Architecture</a> &nbsp;|&nbsp; <a href="service_discovery_and_service_mesh.html">Service Discovery and Service Mesh &rarr;</a></nav>
+</body>
+</html>

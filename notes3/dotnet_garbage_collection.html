@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Garbage Collection Deep Dive – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_csharp_and_runtime.html">&larr; C# and Runtime Fundamentals</a> &nbsp;|&nbsp; <a href="dotnet_aspnet_core.html">ASP.NET Core &rarr;</a></nav>
+  <h1>Garbage Collection Deep Dive – Notes</h1>
+  <p>A deeper look at the .NET garbage collector: how it works, how to tune it, and how to find memory problems. The basics (generations, <a class="xref" href="dotnet_csharp_and_runtime.html#idisposable-and-finalizers">IDisposable</a>) are in the C# note.</p>
+
+  <h2 id="how-allocation-and-collection-work">1. How Allocation and Collection Work<a class="anchor" href="#how-allocation-and-collection-work" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Allocation is very fast.</strong> The runtime keeps a pointer to the free space of the heap. A new object is placed there and the pointer moves forward ("bump pointer"). There is no search for free memory.</li>
+    <li>The GC runs when an allocation budget of a generation is used up (or when memory is low, or when <code>GC.Collect()</code> is called).</li>
+    <li>A collection has three main steps:
+      <ul>
+        <li><strong>Mark:</strong> start from the <strong>roots</strong> (static fields, local variables on thread stacks, CPU registers, GC handles) and follow every reference. Every object reached is alive.</li>
+        <li><strong>Plan / Sweep:</strong> everything that was not reached is garbage. Its space can be reused.</li>
+        <li><strong>Compact:</strong> move the surviving objects together, so free memory is one block again, and update all references to the moved objects. This avoids fragmentation. (The GC decides when compaction is worth the cost.)</li>
+      </ul>
+    </li>
+    <li>For the marking to be safe, the GC must <strong>suspend the application threads</strong> at safe points (a "pause"). Background GC and concurrent marking reduce how long that pause lasts.</li>
+    <li>The GC knows only <strong>reachability</strong>, not usage. A big object that is still referenced from a static list is alive forever, even if no code will ever read it. This is how "leaks" happen in managed code.</li>
+  </ol>
+
+  <h2 id="generations-in-more-detail">2. Generations in More Detail<a class="anchor" href="#generations-in-more-detail" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>The design relies on the <strong>generational hypothesis</strong>: most objects die young, and old objects tend to stay alive. So it is cheaper to collect the young area often, and the old area rarely.</li>
+    <li>A <strong>Gen 0</strong> collection looks only at Gen 0, so it is very fast (usually well under a millisecond to a few milliseconds). A <strong>Gen 1</strong> collection includes Gen 0 and Gen 1. A <strong>Gen 2</strong> collection is a <strong>full GC</strong>: the whole managed heap, including the LOH. It is the expensive one.</li>
+    <li>A young-generation collection must still know about old objects that point to young ones. The runtime tracks those with a <strong>card table</strong>: when an old object's reference field is changed, the area is marked ("dirty"), and the next Gen 0 or Gen 1 GC scans only the marked areas.</li>
+    <li>Survivors are <strong>promoted</strong> (Gen 0 to Gen 1 to Gen 2).</li>
+    <li><strong>Mid-life crisis:</strong> objects that live just long enough to be promoted to Gen 2 and then die. They make Gen 2 collections frequent and costly. Typical examples: per-request data held across a slow database call, big <a class="xref" href="caching.html#about-caching">caches</a> with short TTL, large buffers kept for seconds.</li>
+    <li>Goal for a healthy application: <strong>a high number of Gen 0 collections, few Gen 1, and very few Gen 2</strong>.</li>
+  </ol>
+
+  <h2 id="large-object-heap-loh-and-pinned-object-heap-poh">3. Large Object Heap (LOH) and Pinned Object Heap (POH)<a class="anchor" href="#large-object-heap-loh-and-pinned-object-heap-poh" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Objects of <strong>85,000 bytes or more</strong> (large arrays, big strings, big <code>MemoryStream</code> buffers, large <code>List&lt;T&gt;</code> backing arrays) are allocated on the <strong>LOH</strong>.</li>
+    <li>The LOH is collected only together with <strong>Gen 2</strong>. It is <strong>not compacted</strong> by default, because moving big objects is costly. Free gaps may remain, so the LOH can become fragmented, and an <code>OutOfMemoryException</code> can happen even when total free memory looks large.</li>
+    <li>Frequent big allocations therefore cause frequent Gen 2 GCs.</li>
+    <li>Ways to reduce the problem: reuse big buffers with <code>ArrayPool&lt;T&gt;</code>, use <code>RecyclableMemoryStream</code> instead of many large <code>MemoryStream</code>s, stream data instead of loading it fully (<code>IAsyncEnumerable</code>, <code>Stream</code>), and process in chunks. A one-time compaction is possible with <code>GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce</code>, but it is a last resort.</li>
+    <li>The <strong>POH</strong> (.NET 5+) is a heap for objects that must stay at a fixed address (pinned), for example buffers used by native I/O. It keeps pinned objects away from the normal generations, which avoids fragmentation. Allocate them with <code>GC.AllocateArray&lt;byte&gt;(size, pinned: true)</code>.</li>
+    <li><strong>Pinning</strong> (<code>fixed</code>, <code>GCHandle.Alloc(..., Pinned)</code>) stops the GC from moving an object. Too many or too long pins fragment the heap.</li>
+  </ol>
+
+  <h2 id="workstation-vs-server-gc-and-concurrent-gc">4. Workstation vs Server GC, and Concurrent GC<a class="anchor" href="#workstation-vs-server-gc-and-concurrent-gc" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Mode</th><th>How it works</th><th>Best for</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Workstation GC</strong></td><td>One heap, GC runs on the thread that triggered it (or on a background thread)</td><td>Desktop apps, small <a class="xref" href="docker_containers.html#about-containers">containers</a> (1 core or less), low memory use</td></tr>
+      <tr><td><strong>Server GC</strong></td><td>One heap and one dedicated GC thread <strong>per logical core</strong>, so a collection is done in parallel</td><td>Web APIs and services with many cores. Higher throughput, but uses more memory</td></tr>
+      <tr><td><strong>Concurrent / Background GC</strong> (on by default)</td><td>Gen 2 marking runs on a background thread while the application keeps working. Gen 0 and Gen 1 can still run during it</td><td>Reducing pause times in interactive and request-based apps</td></tr>
+      <tr><td>Non-concurrent</td><td>Gen 2 GC is done in one blocking pause</td><td>Slightly higher throughput for batch jobs, no background thread</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>Do not guess. Check the real settings of your app and <strong>measure</strong> with load, before and after a change.</li>
+    <li><strong>In containers:</strong> .NET reads the container limits. If a memory limit is set, the GC heap hard limit defaults to <strong>75% of that limit</strong>. The rest is for native memory, thread stacks and the runtime itself. With a CPU limit, the GC sizes its heaps and threads from the available cores.</li>
+    <li><strong>Latency modes</strong> (<code>GCSettings.LatencyMode</code>): <code>SustainedLowLatency</code> avoids blocking Gen 2 collections when possible. <code>GC.TryStartNoGCRegion(size)</code> allows a short critical section with no GC at all, if enough memory is pre-committed. Use both with care.</li>
+  </ol>
+  <pre><code>&lt;!-- .csproj --&gt;
+&lt;PropertyGroup&gt;
+  &lt;ServerGarbageCollector&gt;true&lt;/ServerGarbageCollector&gt;
+  &lt;ConcurrentGarbageCollection&gt;true&lt;/ConcurrentGarbageCollection&gt;
+  &lt;TieredPGO&gt;true&lt;/TieredPGO&gt;
+&lt;/PropertyGroup&gt;
+
+// runtimeconfig.json settings (the same options can also be set as environment variables, for example DOTNET_gcServer=1)
+{ "configProperties": { "System.GC.Server": true, "System.GC.Concurrent": true, "System.GC.ConserveMemory": 5, "System.GC.HeapCount": 4 } }</code></pre>
+
+  <h2 id="finalization">5. Finalization<a class="anchor" href="#finalization" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>An object with a finalizer (<code>~MyClass</code>) is registered in the <strong>finalization queue</strong> when it is created, and is more expensive to allocate.</li>
+    <li>When it becomes unreachable, the GC <strong>does not free it</strong>. It moves the object to the <strong>f-reachable queue</strong> and a dedicated <strong>finalizer thread</strong> runs the finalizer. Only in a <strong>later</strong> GC is the memory freed.</li>
+    <li>So an object with a finalizer survives at least one extra GC and gets promoted to an older generation. Objects with finalizers that are not disposed pile up, and if the finalizer thread is blocked, memory grows without limit.</li>
+    <li>Rules: dispose objects with <code>using</code>, call <code>GC.SuppressFinalize(this)</code> in <code>Dispose</code>, wrap native handles in <code>SafeHandle</code>, and write a finalizer only when you directly own an unmanaged resource. Never put slow or blocking code inside a finalizer.</li>
+    <li><strong>Weak references</strong> (<code>WeakReference&lt;T&gt;</code>) let you hold an object without keeping it alive. They are useful for caches that the GC may clear under memory pressure.</li>
+  </ol>
+
+  <h2 id="writing-gc-friendly-code">6. Writing GC-Friendly Code<a class="anchor" href="#writing-gc-friendly-code" aria-label="Link to this section">#</a></h2>
+  <p>Most GC problems are allocation problems. Reduce the <strong>allocation rate</strong> in hot paths and measure it.</p>
+  <ol>
+    <li><strong>Reuse buffers:</strong> <code>ArrayPool&lt;T&gt;.Shared</code>, <code>ObjectPool&lt;T&gt;</code> (<code>Microsoft.Extensions.ObjectPool</code>), <code>StringBuilder</code> reuse.</li>
+    <li><strong>Avoid temporary objects:</strong> use <code>Span&lt;T&gt;</code> / <code>ReadOnlySpan&lt;char&gt;</code> for slicing and parsing, small <code>struct</code> types for tiny values, and <code>stackalloc</code> for small buffers.</li>
+    <li><strong>Avoid <a class="xref" href="dotnet_csharp_and_runtime.html#value-types-vs-reference-types-boxing-and-unboxing">boxing</a></strong> (generic collections, no <code>object</code> parameters) and unnecessary <strong><a class="xref" href="dotnet_csharp_and_runtime.html#delegates-events-func-action-and-closures">closures</a></strong> in hot loops (<code>static</code> lambdas help).</li>
+    <li><strong>Pre-size collections:</strong> <code>new List&lt;T&gt;(capacity)</code> avoids repeated array doubling.</li>
+    <li><strong>Stream large data</strong> instead of building it in memory (large JSON, files, query results). Use <code>AsAsyncEnumerable()</code> or paging.</li>
+    <li><strong>Return <code>ValueTask</code></strong> from hot async methods that often complete synchronously.</li>
+    <li>Be careful with LINQ and string concatenation in per-request hot paths.</li>
+    <li><strong>Keep lifetimes short:</strong> do not hold per-request objects across slow calls. Do not make caches unbounded: use size limits and expiry (<code>MemoryCache</code> with <code>SizeLimit</code>).</li>
+    <li>Never call <code>GC.Collect()</code> as a fix in normal code. It usually makes performance worse and hides the real cause.</li>
+  </ol>
+
+  <h2 id="common-memory-problems-and-their-causes">7. Common Memory Problems and Their Causes<a class="anchor" href="#common-memory-problems-and-their-causes" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Symptom</th><th>Typical causes</th></tr></thead>
+    <tbody>
+      <tr><td>Memory grows steadily and never goes down (leak)</td><td>Static collections or caches without eviction; event handlers never unsubscribed; timers or background tasks that hold objects; objects stored in <code>ThreadLocal</code> or <code>AsyncLocal</code>; sessions or dictionaries keyed by user that are never cleaned</td></tr>
+      <tr><td>High CPU and long pauses, high "% time in GC"</td><td>Very high allocation rate; many Gen 2 GCs because of mid-life objects; many large allocations</td></tr>
+      <tr><td><code>OutOfMemoryException</code> with free memory left</td><td>LOH fragmentation; container memory limit reached (the OS kills the process: <a class="xref" href="kubernetes.html#troubleshooting-common-pod-problems">OOMKilled</a>, exit code 137)</td></tr>
+      <tr><td>Memory grows slowly, finalizers visible in dumps</td><td>Undisposed objects with finalizers; blocked finalizer thread</td></tr>
+      <tr><td>Too many sockets, handles or connections</td><td><code>new HttpClient()</code> in every request (use <code>IHttpClientFactory</code>); undisposed <code>DbConnection</code> or streams</td></tr>
+      <tr><td>Memory is high but stable</td><td>Often normal. The GC keeps memory it may reuse. Server GC uses more. Check the committed vs live size, and <code>ConserveMemory</code> if needed</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="diagnosing-gc-and-memory-issues">8. Diagnosing GC and Memory Issues<a class="anchor" href="#diagnosing-gc-and-memory-issues" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>First, watch the live numbers</strong> with <code>dotnet-counters</code>:
+      <pre><code>dotnet-counters monitor --process-id &lt;pid&gt; --counters System.Runtime</code></pre>
+      Key counters: <strong>GC heap size</strong>, <strong>Gen 0 / Gen 1 / Gen 2 collection counts</strong>, <strong>allocation rate</strong>, <strong>LOH size</strong>, <strong>% time in GC</strong>, <strong>GC pause duration</strong>, and working set.
+    </li>
+    <li>Decide what kind of problem it is. Growing GC heap = managed leak. Growing working set with a flat GC heap = native memory or fragmentation. High Gen 2 count = promotion problem. High allocation rate = allocation problem.</li>
+    <li><strong>Capture memory data:</strong> <code>dotnet-gcdump collect -p &lt;pid&gt;</code> (small, shows live objects and their sizes) or <code>dotnet-dump collect -p &lt;pid&gt;</code> (full dump). Take two or three captures a few minutes apart, under load.</li>
+    <li><strong>Compare them</strong> in Visual Studio, PerfView or dotMemory to see which <strong>types grow</strong>. In <code>dotnet-dump analyze</code>: <code>dumpheap -stat</code> (counts by type), <code>dumpheap -mt &lt;MT&gt;</code>, then <code>gcroot &lt;address&gt;</code> to see <strong>what keeps an object alive</strong>.</li>
+    <li>For allocation hot spots, use the Visual Studio or PerfView allocation profile, or <code>dotnet-trace</code> with the GC events.</li>
+    <li>In code, <code>GC.GetGCMemoryInfo()</code> and <code>GC.CollectionCount(n)</code> can be exported as application metrics (<a class="xref" href="observability_and_monitoring.html#logging">OpenTelemetry</a> runtime instrumentation exports them for you).</li>
+    <li>In <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a>, correlate with <code>kubectl top pod</code> and the Pod's memory limit. An OOMKill is shown in <code>kubectl describe pod</code> as <code>Reason: OOMKilled</code>.</li>
+    <li><strong>Fix, then prove it:</strong> change one thing, repeat the same load test, and compare counters (and <a class="xref" href="dotnet_concurrency_and_performance.html#benchmarking-benchmarkdotnet">BenchmarkDotNet</a> <code>[MemoryDiagnoser]</code> for micro-level changes).</li>
+  </ol>
+
+  <h2 id="summary-table">9. Summary Table<a class="anchor" href="#summary-table" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Topic</th><th>Remember</th></tr></thead>
+    <tbody>
+      <tr><td>Generations</td><td>Gen 0 and Gen 1 are cheap, Gen 2 is a full and costly GC. Aim for few Gen 2 collections.</td></tr>
+      <tr><td>LOH</td><td>85,000 bytes or more. Collected with Gen 2, not compacted by default. Pool and stream.</td></tr>
+      <tr><td>Server vs Workstation</td><td>Server GC for multi-core services (more memory, more throughput). Workstation for small or desktop apps. Measure.</td></tr>
+      <tr><td>Finalizers</td><td>Delay freeing by one GC. Prefer Dispose and SafeHandle.</td></tr>
+      <tr><td>Leaks</td><td>A managed leak is a live reference you forgot. Use <code>gcroot</code> to find it.</td></tr>
+      <tr><td>Containers</td><td>Heap limit defaults to 75% of the container limit. OOMKilled means the limit was hit.</td></tr>
+    </tbody>
+  </table>
+
+  <hr>
+  <p><strong>Important interview point:</strong> the GC frees only unreachable objects, so a "leak" is always a reference that is still held. Keep allocation low in hot paths, avoid the LOH and finalizers, and diagnose with counters first, then two dumps and <code>gcroot</code>, instead of calling GC.Collect().</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_csharp_and_runtime.html">&larr; C# and Runtime Fundamentals</a> &nbsp;|&nbsp; <a href="dotnet_aspnet_core.html">ASP.NET Core &rarr;</a></nav>
+</body>
+</html>

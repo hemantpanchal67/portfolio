@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search and Indexing – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="storage_systems.html">&larr; Storage Systems</a> &nbsp;|&nbsp; <a href="realtime_communication.html">Real-Time Communication &rarr;</a></nav>
+  <h1>Search and Indexing – Notes</h1>
+
+  <h2 id="about-search">1. About Search<a class="anchor" href="#about-search" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Normal database queries like <code>LIKE '%word%'</code> are slow on big data, because they scan every row.</li>
+    <li>They also do not understand spelling mistakes, word forms or ranking.</li>
+    <li>For a good search experience we use a dedicated search engine.</li>
+    <li>Search engine gives full-text search, ranking by relevance, filters, suggestions and fast results.</li>
+  </ol>
+
+  <h2 id="inverted-index">2. Inverted Index<a class="anchor" href="#inverted-index" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>An inverted index is like the index at the back of a book. For each word it stores the list of documents that contain it.</li>
+    <li>Normal index: document to words. Inverted index: word to documents.</li>
+    <li>To search, we look up the word and instantly get the document list.</li>
+    <li>For many words, we combine the lists (AND / OR).</li>
+  </ol>
+  <p><strong>Example:</strong></p>
+  <ul>
+    <li>Doc 1: "blue running shoes". Doc 2: "red running shirt". Doc 3: "blue shirt".</li>
+    <li>Index: blue → [1, 3], running → [1, 2], shoes → [1], red → [2], shirt → [2, 3].</li>
+    <li>Search "blue shirt": blue → [1, 3], shirt → [2, 3]. Common document is 3.</li>
+  </ul>
+
+  <h2 id="text-processing-analysis">3. Text Processing (Analysis)<a class="anchor" href="#text-processing-analysis" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Step</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Tokenization</td><td>Split text into words</td></tr>
+      <tr><td>Lowercasing</td><td>"Shoes" and "shoes" become the same</td></tr>
+      <tr><td>Stop words removal</td><td>Remove common words like "the", "is", "and"</td></tr>
+      <tr><td>Stemming / Lemmatization</td><td>"running", "runs", "ran" become "run"</td></tr>
+      <tr><td>Synonyms</td><td>"mobile" and "phone" are treated as related</td></tr>
+    </tbody>
+  </table>
+  <p>The same processing is applied to both the stored documents and the user's search text.</p>
+
+  <h2 id="relevance-ranking">4. Relevance Ranking<a class="anchor" href="#relevance-ranking" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Search results must be sorted by how well they match.</li>
+    <li><strong>TF-IDF</strong> idea: a word that appears many times in a document is important, but a word that appears in all documents is not important.</li>
+    <li><strong>BM25</strong> is the improved formula used by default in Elasticsearch.</li>
+    <li>We can also boost fields (title is more important than description), recent items, popular items or paid items.</li>
+  </ol>
+
+  <h2 id="search-features">5. Search Features<a class="anchor" href="#search-features" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Fuzzy search: finds results even with spelling mistakes ("iphne" finds "iphone").</li>
+    <li>Autocomplete / typeahead: suggestions while the user types, usually using a prefix index (trie or edge n-grams).</li>
+    <li>Filters and facets: brand, price range, rating with counts.</li>
+    <li>Highlighting matched words in the result.</li>
+    <li><a class="xref" href="api_design.html#pagination">Pagination</a> and sorting.</li>
+  </ol>
+
+  <h2 id="architecture-database-search-engine">6. Architecture: Database + Search Engine<a class="anchor" href="#architecture-database-search-engine" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Search architecture"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" role="img" aria-label="Search architecture" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="15" y="30" width="140" height="56" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="85.0" y="54.7" font-weight="bold">SQL database</tspan><tspan x="85.0" y="69.7" font-weight="normal">(source of truth)</tspan></text><rect x="205" y="30" width="140" height="56" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="275.0" y="54.7" font-weight="bold">Queue</tspan><tspan x="275.0" y="69.7" font-weight="normal">ProductCreated</tspan></text><rect x="395" y="30" width="120" height="56" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="455.0" y="54.7" font-weight="bold">Indexer</tspan><tspan x="455.0" y="69.7" font-weight="normal">service</tspan></text><rect x="565" y="30" width="180" height="56" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="655.0" y="54.7" font-weight="bold">Search engine</tspan><tspan x="655.0" y="69.7" font-weight="normal">(Elasticsearch)</tspan></text><line x1="155" y1="58" x2="205" y2="58" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="180.0" y="50.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="180.0" dy="0">event</tspan></text><line x1="345" y1="58" x2="395" y2="58" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="515" y1="58" x2="565" y2="58" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="540.0" y="50.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="540.0" dy="0">index</tspan></text><rect x="15" y="150" width="110" height="46" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="70.0" y="177.2" font-weight="normal">User</tspan></text><rect x="205" y="150" width="140" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="275.0" y="177.2" font-weight="normal">Search API</tspan></text><line x1="125" y1="173" x2="205" y2="173" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="345" y1="165" x2="640" y2="86" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="522.5" y="147.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="522.5" dy="0">query</tspan></text></svg><figcaption>Diagram: the database stays the source of truth; events keep the search engine updated.</figcaption></figure>
+  <ol>
+    <li>Keep the main database (SQL) as the source of truth.</li>
+    <li>Copy searchable data to the search engine (Elasticsearch / Azure AI Search).</li>
+    <li>Sync can be done by publishing events (via queue), by Change Data Capture (CDC), or by a scheduled indexer.</li>
+    <li>Search engine data is <a class="xref" href="cap_theorem_and_consistency.html#consistency-models">eventually consistent</a>. A new product may appear in search after a few seconds.</li>
+    <li>Do not use the search engine as the primary database for transactions.</li>
+    <li>If the search index is lost, we can rebuild it from the database.</li>
+  </ol>
+  <p><strong>Example – Product search flow:</strong></p>
+  <ul>
+    <li>Admin adds a product. It is saved in SQL Server.</li>
+    <li>"ProductCreated" event is published to a queue.</li>
+    <li>Indexer service reads the event and writes the product to Elasticsearch.</li>
+    <li>User searches "blue shoes". API calls Elasticsearch and gets ranked product ids with data.</li>
+  </ul>
+
+  <h2 id="scaling-the-search-engine">7. Scaling the Search Engine<a class="anchor" href="#scaling-the-search-engine" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Index is split into <strong><a class="xref" href="sharding_and_replication.html#sharding">shards</a></strong>, which are spread across nodes.</li>
+    <li>Each shard has <strong><a class="xref" href="sharding_and_replication.html#replication">replicas</a></strong> for availability and more read capacity.</li>
+    <li>A query goes to all shards in parallel, and results are merged.</li>
+    <li>Use time-based indexes for logs (one index per day) so old data can be dropped easily.</li>
+  </ol>
+
+  <h2 id="sql-like-vs-search-engine">8. SQL LIKE vs Search Engine<a class="anchor" href="#sql-like-vs-search-engine" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>SQL LIKE / Full-text</th><th>Search Engine</th></tr></thead>
+    <tbody>
+      <tr><td>Fine for small data and simple needs</td><td>Built for large data and rich search</td></tr>
+      <tr><td>No good ranking or fuzzy matching</td><td>Ranking, fuzzy search, facets, suggestions</td></tr>
+      <tr><td>One system to manage</td><td>Extra system to run and keep in sync</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Tools:</strong> Elasticsearch / OpenSearch, Azure AI Search, Apache Solr, SQL Server Full-Text Search, PostgreSQL full-text search, Algolia, NEST / Elastic.Clients.Elasticsearch (.NET).</p>
+
+<!--examples-start-->
+  <h2 id="example-1-searching-wireless-headphones-on-an-e-commerce-site">9. Example 1 – Searching "wireless headphones" on an E-Commerce Site<a class="anchor" href="#example-1-searching-wireless-headphones-on-an-e-commerce-site" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Products: P1 "Boat Wireless Headphones Black", P2 "Sony Wired Headphones", P3 "Wireless Mouse".</li>
+    <li>After lowercasing and tokenizing, the inverted index is: wireless → [P1, P3], headphones → [P1, P2], boat → [P1], mouse → [P3], sony → [P2], wired → [P2].</li>
+    <li>The user searches "wireless headphones". Lists are combined: wireless [P1, P3] and headphones [P1, P2].</li>
+    <li>P1 matches both words, so it gets the highest score. P2 and P3 match one word each and come later.</li>
+    <li>Ranking is improved with boosts: a match in the title counts more than a match in the description, and a product with high rating and many sales is pushed up.</li>
+    <li>The filters on the left side (brand, price, rating) are counts taken from the same index (facets).</li>
+  </ol>
+
+  <h2 id="example-2-spelling-mistake-and-autocomplete">10. Example 2 – Spelling Mistake and Autocomplete<a class="anchor" href="#example-2-spelling-mistake-and-autocomplete" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>The user types <code>iphne 15</code>. Fuzzy search allows one letter difference, so it still finds "iphone 15".</li>
+    <li>While typing <code>sam</code>, the search box shows "samsung galaxy", "samsung tv", "sambar masala". These come from a prefix index (edge n-grams or trie), and are sorted by popularity.</li>
+    <li>Each key stroke sends a request. To limit the load, the client waits 200 ms after the last key (debounce), and the server <a class="xref" href="caching.html#about-caching">caches</a> the popular prefixes.</li>
+  </ul>
+
+  <h2 id="example-3-sample-elasticsearch-query">11. Example 3 – Sample Elasticsearch Query<a class="anchor" href="#example-3-sample-elasticsearch-query" aria-label="Link to this section">#</a></h2>
+  <pre><code>GET /products/_search
+{
+  "query": {
+    "bool": {
+      "must":   [ { "match": { "title": "wireless headphones" } } ],
+      "filter": [ { "range": { "price": { "lte": 3000 } } },
+                  { "term":  { "brand": "boat" } } ]
+    }
+  },
+  "sort": [ "_score", { "rating": "desc" } ],
+  "size": 20
+}</code></pre>
+  <ul>
+    <li><code>must</code> = the text match (affects the score). <code>filter</code> = exact conditions (fast and cacheable).</li>
+  </ul>
+
+  <h2 id="example-4-searching-logs-elk-stack">12. Example 4 – Searching Logs (ELK Stack)<a class="anchor" href="#example-4-searching-logs-elk-stack" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>All services write JSON logs. Logstash or Filebeat sends them to Elasticsearch.</li>
+    <li>A support engineer opens Kibana and searches <code>level:Error AND service:payment AND correlationId:a1b2c3</code>.</li>
+    <li>Results come back in less than a second from billions of log lines, because the inverted index and daily indexes make the search small.</li>
+    <li>Old daily indexes are deleted after 30 days to control the cost.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Keep the database as the source of truth and use a search engine as a separate read-optimized copy. Explain the inverted index, how data is synced, and that search results are eventually consistent.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="storage_systems.html">&larr; Storage Systems</a> &nbsp;|&nbsp; <a href="realtime_communication.html">Real-Time Communication &rarr;</a></nav>
+</body>
+</html>

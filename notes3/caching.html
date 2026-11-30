@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caching – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="load_balancing.html">&larr; Load Balancing and Proxies</a> &nbsp;|&nbsp; <a href="databases_sql_vs_nosql.html">Databases – SQL vs NoSQL &rarr;</a></nav>
+  <h1>Caching – Notes</h1>
+
+  <h2 id="about-caching">1. About Caching<a class="anchor" href="#about-caching" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Cache is a fast temporary storage that keeps frequently used data.</li>
+    <li>It is usually in memory, so it is much faster than a database or disk.</li>
+    <li>It reduces database load and improves response time.</li>
+    <li>Cache hit means data is found in the cache. Cache miss means it is not found and we must go to the database.</li>
+    <li>Cache is best for data that is read many times but changed rarely.</li>
+    <li>Cache is not the source of truth. The database is.</li>
+  </ol>
+
+  <h2 id="where-can-we-cache">2. Where Can We Cache?<a class="anchor" href="#where-can-we-cache" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Level</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Browser cache</td><td>Images, CSS and JS stored on the user's device</td></tr>
+      <tr><td><a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a> cache</td><td>Static content stored near the user</td></tr>
+      <tr><td><a class="xref" href="securing_microservices.html#api-gateway-security">API Gateway</a> / <a class="xref" href="load_balancing.html#forward-proxy-vs-reverse-proxy">reverse proxy</a> cache</td><td>Responses of common GET APIs</td></tr>
+      <tr><td>In-memory cache (local)</td><td><code>IMemoryCache</code> inside one application instance</td></tr>
+      <tr><td>Distributed cache</td><td>Redis shared by all instances</td></tr>
+      <tr><td>Database cache</td><td>Query result cache, buffer pool</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="local-cache-vs-distributed-cache">3. Local Cache vs Distributed Cache<a class="anchor" href="#local-cache-vs-distributed-cache" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Local (In-Memory)</th><th>Distributed (Redis)</th></tr></thead>
+    <tbody>
+      <tr><td>Inside the application process</td><td>Separate cache server shared by all instances</td></tr>
+      <tr><td>Fastest, no network call</td><td>Small network delay</td></tr>
+      <tr><td>Each instance has its own copy, so data can differ</td><td>One common copy for all instances</td></tr>
+      <tr><td>Lost when application restarts</td><td>Survives application restart</td></tr>
+      <tr><td>Good for small and rarely changing data</td><td>Good for session, shared data and large scale</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="caching-strategies">4. Caching Strategies<a class="anchor" href="#caching-strategies" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Cache aside flow"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" role="img" aria-label="Cache aside flow" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="90" width="110" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="75.0" y="119.2" font-weight="normal">Application</tspan></text><rect x="330" y="20" width="150" height="50" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="405.0" y="49.2" font-weight="normal">Cache (Redis)</tspan></text><rect x="330" y="160" width="150" height="50" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="405.0" y="189.2" font-weight="normal">Database</tspan></text><line x1="130" y1="100" x2="330" y2="45" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="210.0" y="64.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="210.0" dy="0">1. get key</tspan></text><line x1="130" y1="130" x2="330" y2="185" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="205.0" y="175.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="205.0" dy="0">2. miss: read database</tspan></text><line x1="405" y1="160" x2="405" y2="70" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="415.0" y="115.0" text-anchor="start" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="415.0" dy="0">3. save result</tspan><tspan x="415.0" dy="14">in cache + TTL</tspan></text><text x="560" y="50" text-anchor="start" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="560" dy="0">Hit: value is returned</tspan><tspan x="560" dy="15">from the cache directly.</tspan></text></svg><figcaption>Diagram: Cache-Aside. Check the cache first; on a miss read the database and save the result in the cache.</figcaption></figure>
+  <table>
+    <thead><tr><th>Strategy</th><th>How it works</th></tr></thead>
+    <tbody>
+      <tr><td>Cache-Aside (Lazy Loading)</td><td>App checks cache first. On miss, reads database and stores result in cache. Most common.</td></tr>
+      <tr><td>Read-Through</td><td>App talks only to cache. Cache itself loads data from database on miss.</td></tr>
+      <tr><td>Write-Through</td><td>Data is written to cache and database together. Cache is always fresh, writes are slower.</td></tr>
+      <tr><td>Write-Behind (Write-Back)</td><td>Data is written to cache first and saved to database later. Fast writes, but data can be lost if cache fails.</td></tr>
+      <tr><td>Refresh-Ahead</td><td>Cache refreshes popular data before it expires.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Cache-Aside example:</strong></p>
+  <ul>
+    <li>Request comes for Product 101.</li>
+    <li>App checks Redis. Not found (miss).</li>
+    <li>App reads Product 101 from the database.</li>
+    <li>App stores it in Redis with an expiry time.</li>
+    <li>Next request is served directly from Redis (hit).</li>
+  </ul>
+
+  <h2 id="cache-invalidation-keeping-data-fresh">5. Cache Invalidation (Keeping Data Fresh)<a class="anchor" href="#cache-invalidation-keeping-data-fresh" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Cache invalidation means removing or updating cache when the original data changes.</li>
+    <li>TTL (Time To Live): cache entry expires automatically after some time.</li>
+    <li>Explicit delete: when data is updated, remove the cache key.</li>
+    <li>Event-based: publish an event on update and let other services clear their cache.</li>
+    <li>It is a hard problem because stale (old) data may be shown to users.</li>
+    <li>Choose TTL based on how much stale data the business can accept.</li>
+  </ol>
+
+  <h2 id="eviction-policies-when-cache-is-full">6. Eviction Policies (When Cache is Full)<a class="anchor" href="#eviction-policies-when-cache-is-full" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Policy</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>LRU</td><td>Remove the Least Recently Used item</td></tr>
+      <tr><td>LFU</td><td>Remove the Least Frequently Used item</td></tr>
+      <tr><td>FIFO</td><td>Remove the oldest item first</td></tr>
+      <tr><td>TTL</td><td>Remove items whose time is over</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="common-cache-problems">7. Common Cache Problems<a class="anchor" href="#common-cache-problems" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Problem</th><th>Meaning</th><th>Solution</th></tr></thead>
+    <tbody>
+      <tr><td>Cache Stampede</td><td>A popular key expires and thousands of requests hit the database together</td><td>Locking so only one request reloads; random TTL; refresh-ahead</td></tr>
+      <tr><td>Cache Penetration</td><td>Requests for data that does not exist always miss the cache and hit the database</td><td>Cache the "not found" result; Bloom filter</td></tr>
+      <tr><td>Cache Avalanche</td><td>Many keys expire at the same time</td><td>Add random value to TTL</td></tr>
+      <tr><td>Stale Data</td><td>Cache has old value</td><td>Proper TTL and invalidation</td></tr>
+      <tr><td>Hot Key</td><td>One key gets extremely high traffic</td><td>Local cache copy, replicate the key</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="what-should-we-cache">8. What Should We Cache?<a class="anchor" href="#what-should-we-cache" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Data that is read often and changes rarely: product catalog, country list, configuration.</li>
+    <li>Results of expensive queries or calculations.</li>
+    <li>User sessions and tokens.</li>
+    <li>Do not cache highly sensitive or frequently changing data, like account balance, without careful thought.</li>
+  </ol>
+  <p><strong>Tools:</strong> Redis, Memcached, Azure Cache for Redis, .NET <code>IMemoryCache</code> and <code>IDistributedCache</code>, Output Caching.</p>
+
+<!--examples-start-->
+  <h2 id="example-1-product-page-on-an-e-commerce-site-cache-aside-with-ttl">9. Example 1 – Product Page on an E-Commerce Site (Cache-Aside With TTL)<a class="anchor" href="#example-1-product-page-on-an-e-commerce-site-cache-aside-with-ttl" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>10,000 users open the same iPhone page in one minute.</li>
+    <li>The first user: cache miss. The app reads the product from the database (about 50 ms) and stores it in Redis with a TTL of 5 minutes.</li>
+    <li>The next 9,999 users: cache hit (about 1 ms). The database is called only once, not 10,000 times.</li>
+    <li>The seller changes the price. The app updates the database and deletes the cache key <code>product:101</code>, so the next user reloads the new price.</li>
+    <li>Stock count and price at checkout are always read from the database, because they must be exact. Only the display page is cached.</li>
+  </ol>
+
+  <h2 id="example-2-live-cricket-score-hot-key-problem">10. Example 2 – Live Cricket Score (Hot Key Problem)<a class="anchor" href="#example-2-live-cricket-score-hot-key-problem" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>During an IPL final, millions of users ask for the same score every few seconds.</li>
+    <li>The score is written by one source and read by millions. We store it in cache with a very short TTL (1–2 seconds).</li>
+    <li>One Redis key receiving millions of reads can overload one Redis node (hot key). To fix this, we keep a copy in each app server's local memory for 1 second and put a CDN in front of the API.</li>
+    <li>Result: millions of reads, but only a few real calls to the origin per second.</li>
+  </ul>
+
+  <h2 id="example-3-cache-stampede-during-a-sale">11. Example 3 – Cache Stampede During a Sale<a class="anchor" href="#example-3-cache-stampede-during-a-sale" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>The cached price of a hot product expires exactly at 12:00 AM. 50,000 users request it in the same second. All of them miss the cache and hit the database together. The database slows down or crashes.</li>
+    <li><strong>Fix 1 – Lock:</strong> only the first request reloads the value, the others wait a moment and then read the cache.</li>
+    <li><strong>Fix 2 – Random TTL:</strong> expiry is 300 seconds plus a random 0–60 seconds, so keys do not all expire together.</li>
+    <li><strong>Fix 3 – Refresh ahead:</strong> a background job refreshes popular keys before they expire.</li>
+  </ul>
+
+  <h2 id="example-4-instagram-profile-and-feed">12. Example 4 – Instagram Profile and Feed<a class="anchor" href="#example-4-instagram-profile-and-feed" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>Profile name, photo and follower count are cached, because they are read thousands of times more than updated.</li>
+    <li>The follower count can be slightly old (<a class="xref" href="cap_theorem_and_consistency.html#consistency-models">eventual consistency</a>). Nobody is harmed if it shows 10,212 instead of 10,213.</li>
+    <li>When the user changes the profile photo, the cache entry is deleted so the new photo appears.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Caching improves speed and reduces database load, but it adds the problem of stale data. Always say which strategy you use (usually Cache-Aside), how you set TTL and how you invalidate the cache.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="load_balancing.html">&larr; Load Balancing and Proxies</a> &nbsp;|&nbsp; <a href="databases_sql_vs_nosql.html">Databases – SQL vs NoSQL &rarr;</a></nav>
+</body>
+</html>

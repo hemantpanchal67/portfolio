@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Observability and Monitoring – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="high_availability_and_fault_tolerance.html">&larr; High Availability and Fault Tolerance</a> &nbsp;|&nbsp; <a href="request_flow_and_troubleshooting.html">Request Flow, Tracing and Troubleshooting &rarr;</a></nav>
+  <h1>Observability and Monitoring – Notes</h1>
+
+  <h2 id="about-observability">1. About Observability<a class="anchor" href="#about-observability" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Monitoring tells us that something is wrong. Observability helps us understand why it is wrong.</li>
+    <li>In a distributed system, one user request passes through many services. Without good visibility, finding a problem is very hard.</li>
+    <li>We should know about a problem before the customer reports it.</li>
+    <li>Observability has three pillars: Logs, Metrics and Traces.</li>
+  </ol>
+
+  <h2 id="the-three-pillars">2. The Three Pillars<a class="anchor" href="#the-three-pillars" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Three pillars of observability"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 190" role="img" aria-label="Three pillars of observability" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="15" width="220" height="100" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="130.0" y="54.2" font-weight="bold">LOGS</tspan><tspan x="130.0" y="69.2" font-weight="normal">What happened?</tspan><tspan x="130.0" y="84.2" font-weight="normal">&quot;Payment failed: timeout&quot;</tspan></text><rect x="270" y="15" width="220" height="100" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="380.0" y="54.2" font-weight="bold">METRICS</tspan><tspan x="380.0" y="69.2" font-weight="normal">How much / how fast?</tspan><tspan x="380.0" y="84.2" font-weight="normal">CPU 70%, p95 = 800 ms</tspan></text><rect x="520" y="15" width="220" height="100" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="630.0" y="54.2" font-weight="bold">TRACES</tspan><tspan x="630.0" y="69.2" font-weight="normal">Where was the time spent?</tspan><tspan x="630.0" y="84.2" font-weight="normal">Gateway 5ms, Payment 900ms</tspan></text><rect x="20" y="135" width="720" height="36" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="380.0" y="157.2" font-weight="normal">Correlation ID / Trace ID links all three for one request</tspan></text></svg><figcaption>Diagram: logs, metrics and traces answer different questions. A correlation ID connects them.</figcaption></figure>
+  <table>
+    <thead><tr><th>Pillar</th><th>Meaning</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Logs</td><td>Text records of events that happened</td><td>"Payment failed for order 101, reason: timeout"</td></tr>
+      <tr><td>Metrics</td><td>Numbers measured over time</td><td>CPU 70%, 500 requests per second, error rate 2%</td></tr>
+      <tr><td>Traces</td><td>The path of one request across services, with time spent in each step</td><td><a class="xref" href="securing_microservices.html#api-gateway-security">API Gateway</a> 5 ms, Order Service 40 ms, Payment Service 900 ms</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="logging">3. Logging<a class="anchor" href="#logging" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Use structured logging (JSON with fields), not only plain text. It is easy to search and filter.</li>
+    <li>Use log levels: Trace, Debug, Information, Warning, Error, Critical.</li>
+    <li>Send logs from all services to one central place.</li>
+    <li>Add a <strong>Correlation ID</strong> to every log so all logs of one request can be found together.</li>
+    <li>Never log passwords, tokens or personal data.</li>
+    <li>Set retention, so old logs are archived or deleted to control cost.</li>
+  </ol>
+  <pre><code>{ "time": "2026-01-10T10:15:00Z", "level": "Error", "service": "payment",
+  "correlationId": "a1b2c3", "orderId": 101, "message": "Gateway timeout" }</code></pre>
+
+  <h2 id="metrics-what-to-measure">4. Metrics – What to Measure<a class="anchor" href="#metrics-what-to-measure" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>RED method</strong> for services: Rate (requests per second), Errors (error percentage), Duration (latency).</li>
+    <li><strong>USE method</strong> for resources: Utilization, Saturation, Errors (CPU, memory, disk, network).</li>
+    <li><strong>Four golden signals</strong> by Google: Latency, Traffic, Errors, Saturation.</li>
+    <li>Use percentiles for latency: p50, p95, p99. Average hides slow requests.</li>
+    <li>Add business metrics too: orders per minute, payment success rate.</li>
+  </ol>
+
+  <h2 id="distributed-tracing">5. Distributed Tracing<a class="anchor" href="#distributed-tracing" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A trace is the full journey of one request. It is made of spans, one span for each step.</li>
+    <li>A <a class="xref" href="request_flow_and_troubleshooting.html#end-to-end-distributed-tracing">trace id</a> is created at the entry point and passed to every next service in headers (W3C traceparent).</li>
+    <li>It shows which service or database call is slow.</li>
+    <li>Use sampling (record only a part of the traces) on high-traffic systems to control cost.</li>
+  </ol>
+
+  <h2 id="alerting">6. Alerting<a class="anchor" href="#alerting" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Alert on symptoms that affect users (high error rate, high latency), not on every small technical event.</li>
+    <li>Too many alerts cause "alert fatigue", and people start ignoring them.</li>
+    <li>Every alert should be actionable and link to a runbook (steps to fix).</li>
+    <li>Set severity levels: critical alerts wake someone at night, minor ones go to a ticket.</li>
+    <li>Use dashboards for a quick health view of the system.</li>
+  </ol>
+
+  <h2 id="health-checks">7. Health Checks<a class="anchor" href="#health-checks" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Check</th><th>Question</th></tr></thead>
+    <tbody>
+      <tr><td>Liveness</td><td>Is the application running? If not, restart it.</td></tr>
+      <tr><td>Readiness</td><td>Is it ready to take traffic (database connected, <a class="xref" href="caching.html#about-caching">cache</a> warmed)? If not, do not send traffic.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="example-finding-a-slow-checkout">8. Example – Finding a Slow Checkout<a class="anchor" href="#example-finding-a-slow-checkout" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>Alert fires: checkout p95 latency is above 3 seconds.</li>
+    <li>Dashboard shows the Payment Service has high latency.</li>
+    <li>Trace of a slow request shows 2.5 seconds spent in a call to the bank API.</li>
+    <li>Logs with the same correlation id show timeouts and retries.</li>
+    <li>Fix: set a proper timeout and <a class="xref" href="high_availability_and_fault_tolerance.html#fault-tolerance-patterns">circuit breaker</a>, and add an alert on the bank API errors.</li>
+  </ul>
+
+  <h2 id="tools">9. Tools<a class="anchor" href="#tools" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Area</th><th>Tools</th></tr></thead>
+    <tbody>
+      <tr><td>Standard instrumentation</td><td>OpenTelemetry</td></tr>
+      <tr><td>Logs</td><td>ELK Stack (<a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a>, Logstash, Kibana), <a class="xref" href="dotnet_devops_and_tooling.html#serilog-and-opentelemetry">Serilog</a>, Azure Log Analytics, Seq</td></tr>
+      <tr><td>Metrics</td><td>Prometheus, Grafana, Azure Monitor</td></tr>
+      <tr><td>Tracing and APM</td><td>Jaeger, Zipkin, <a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>, Datadog, New Relic</td></tr>
+      <tr><td>Alerting</td><td>Alertmanager, Azure Monitor Alerts, PagerDuty</td></tr>
+    </tbody>
+  </table>
+
+<!--examples-start-->
+  <h2 id="example-1-my-order-failed-investigation-using-a-correlation-id">10. Example 1 – "My Order Failed" Investigation (Using a Correlation ID)<a class="anchor" href="#example-1-my-order-failed-investigation-using-a-correlation-id" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Customer support: "Asha's order failed at 10:15 AM." The mobile app shows an error id <code>a1b2c3</code> (this is the correlation id).</li>
+    <li>Engineer searches the central log system for <code>correlationId = a1b2c3</code> and sees every log line from every service for that request.</li>
+    <li>Gateway: request received. Order Service: order created. Payment Service: "Bank API timeout after 3000 ms". Order Service: "Payment failed, order cancelled".</li>
+    <li>The trace shows that 3 seconds were spent in the call to the bank.</li>
+    <li>Cause found in minutes: the bank's API was slow. Without the correlation id, the engineer would search logs of 15 services by guessing.</li>
+  </ol>
+
+  <h2 id="example-2-alert-rules-for-a-payment-service">11. Example 2 – Alert Rules for a Payment Service<a class="anchor" href="#example-2-alert-rules-for-a-payment-service" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Alert</th><th>Condition</th><th>Severity</th></tr></thead>
+    <tbody>
+      <tr><td>Payment error rate high</td><td>More than 2% failures for 5 minutes</td><td>Critical, page the on-call engineer</td></tr>
+      <tr><td>Payment latency high</td><td>p95 above 2 seconds for 10 minutes</td><td>Warning</td></tr>
+      <tr><td><a class="xref" href="message_queues_and_events.html#failure-handling">Dead letter queue</a> not empty</td><td>More than 0 messages for 15 minutes</td><td>Warning, create a ticket</td></tr>
+      <tr><td>No payments at all</td><td>0 successful payments in 10 minutes during business hours</td><td>Critical (system may be silently broken)</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="example-3-why-average-latency-lies-use-p95-p99">12. Example 3 – Why Average Latency Lies (Use p95 / p99)<a class="anchor" href="#example-3-why-average-latency-lies-use-p95-p99" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>100 requests: 95 take 100 ms, and 5 take 5,000 ms.</li>
+    <li>Average = (95 x 100 + 5 x 5,000) / 100 = 345 ms. It looks acceptable.</li>
+    <li>But p99 = 5,000 ms. One user in twenty waits 5 seconds. Those users are angry, and the average hid them.</li>
+    <li>So dashboards show p50, p95 and p99.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Mention logs, metrics and traces together with correlation IDs. Alert on user-facing symptoms such as error rate and p95/p99 latency.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="high_availability_and_fault_tolerance.html">&larr; High Availability and Fault Tolerance</a> &nbsp;|&nbsp; <a href="request_flow_and_troubleshooting.html">Request Flow, Tracing and Troubleshooting &rarr;</a></nav>
+</body>
+</html>

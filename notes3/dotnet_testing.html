@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Testing in .NET – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_concurrency_and_performance.html">&larr; Concurrency and Performance</a> &nbsp;|&nbsp; <a href="dotnet_devops_and_tooling.html">DevOps and Tooling &rarr;</a></nav>
+  <h1>Testing in .NET – Notes</h1>
+  <p>How to test .NET applications: frameworks, mocking, test types, real databases in <a class="xref" href="docker_containers.html#about-containers">containers</a>, and test-driven development.</p>
+
+  <h2 id="xunit-nunit-and-mstest">1. xUnit, NUnit and MSTest<a class="anchor" href="#xunit-nunit-and-mstest" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A test framework finds test methods, runs them, and reports pass or fail. The three main frameworks in .NET are <strong>xUnit</strong>, <strong>NUnit</strong> and <strong>MSTest</strong>.</li>
+    <li>Run tests with <code>dotnet test</code> (also in CI) or from the IDE test explorer.</li>
+    <li>A good test follows <strong>Arrange – Act – Assert (AAA)</strong>: set up the data, call the code, check the result.</li>
+    <li>Name tests so that a failure explains itself: <code>Method_Condition_ExpectedResult</code>, for example <code>ApplyDiscount_OrderAbove1000_Gives10Percent</code>.</li>
+    <li>One test should check one behaviour. Tests must be <strong>independent</strong>, <strong>repeatable</strong> and <strong>fast</strong>, and must not depend on the order of execution.</li>
+  </ol>
+  <table>
+    <thead><tr><th></th><th>xUnit</th><th>NUnit</th><th>MSTest</th></tr></thead>
+    <tbody>
+      <tr><td>Test method</td><td><code>[Fact]</code></td><td><code>[Test]</code></td><td><code>[TestMethod]</code></td></tr>
+      <tr><td>Data-driven test</td><td><code>[Theory]</code> + <code>[InlineData]</code></td><td><code>[TestCase]</code></td><td><code>[DataRow]</code></td></tr>
+      <tr><td>Setup before each test</td><td>Constructor</td><td><code>[SetUp]</code></td><td><code>[TestInitialize]</code></td></tr>
+      <tr><td>Cleanup</td><td><code>IDisposable.Dispose</code></td><td><code>[TearDown]</code></td><td><code>[TestCleanup]</code></td></tr>
+      <tr><td>Shared setup</td><td><code>IClassFixture&lt;T&gt;</code>, collection fixtures</td><td><code>[OneTimeSetUp]</code></td><td><code>[ClassInitialize]</code></td></tr>
+      <tr><td>Instance per test</td><td>New instance for every test (isolation by design)</td><td>One instance per class by default</td><td>New instance per test</td></tr>
+      <tr><td>Notes</td><td>Most popular in new .NET projects, used by Microsoft itself</td><td>Rich features and constraints, long history</td><td>Microsoft's framework, ships with Visual Studio</td></tr>
+    </tbody>
+  </table>
+  <pre><code>public class DiscountCalculatorTests
+{
+    [Fact]
+    public void Apply_OrderAbove1000_Gives10PercentDiscount()
+    {
+        // Arrange
+        var calc = new DiscountCalculator();
+        // Act
+        var result = calc.Apply(2000m);
+        // Assert
+        Assert.Equal(1800m, result);
+    }
+
+    [Theory]
+    [InlineData(500, 500)]
+    [InlineData(1000, 900)]
+    [InlineData(2000, 1800)]
+    public void Apply_VariousAmounts(decimal total, decimal expected)
+        =&gt; Assert.Equal(expected, new DiscountCalculator().Apply(total));
+
+    [Fact]
+    public void Apply_NegativeAmount_Throws()
+        =&gt; Assert.Throws&lt;ArgumentOutOfRangeException&gt;(() =&gt; new DiscountCalculator().Apply(-1));
+}</code></pre>
+
+  <h2 id="moq-and-mocking">2. Moq and Mocking<a class="anchor" href="#moq-and-mocking" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A unit test should test one class alone. Its dependencies (database, email, payment gateway) are replaced by <strong>test doubles</strong>.</li>
+    <li>Types of test doubles:
+      <ul>
+        <li><strong>Dummy:</strong> passed but never used.</li>
+        <li><strong>Stub:</strong> returns fixed answers (for example "price is 100").</li>
+        <li><strong>Fake:</strong> a simple working version (an in-memory repository).</li>
+        <li><strong>Mock:</strong> also records the calls, so the test can <strong>verify</strong> that a method was called (for example "email was sent once").</li>
+      </ul>
+    </li>
+    <li><strong>Moq</strong> (and NSubstitute, FakeItEasy) create these objects at run time from interfaces (and virtual members).</li>
+    <li>Main Moq methods: <code>Setup(...).Returns(...)</code> / <code>ReturnsAsync</code>, <code>Verify(...)</code>, <code>It.IsAny&lt;T&gt;()</code>, <code>Throws</code>.</li>
+    <li>Design for testability: depend on <strong>interfaces</strong> injected through the constructor (<a class="xref" href="dotnet_aspnet_core.html#dependency-injection-lifetimes-and-captive-dependencies">dependency injection</a>), so they can be replaced in tests.</li>
+    <li><strong>Do not over-mock.</strong> A test that mocks everything and verifies every call only repeats the implementation and breaks at every refactoring. Verify <strong>results and important side effects</strong>, not every internal call.</li>
+    <li><strong>Do not mock what you do not own</strong> (for example <code>DbContext</code> or <code>HttpClient</code>). Test against a real database (Testcontainers) or a fake HTTP handler instead.</li>
+  </ol>
+  <pre><code>[Fact]
+public async Task PlaceOrder_PaymentDeclined_DoesNotSaveOrder()
+{
+    // Arrange
+    var payment = new Mock&lt;IPaymentGateway&gt;();
+    payment.Setup(p =&gt; p.ChargeAsync(It.IsAny&lt;decimal&gt;())).ReturnsAsync(PaymentResult.Declined);
+    var repo = new Mock&lt;IOrderRepository&gt;();
+    var service = new OrderService(payment.Object, repo.Object);
+
+    // Act
+    var result = await service.PlaceAsync(new OrderRequest { Total = 500 });
+
+    // Assert
+    Assert.False(result.Success);
+    repo.Verify(r =&gt; r.SaveAsync(It.IsAny&lt;Order&gt;()), Times.Never);   // important side effect
+}</code></pre>
+
+  <h2 id="unit-vs-integration-testing">3. Unit vs Integration Testing<a class="anchor" href="#unit-vs-integration-testing" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Test pyramid"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-label="Test pyramid" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><polygon points="230,15 190,80 270,80" fill="#fde4e4" stroke="#d96060" stroke-width="1.5"/><polygon points="185,88 275,88 320,152 140,152" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><polygon points="135,160 325,160 410,225 50,225" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text x="230" y="66" text-anchor="middle" font-size="12" font-weight="bold" fill="#222"><tspan x="230" dy="0">E2E</tspan></text><text x="230" y="124" text-anchor="middle" font-size="12" font-weight="bold" fill="#222"><tspan x="230" dy="0">Integration tests</tspan></text><text x="230" y="198" text-anchor="middle" font-size="13" font-weight="bold" fill="#222"><tspan x="230" dy="0">Unit tests</tspan></text><text x="450" y="45" text-anchor="start" font-size="12" font-weight="normal" fill="#555"><tspan x="450" dy="0">Few, slow, costly</tspan><tspan x="450" dy="15">full flow through UI / API</tspan></text><text x="450" y="110" text-anchor="start" font-size="12" font-weight="normal" fill="#555"><tspan x="450" dy="0">Some, seconds</tspan><tspan x="450" dy="15">API + real database</tspan><tspan x="450" dy="15">(Testcontainers)</tspan></text><text x="450" y="185" text-anchor="start" font-size="12" font-weight="normal" fill="#555"><tspan x="450" dy="0">Many, milliseconds</tspan><tspan x="450" dy="15">one class, mocks for</tspan><tspan x="450" dy="15">its dependencies</tspan></text></svg><figcaption>Diagram: the test pyramid. Many fast unit tests, some integration tests, very few end-to-end tests.</figcaption></figure>
+  <table>
+    <thead><tr><th></th><th>Unit test</th><th>Integration test</th><th>End-to-end (E2E) test</th></tr></thead>
+    <tbody>
+      <tr><td>Scope</td><td>One class or method</td><td>Several parts together (API + database)</td><td>The whole system through the UI or public API</td></tr>
+      <tr><td>Dependencies</td><td>Replaced with mocks and fakes</td><td>Real (database, queue, HTTP pipeline)</td><td>All real</td></tr>
+      <tr><td>Speed</td><td>Milliseconds</td><td>Seconds</td><td>Slowest</td></tr>
+      <tr><td>Finds</td><td>Logic errors</td><td>Wiring, configuration, SQL, serialization, auth problems</td><td>Real user flows</td></tr>
+      <tr><td>How many</td><td>Many (base of the pyramid)</td><td>Some</td><td>Few (top of the pyramid)</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>The <strong>test pyramid</strong>: many fast unit tests at the bottom, fewer integration tests in the middle, very few slow end-to-end tests at the top.</li>
+    <li>For ASP.NET Core integration tests, use <code>WebApplicationFactory&lt;Program&gt;</code>. It starts the real application in memory, and gives an <code>HttpClient</code> to call it, with the real <a class="xref" href="dotnet_aspnet_core.html#middleware-pipeline-and-order">middleware</a>, routing, <a class="xref" href="dotnet_aspnet_core.html#routing-and-model-binding">model binding</a> and filters.</li>
+    <li>You can replace services (for example a payment gateway) inside the test factory with <code>ConfigureTestServices</code>.</li>
+    <li>Be careful with the EF Core <strong>InMemory</strong> provider: it is not a relational database and ignores constraints, transactions and real SQL, so tests can pass while production fails. Use SQLite in-memory for simple cases, or a real database in a container.</li>
+    <li>Make tests clean up after themselves, or give each test its own data, so they do not affect each other.</li>
+  </ol>
+  <pre><code>public class OrdersApiTests : IClassFixture&lt;WebApplicationFactory&lt;Program&gt;&gt;
+{
+    private readonly HttpClient _client;
+    public OrdersApiTests(WebApplicationFactory&lt;Program&gt; factory)
+        =&gt; _client = factory.WithWebHostBuilder(b =&gt; b.ConfigureTestServices(s =&gt;
+              s.AddSingleton&lt;IPaymentGateway, FakePaymentGateway&gt;())).CreateClient();
+
+    [Fact]
+    public async Task Post_ValidOrder_Returns201()
+    {
+        var response = await _client.PostAsJsonAsync("/api/orders", new { customerId = 1, total = 500 });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+}</code></pre>
+
+  <h2 id="testcontainers">4. Testcontainers<a class="anchor" href="#testcontainers" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Testcontainers</strong> is a library that starts real Docker containers (SQL Server, PostgreSQL, <a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a>, <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a>, <a class="xref" href="message_queues_and_events.html#about-message-queue">RabbitMQ</a>, Azurite) from test code, and removes them after the tests.</li>
+    <li>It makes integration tests use the <strong>same type of database as production</strong>, so real SQL, constraints, indexes and transactions are tested. No more "works with in-memory, fails in production".</li>
+    <li>Each test run gets a fresh, clean, isolated environment. It works the same on a developer machine and on the CI server.</li>
+    <li>Requirements: Docker must be available (Docker Desktop locally, a Docker-enabled agent in CI).</li>
+    <li>Starting a container takes seconds, so start it <strong>once per test class or collection</strong> (a fixture), not once per test. Clean the data between tests, for example with Respawn.</li>
+    <li>In xUnit, implement <code>IAsyncLifetime</code> to start the container in <code>InitializeAsync</code> and stop it in <code>DisposeAsync</code>.</li>
+  </ol>
+  <pre><code>public class SqlFixture : IAsyncLifetime
+{
+    private readonly MsSqlContainer _db = new MsSqlBuilder().Build();      // Testcontainers.MsSql package
+    public string ConnectionString =&gt; _db.GetConnectionString();
+
+    public Task InitializeAsync() =&gt; _db.StartAsync();                    // starts a real SQL Server in Docker
+    public Task DisposeAsync()    =&gt; _db.DisposeAsync().AsTask();
+}
+
+public class OrderRepositoryTests : IClassFixture&lt;SqlFixture&gt;
+{
+    private readonly SqlFixture _fx;
+    public OrderRepositoryTests(SqlFixture fx) =&gt; _fx = fx;
+
+    [Fact]
+    public async Task Save_And_Load_Order()
+    {
+        var options = new DbContextOptionsBuilder&lt;ShopDb&gt;().UseSqlServer(_fx.ConnectionString).Options;
+        await using var db = new ShopDb(options);
+        await db.Database.MigrateAsync();                                  // real migrations on a real SQL Server
+        db.Orders.Add(new Order { Total = 500 });
+        await db.SaveChangesAsync();
+        Assert.Equal(1, await db.Orders.CountAsync());
+    }
+}</code></pre>
+
+  <h2 id="tdd-basics">5. TDD Basics<a class="anchor" href="#tdd-basics" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Test-Driven Development (TDD)</strong> means writing the test <strong>before</strong> writing the code.</li>
+    <li>The cycle is <strong>Red – Green – Refactor</strong>:
+      <ul>
+        <li><strong>Red:</strong> write a small failing test for the next small behaviour.</li>
+        <li><strong>Green:</strong> write the simplest code that makes it pass.</li>
+        <li><strong>Refactor:</strong> clean the code and the test, keeping all tests green.</li>
+      </ul>
+    </li>
+    <li>Benefits: you think about the behaviour and the API first, the design becomes simple and testable, and you get a safety net for later changes. Test coverage is high by nature.</li>
+    <li>Limits: it takes discipline, and it is less natural for UI work, exploring a new technology, or very small throw-away code.</li>
+    <li>Keep steps small. Do not write ten tests and then the code.</li>
+    <li>Coverage is a tool, not a goal. 100% coverage with weak assertions is worth less than fewer tests with strong assertions on important behaviour.</li>
+    <li>Avoid <strong>flaky tests</strong> (tests that sometimes fail with no code change). Common causes: shared state, time (<code>DateTime.Now</code> - inject <code>TimeProvider</code>), randomness, real network calls and sleeping.</li>
+  </ol>
+
+  <h2 id="examples-in-detail">6. Examples in Detail<a class="anchor" href="#examples-in-detail" aria-label="Link to this section">#</a></h2>
+  <p><strong>Example 1 – TDD for a discount rule</strong></p>
+  <ol>
+    <li><strong>Requirement:</strong> orders of Rs 1,000 or more get 10% discount. Others get none.</li>
+    <li><strong>Red 1:</strong> write the test <code>Apply_500_Returns500</code>. It does not compile, so create the class and a method that throws <code>NotImplementedException</code>. The test fails.</li>
+    <li><strong>Green 1:</strong> <code>return total;</code>. The test passes.</li>
+    <li><strong>Red 2:</strong> add <code>Apply_2000_Returns1800</code>. It fails.</li>
+    <li><strong>Green 2:</strong> <code>return total &gt;= 1000 ? total * 0.9m : total;</code>. Both pass.</li>
+    <li><strong>Red 3 (edge):</strong> <code>Apply_Exactly1000_Returns900</code>, and <code>Apply_Negative_Throws</code>. Add the code for each.</li>
+    <li><strong>Refactor:</strong> move 1000 and 0.9 into named constants. Run all tests again.</li>
+    <li>The tests now describe the business rule, and anyone can change the rule safely.</li>
+  </ol>
+  <p><strong>Example 2 – Testing the failure path with a mock</strong></p>
+  <ul>
+    <li>A real payment gateway cannot be told to "fail now". With <code>Mock&lt;IPaymentGateway&gt;</code> we make it return <code>Declined</code> or throw a timeout in a test, and check that the order is not saved, the customer sees a clear message, and the stock is released.</li>
+    <li>These error paths are the most valuable unit tests, because they are hard to test manually.</li>
+  </ul>
+  <p><strong>Example 3 – An integration test that found a real bug</strong></p>
+  <ul>
+    <li>The unit tests passed with an in-memory list. The integration test with Testcontainers + SQL Server failed: the <code>Orders.Reference</code> column had a unique index, and the code created two orders with an empty reference.</li>
+    <li>An in-memory fake would never find this. The real database did.</li>
+    <li>The test also found that the JSON property <code>customerId</code> was not mapped to the DTO because of a naming mismatch. <code>WebApplicationFactory</code> tests the real serialization and model binding.</li>
+  </ul>
+  <p><strong>Example 4 – Testing code that uses the current time</strong></p>
+  <ul>
+    <li>Code: <code>if (DateTime.Now.Hour &gt;= 22) return "Closed";</code>. It cannot be tested reliably, because the result depends on when the test runs.</li>
+    <li>Fix: inject <code>TimeProvider</code> (.NET 8). In tests use <code>FakeTimeProvider</code> and set the time to 23:00, then check the result "Closed". The test works at any time of the day.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Important interview point:</strong> follow the test pyramid: many fast unit tests (xUnit + mocks for dependencies), some integration tests with WebApplicationFactory and real databases from Testcontainers, and very few end-to-end tests. Do not mock what you do not own, and verify behaviour rather than implementation.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_concurrency_and_performance.html">&larr; Concurrency and Performance</a> &nbsp;|&nbsp; <a href="dotnet_devops_and_tooling.html">DevOps and Tooling &rarr;</a></nav>
+</body>
+</html>

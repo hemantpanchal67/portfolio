@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interview Q&amp;A – Data and Performance – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="common_design_problems.html">&larr; Common System Design Problems</a> &nbsp;|&nbsp; <a href="interview_qa_deployment_and_terraform.html">Interview Q&amp;A: Deployment and Terraform &rarr;</a></nav>
+  <h1>Interview Q&amp;A – Data and Performance</h1>
+  <p>Scenario-based questions with architect-style answers and follow-up questions. All scenarios use one example: a <strong>lending platform</strong>.</p>
+
+  <h2 id="the-lending-system-used-in-these-questions">1. The Lending System Used in These Questions<a class="anchor" href="#the-lending-system-used-in-these-questions" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Loan origination:</strong> a customer applies, KYC and credit score are checked, the loan is approved and the money is <strong>disbursed</strong>.</li>
+    <li><strong>Loan servicing:</strong> an <strong>EMI schedule</strong> (monthly installments) is created. Customers pay EMIs, overdue loans go to <strong>collections</strong>.</li>
+    <li>Main tables: <code>Customers</code>, <code>LoanApplications</code>, <code>Loans</code> (about 50 million rows), <code>EmiSchedule</code> (about 600 million rows), <code>Payments</code>, <code>Disbursements</code>.</li>
+    <li>Technology: .NET API, EF Core, SQL Server (Azure SQL), <a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a>, <a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>.</li>
+    <li>Money rules: a payment must never be lost, never be posted twice, and the balance must always be correct.</li>
+  </ol>
+
+  <h2 id="q1-how-do-you-identify-and-resolve-n-1-query-problems">2. Q1. How do you identify and resolve N+1 query problems?<a class="anchor" href="#q1-how-do-you-identify-and-resolve-n-1-query-problems" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> the loan officer dashboard shows the 100 latest loan applications with the applicant name and the product name. On a developer machine with 10 rows it is instant. In production it takes 6 to 8 seconds, although the database CPU is low. How do you find and fix the problem?</p></div>
+  <p><strong>Answer:</strong> I treat this as a <em>query count</em> problem, not a slow query problem, because every single query is fast, but there are far too many of them.</p>
+  <ol>
+    <li><strong>Confirm the symptom:</strong> I look at one request in the trace (<a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a> or <a class="xref" href="observability_and_monitoring.html#logging">OpenTelemetry</a>). If I see the same short SQL span repeated 100 times with different ids, it is <a class="xref" href="dotnet_entity_framework_core.html#n-1-problem-and-loading-strategies">N+1</a>. EF Core logging (<code>LogTo</code>) in development, SQL Profiler or Query Store (high <em>execution count</em>, low duration) show the same.</li>
+    <li><strong>Find the code path:</strong> a loop or a serializer that touches a navigation property (<code>application.Applicant.Name</code>), or lazy-loading proxies that load related data silently.</li>
+    <li><strong>Prefer a projection:</strong> for a list screen I use <code>Select</code> into a small DTO. EF generates one query with a JOIN and only the needed columns.</li>
+    <li><strong>Use eager loading when I need the entity:</strong> <code>Include</code> / <code>ThenInclude</code>. For several collections I add <code>AsSplitQuery()</code> to avoid a cartesian explosion.</li>
+    <li><strong>Batch when ORM features do not apply:</strong> collect the ids first, then run one <code>WHERE Id IN (...)</code> query and join in memory (this is also what a <a class="xref" href="api_design.html#rest-vs-grpc-vs-graphql">GraphQL</a> DataLoader does).</li>
+    <li><strong>Keep reads light:</strong> <code>AsNoTracking()</code>, <a class="xref" href="api_design.html#pagination">pagination</a> (<code>Take(100)</code>) before loading related data, and lazy loading switched off by default.</li>
+    <li><strong>Prevent it from returning:</strong> an <a class="xref" href="dotnet_testing.html#unit-vs-integration-testing">integration test</a> that counts SQL commands for key endpoints (with a command interceptor), an alert on dependency calls per request, and a review checklist item.</li>
+  </ol>
+  <p><strong>For example:</strong> the grid was loading 100 applications, then 100 applicants, then 100 products, which makes 201 queries and 6 seconds. After changing it to <code>db.LoanApplications.Select(a =&gt; new AppRow(a.Id, a.Applicant.FullName, a.Product.Name, a.Status)).Take(100)</code>, it became 1 query and about 40 ms.</p>
+  <p class="closing"><strong>I count queries per request, replace per-row loading with one projection or one batched query, and add a test so it never comes back.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> Include or Select: which one would you choose?</p>
+    <p><strong>Answer:</strong> For read-only screens and APIs I choose <code>Select</code>, because it loads only the columns I show and skips <a class="xref" href="dotnet_entity_framework_core.html#change-tracking">change tracking</a>. I use <code>Include</code> when I need full entities, for example to change them and call <code>SaveChanges</code>.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> After adding Include for Payments and Documents, the query became slower and returns duplicate data. Why?</p>
+    <p><strong>Answer:</strong> Two collections in one JOIN multiply rows (10 payments x 5 documents = 50 rows per loan). This is the cartesian explosion. I use <code>AsSplitQuery()</code> so each collection has its own query, or I load them with separate projections. The trade-off is more round trips and a slightly weaker snapshot, because the queries run separately.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 3:</strong> How would you find N+1 in production without changing code?</p>
+    <p><strong>Answer:</strong> From the APM, I check dependency calls per operation (an endpoint making 200 SQL calls per request is suspect). In SQL Server, Query Store sorted by execution count shows tiny queries executed millions of times.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 4:</strong> Is lazy loading always wrong?</p>
+    <p><strong>Answer:</strong> It is convenient for small tools, but in web APIs it hides database calls and is the main cause of N+1. I keep it off and load data explicitly, so the cost is visible in the code.</p>
+  </div>
+
+  <h2 id="q2-how-do-database-indexes-improve-performance">3. Q2. How do database indexes improve performance?<a class="anchor" href="#q2-how-do-database-indexes-improve-performance" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> the servicing team searches loans by <code>CustomerId</code> and <code>Status</code> in the <code>Loans</code> table (50 million rows). The query takes 12 seconds and database CPU goes high. Explain how indexes help and what you would do.</p></div>
+  <p><strong>Answer:</strong> An index is a separate, sorted structure (a B-tree) over some columns, so the database can jump to the matching rows instead of reading the whole table.</p>
+  <ol>
+    <li><strong>How it helps:</strong> a seek walks 3 to 4 levels of the tree. A scan reads all 50 million rows. The work drops from millions of page reads to a handful.</li>
+    <li><strong>Prove the problem first:</strong> the actual <a class="xref" href="dotnet_sql_and_data.html#indexes-clustered-non-clustered-and-execution-plans">execution plan</a> shows a clustered index scan, and <code>SET STATISTICS IO ON</code> shows huge logical reads. I do not add indexes by guessing.</li>
+    <li><strong>Choose the key columns:</strong> equality columns first (<code>CustomerId</code>, <code>Status</code>), then range or sort columns. Column order matters.</li>
+    <li><strong>Cover the query:</strong> <code>INCLUDE</code> the other selected columns, so no key lookup is needed back to the clustered index.</li>
+    <li><strong>Keep the query sargable:</strong> no function on the column (<code>WHERE YEAR(DisbursedOn) = 2025</code>), no implicit conversion (comparing <code>varchar</code> to <code>nvarchar</code>), no leading wildcard.</li>
+    <li><strong>Consider a filtered index</strong> when most queries use a small slice, for example only <code>Status = 'Active'</code> loans.</li>
+    <li><strong>Pick a good clustered key:</strong> narrow, unique and ever-increasing (an <code>int</code> or <code>bigint</code> identity), because every non-clustered index carries it.</li>
+    <li><strong>Count the cost:</strong> each index slows INSERT, UPDATE and DELETE and uses storage. Payments are written all day, so I do not index every column, and I drop unused indexes (<code>sys.dm_db_index_usage_stats</code>).</li>
+    <li><strong>Maintain it:</strong> keep statistics fresh and rebuild or reorganize badly fragmented indexes.</li>
+  </ol>
+  <p><strong>For example:</strong> <code>CREATE INDEX IX_Loans_Customer_Status ON Loans (CustomerId, Status) INCLUDE (LoanNumber, Principal, DisbursedOn);</code> The plan changed from a scan to an index seek. Logical reads fell from about 800,000 to a few, and the query dropped from 12 seconds to about 10 ms.</p>
+  <p class="closing"><strong>I measure with the execution plan, create the narrowest covering index that matches the query, and balance it against write cost.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> What is the difference between a clustered and a non-clustered index?</p>
+    <p><strong>Answer:</strong> The clustered index <em>is</em> the table: the rows are stored in key order, so there is only one. A non-clustered index is a separate structure with the key columns and a pointer (the clustered key) to the row. A table can have many.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> Why does the order of columns in a composite index matter?</p>
+    <p><strong>Answer:</strong> The index is sorted by the first column, then by the second inside it. So it helps queries that filter the leading columns. An index on (CustomerId, Status) helps <code>CustomerId = 5</code> and <code>CustomerId = 5 AND Status = 'Active'</code>, but not <code>Status = 'Active'</code> alone.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 3:</strong> The index exists, but SQL Server still scans. Why?</p>
+    <p><strong>Answer:</strong> Common reasons: a function or calculation on the column, an implicit data type conversion, a leading wildcard in <code>LIKE</code>, a very low selectivity (the filter returns a large part of the table, so a scan is cheaper), outdated statistics, a <a class="xref" href="caching.html#about-caching">cached</a> plan built for another parameter value (parameter sniffing), or the query asks for many columns that need key lookups.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 4:</strong> When can indexes hurt?</p>
+    <p><strong>Answer:</strong> On write-heavy tables. Every insert or update must maintain each index, which adds I/O, locking and log. Too many indexes also use memory and make maintenance slow. I review index usage and remove the ones that are never read.</p>
+  </div>
+
+  <h2 id="q3-how-do-you-optimize-a-stored-procedure">4. Q3. How do you optimize a stored procedure?<a class="anchor" href="#q3-how-do-you-optimize-a-stored-procedure" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> the nightly procedure <code>usp_GetOverdueLoans</code> builds the collections list (unpaid EMIs, days overdue, penalty). It took 5 minutes last year and now takes 45 minutes, and it blocks other work. How do you optimize it?</p></div>
+  <p><strong>Answer:</strong> I never tune blindly. I measure, find the one expensive statement, fix the cause, and prove the improvement with the same data.</p>
+  <ol>
+    <li><strong>Measure the baseline:</strong> actual execution plan, <code>SET STATISTICS IO, TIME ON</code>, and Query Store (top duration, regressed plans). I find which statement inside the procedure costs most.</li>
+    <li><strong>Fix the access paths:</strong> remove scans and key lookups with the right indexes, make predicates sargable, and update statistics if estimates are far from actual rows.</li>
+    <li><strong>Check parameter sniffing:</strong> if it is fast for one parameter and slow for another, the cached plan fits only one of them. Options: <code>OPTION (RECOMPILE)</code> on that statement, <code>OPTIMIZE FOR UNKNOWN</code>, or splitting the logic by case.</li>
+    <li><strong>Replace row-by-row logic:</strong> cursors, WHILE loops and scalar user-defined functions run per row. I rewrite them as set-based statements and inline table-valued functions.</li>
+    <li><strong>Reduce data early:</strong> filter and aggregate before joining big tables, select only the needed columns (no <code>SELECT *</code>), and do not hide a bad join with <code>DISTINCT</code>.</li>
+    <li><strong>Choose temp structures well:</strong> a <code>#temp</code> table (with statistics and indexes) for large intermediate results, a table variable only for tiny sets.</li>
+    <li><strong>Batch large writes:</strong> update penalties in batches of 5,000 to 10,000 rows, so the transaction log and locks stay small. Use <code>SET NOCOUNT ON</code>.</li>
+    <li><strong>Reduce blocking:</strong> enable read committed snapshot (RCSI), keep transactions short, and run reports on a readable <a class="xref" href="sharding_and_replication.html#replication">replica</a> or off-peak.</li>
+    <li><strong>Validate before release:</strong> compare row counts and a checksum with the old output on production-size data, then deploy with a rollback script and watch Query Store.</li>
+  </ol>
+  <p><strong>For example:</strong> the procedure used a cursor over 2 million overdue EMIs and called a scalar function to compute the penalty for each row. I replaced it with one set-based <code>UPDATE ... FROM</code> that joins a penalty-rate table, added an index on <code>(Status, DueDate) INCLUDE (Amount)</code>, and processed in batches. The run time fell from 45 minutes to about 90 seconds.</p>
+  <p class="closing"><strong>I measure the real bottleneck, fix the plan and the row-by-row logic, and prove the gain with the same data and plans.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> What is parameter sniffing?</p>
+    <p><strong>Answer:</strong> SQL Server compiles a plan the first time the procedure runs and reuses it, based on the parameter values of that first call. If the first call was unusual (a customer with 3 loans vs a corporate with 30,000), the plan is bad for the others. I fix it with a statement-level <code>RECOMPILE</code>, <code>OPTIMIZE FOR</code>, or by splitting the procedure. I avoid adding <code>WITH RECOMPILE</code> to everything, because it wastes CPU.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> Table variable or temp table?</p>
+    <p><strong>Answer:</strong> A temp table has statistics and can be indexed, so the optimizer plans better for large sets. A table variable has fewer statistics (newer versions improve this with deferred compilation), so it suits only small result sets.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 3:</strong> How do you know the procedure itself is slow and not just waiting on locks?</p>
+    <p><strong>Answer:</strong> I compare CPU time with elapsed time. If elapsed time is much higher, it is waiting. <code>sys.dm_exec_requests</code> shows the wait type and <code>blocking_session_id</code>, and wait statistics show if it waits for locks, I/O or memory.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 4:</strong> Would you move this logic from the database into the application?</p>
+    <p><strong>Answer:</strong> Not for bulk, set-based work. The database is the right place for operations on millions of rows. I keep business rules and orchestration in the application, and call the procedure for the heavy data step. I also keep the procedure in source control and deploy it through the pipeline.</p>
+  </div>
+
+  <h2 id="q4-how-do-you-handle-concurrent-database-updates">5. Q4. How do you handle concurrent database updates?<a class="anchor" href="#q4-how-do-you-handle-concurrent-database-updates" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> two collection agents open the same overdue loan and both post a payment of Rs 5,000. In another case, a customer double-taps "Pay EMI" and the mobile app retries after a timeout. The loan balance must stay correct and the payment must be posted once.</p></div>
+  <p><strong>Answer:</strong> First I identify the type of conflict: a lost update (read, calculate, write), a duplicate request (retry), or a check-then-act race. Then I let the database enforce the rule, because it is the only place that sees all writers.</p>
+  <ol>
+    <li><strong>Make the update atomic:</strong> <code>UPDATE Loans SET Outstanding = Outstanding - @amt WHERE LoanId = @id AND Outstanding &gt;= @amt</code>, then check rows affected. No read-modify-write in application code.</li>
+    <li><strong><a class="xref" href="dotnet_entity_framework_core.html#transactions-and-concurrency-optimistic-pessimistic">Optimistic concurrency</a></strong> for user-edited data: a <code>rowversion</code> column in the WHERE clause. If another user changed the row, EF throws <code>DbUpdateConcurrencyException</code>, and I reload and merge, or return <code>409</code> / <code>412</code> (ETag with <code>If-Match</code>).</li>
+    <li><strong>Pessimistic locking</strong> for hot rows with frequent conflicts: <code>SELECT ... WITH (UPDLOCK, ROWLOCK)</code> inside a short transaction, always locking rows in the same order.</li>
+    <li><strong><a class="xref" href="message_queues_and_events.html#idempotency">Idempotency</a>:</strong> the app sends an <code>Idempotency-Key</code> (or a payment reference). A unique index on <code>(LoanId, PaymentReference)</code> makes a retry fail safely, and the API returns the stored result of the first attempt.</li>
+    <li><strong>Constraints as the last guard:</strong> unique, check and foreign keys. Application checks like "if not exists then insert" are not enough under concurrency.</li>
+    <li><strong>Isolation:</strong> Read Committed with row versioning (RCSI) for normal work, and Serializable only for a specific invariant. Keep transactions short.</li>
+    <li><strong>Multiple instances:</strong> a C# <code>lock</code> works only inside one process. Across servers I use the database (row lock, <code>sp_getapplock</code>), a Redis lock with expiry, or I serialize by key through a queue partitioned by <code>LoanId</code> (Service Bus sessions).</li>
+    <li><strong>Handle failures:</strong> catch deadlock (error 1205) and timeouts, and retry the whole transaction a few times with a small delay.</li>
+  </ol>
+  <p><strong>For example:</strong> EMI posting runs in one transaction: insert into <code>Payments</code> (unique on payment reference), atomically reduce the EMI due, and write an <a class="xref" href="distributed_transactions.html#outbox-pattern">outbox</a> event. The double tap sends the same reference twice, the unique index rejects the second insert, and the API returns the first result. The customer is charged once.</p>
+  <p class="closing"><strong>I use atomic SQL and constraints for correctness, optimistic locking for normal edits, pessimistic locks only for hot rows, and idempotency keys for retries.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> Optimistic or pessimistic: how do you choose?</p>
+    <p><strong>Answer:</strong> If conflicts are rare (profile edits, one officer per loan), optimistic is cheap and scales, with no locks. If conflicts are common and a retry is costly (many payments on the same loan account, the last unit of a limit), I use an atomic update or a short pessimistic lock.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> Service Bus redelivers a <code>DisbursementRequested</code> message. How do you avoid paying the customer twice?</p>
+    <p><strong>Answer:</strong> The consumer must be idempotent. I use a deterministic <code>DisbursementId</code> with a unique constraint (or an inbox table of processed message ids), and I send the same id as the idempotency key to the bank API. The second delivery finds the record and does nothing.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 3:</strong> Why is a C# <code>lock</code> not enough?</p>
+    <p><strong>Answer:</strong> It protects only one process. With three API instances (or a restart in the middle), two instances can update the same loan at the same time. The rule must be enforced where all of them meet: the database, or a distributed lock or queue.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 4:</strong> Optimistic concurrency causes many conflicts on a busy loan. What now?</p>
+    <p><strong>Answer:</strong> It means the data is not really "rarely conflicting". I change the design: atomic increments or decrements, a short pessimistic lock, or an append-only ledger (insert payment rows and compute the balance), or serialize the writes per loan through a queue.</p>
+  </div>
+
+  <h2 id="q5-how-do-you-handle-a-huge-number-of-concurrent-requests-for-the-same-data">6. Q5. How do you handle a huge number of concurrent requests for the same data?<a class="anchor" href="#q5-how-do-you-handle-a-huge-number-of-concurrent-requests-for-the-same-data" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> on the 1st of every month, 200,000 customers open the app in one hour to see their loan summary and the current interest rates and product settings. Thousands of identical requests per second hit the same rows, and database CPU reaches 100%.</p></div>
+  <p><strong>Answer:</strong> I first separate the data into shared reference data (rates, product rules) and per-customer data (loan summary), because each needs a different tactic. The goal is that the same data is read from the database as few times as possible.</p>
+  <ol>
+    <li><strong>Cache shared data:</strong> an in-memory cache in each instance plus Redis, using <a class="xref" href="caching.html#caching-strategies">cache-aside</a> with a TTL (for example 5 minutes), and event-based invalidation when a rate changes.</li>
+    <li><strong>Prevent a <a class="xref" href="caching.html#common-cache-problems">cache stampede</a>:</strong> only one request per key reloads the value (single-flight with a per-key lock or <code>Lazy</code>), TTLs get random jitter, and the app can serve a slightly stale value while it refreshes in the background.</li>
+    <li><strong>Offload per-customer reads:</strong> serve summaries from a read replica or from a precomputed read model (updated by events after each EMI payment), instead of calculating from 600 million schedule rows on every request.</li>
+    <li><strong>Avoid blocking:</strong> read committed snapshot (RCSI) so readers do not block the payment writers. I do not use <code>NOLOCK</code> on money data.</li>
+    <li><strong>Protect the database:</strong> limit concurrency to it (a semaphore or bulkhead), size connection pools with care, set timeouts, and queue or batch writes.</li>
+    <li><strong>Shape the traffic:</strong> <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limit</a> per user (<code>429</code> with <code>Retry-After</code>), HTTP caching headers and ETag, and <a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a> for static content.</li>
+    <li><strong>Scale the <a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a> API</strong> horizontally with autoscale, and slim down the queries (projection, pagination).</li>
+    <li><strong>Prepare for the peak:</strong> precompute heavy items ahead of time (for example month-end statement PDFs into <a class="xref" href="storage_systems.html#object-storage-basics">Blob Storage</a>), pre-warm the cache, and load test the real spike before the 1st.</li>
+    <li><strong>Watch it:</strong> cache hit ratio, database CPU and waits, connection pool wait time, p95 latency.</li>
+  </ol>
+  <p><strong>For example:</strong> the rate table was read about 3,000 times per second. With a 5-minute cache, each API instance reads it once every 5 minutes, so database reads for it fell by more than 99%. The loan summary moved to a precomputed row per loan, so each customer view became one primary-key lookup on a replica.</p>
+  <p class="closing"><strong>I cache and precompute what is shared, offload and shape the reads, protect the database with limits, and test the peak in advance.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> What is a cache stampede and how do you stop it?</p>
+    <p><strong>Answer:</strong> When a hot key expires, thousands of requests miss together and all hit the database. I use a per-key lock so only one request reloads it, jittered TTLs so keys do not expire together, and refresh-ahead or stale-while-revalidate for the hottest keys.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> A customer pays an EMI. How do you keep the cached or precomputed summary correct?</p>
+    <p><strong>Answer:</strong> The payment transaction writes an outbox event. A consumer updates the read model and removes or updates the cache key. Per-customer data gets a short TTL as a safety net. For money values on the payment screen itself, I read the primary database.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 3:</strong> The replica shows the old balance right after a payment. Why, and what do you do?</p>
+    <p><strong>Answer:</strong> It is replication lag (asynchronous replication). For a short time after a write I read that customer's data from the primary (read-your-own-writes), or I show the new balance from the write response while the replica catches up.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 4:</strong> You see "timeout expired, could not obtain a connection from the pool". How do you find and fix it?</p>
+    <p><strong>Answer:</strong> The pool is exhausted. I check for long-running queries that hold connections, connections that are never disposed (missing <code>using</code> or <code>await</code>), and too many app instances times the pool size against the database limit. I fix the slow queries first, then right-size the pool, add caching, and limit concurrency to the database. Increasing the pool size alone just moves the problem to the database.</p>
+  </div>
+
+  <hr>
+  <p><strong>Important interview point:</strong> in data and performance questions, measure first (query count, execution plan, wait types), fix the real bottleneck at the data layer, let the database enforce correctness for concurrent writes, and protect it from read spikes with caching, precomputation and limits.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="common_design_problems.html">&larr; Common System Design Problems</a> &nbsp;|&nbsp; <a href="interview_qa_deployment_and_terraform.html">Interview Q&amp;A: Deployment and Terraform &rarr;</a></nav>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CDN and Networking Basics – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="scalability.html">&larr; Scalability</a> &nbsp;|&nbsp; <a href="load_balancing.html">Load Balancing and Proxies &rarr;</a></nav>
+  <h1>CDN and Networking Basics – Notes</h1>
+
+  <h2 id="what-happens-when-user-opens-a-website">1. What Happens When User Opens a Website<a class="anchor" href="#what-happens-when-user-opens-a-website" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>User types the URL in the browser.</li>
+    <li>Browser asks DNS to convert the domain name into an IP address.</li>
+    <li>Browser opens a TCP connection with that IP, and <a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a> handshake makes it secure (HTTPS).</li>
+    <li>Browser sends an HTTP request.</li>
+    <li>Request goes through CDN / <a class="xref" href="load_balancing.html#about-load-balancer">load balancer</a> / <a class="xref" href="securing_microservices.html#api-gateway-security">API gateway</a> to the application server.</li>
+    <li>Server reads the database or <a class="xref" href="caching.html#about-caching">cache</a> and sends the response.</li>
+    <li>Browser shows the page and loads images, CSS and JS.</li>
+  </ol>
+
+  <h2 id="dns">2. DNS<a class="anchor" href="#dns" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>DNS (Domain Name System) works like a phone book. It maps a domain name to an IP address.</li>
+    <li>DNS results are cached by browser, OS and DNS servers to make it faster.</li>
+    <li>TTL decides how long the DNS answer can be cached.</li>
+    <li>DNS can also do load balancing and geo-routing, by returning different IPs to different users.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Record</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>A</td><td>Domain to IPv4 address</td></tr>
+      <tr><td>AAAA</td><td>Domain to IPv6 address</td></tr>
+      <tr><td>CNAME</td><td>Domain to another domain name</td></tr>
+      <tr><td>MX</td><td>Mail server of the domain</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="cdn-content-delivery-network">3. CDN (Content Delivery Network)<a class="anchor" href="#cdn-content-delivery-network" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="CDN request flow"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 210" role="img" aria-label="CDN request flow" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="85" width="100" height="50" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="70.0" y="114.2" font-weight="normal">User</tspan></text><rect x="230" y="10" width="130" height="44" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="295.0" y="36.2" font-weight="normal">DNS</tspan></text><rect x="330" y="85" width="140" height="50" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="400.0" y="106.7" font-weight="bold">CDN edge</tspan><tspan x="400.0" y="121.7" font-weight="normal">(nearest)</tspan></text><rect x="590" y="85" width="140" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="660.0" y="106.7" font-weight="bold">Origin</tspan><tspan x="660.0" y="121.7" font-weight="normal">server</tspan></text><line x1="100" y1="85" x2="230" y2="40" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="135.0" y="56.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="135.0" dy="0">1. domain to IP</tspan></text><line x1="120" y1="110" x2="330" y2="110" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="225.0" y="104.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="225.0" dy="0">2. request file</tspan></text><line x1="470" y1="110" x2="590" y2="110" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="530.0" y="84.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="530.0" dy="0">3. only if</tspan><tspan x="530.0" dy="14">not cached</tspan></text><text x="400" y="180" text-anchor="middle" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="400" dy="0">Next users nearby get the file directly from the edge.</tspan></text></svg><figcaption>Diagram: the user gets static files from the nearest CDN edge; the origin is called only on a miss.</figcaption></figure>
+  <ol>
+    <li>CDN is a group of servers placed in many locations around the world.</li>
+    <li>It stores copies of static content: images, videos, CSS, JS, PDF files.</li>
+    <li>User gets the content from the nearest CDN server (edge server).</li>
+    <li>This reduces latency and the load on our main server (origin).</li>
+    <li>It also helps absorb traffic spikes and DDoS attacks.</li>
+  </ol>
+  <p><strong>Example:</strong></p>
+  <ul>
+    <li>User in Pune opens our website hosted in the USA.</li>
+    <li>Logo image is requested from the nearest CDN edge in Mumbai.</li>
+    <li>If the edge does not have it, it fetches from the origin once and keeps a copy.</li>
+    <li>Next users in India get it directly from the edge.</li>
+  </ul>
+
+  <h2 id="cdn-types">4. CDN Types<a class="anchor" href="#cdn-types" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Pull CDN</th><th>Push CDN</th></tr></thead>
+    <tbody>
+      <tr><td>CDN fetches content from origin when first requested</td><td>We upload content to the CDN ourselves</td></tr>
+      <tr><td>Easy to manage</td><td>More control, more work</td></tr>
+      <tr><td>First user may see slight delay</td><td>No delay, content is already there</td></tr>
+      <tr><td>Good for most websites</td><td>Good for large files that rarely change</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>To update a file on CDN, use versioned file names (<code>app.v2.js</code>) or purge the cache.</li>
+    <li>Cache-Control headers decide how long CDN and browser keep the content.</li>
+  </ol>
+
+  <h2 id="http-basics">5. HTTP Basics<a class="anchor" href="#http-basics" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Method</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td>Read data</td></tr>
+      <tr><td>POST</td><td>Create data</td></tr>
+      <tr><td>PUT</td><td>Replace data fully</td></tr>
+      <tr><td>PATCH</td><td>Update part of the data</td></tr>
+      <tr><td>DELETE</td><td>Remove data</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>Status Code</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>200 / 201 / 204</td><td>Success / Created / No content</td></tr>
+      <tr><td>301 / 302</td><td>Redirect</td></tr>
+      <tr><td>400 / 401 / 403 / 404</td><td>Bad request / Not authenticated / Not allowed / Not found</td></tr>
+      <tr><td>429</td><td>Too many requests</td></tr>
+      <tr><td>500 / 502 / 503 / 504</td><td>Server error / Bad gateway / Unavailable / Gateway timeout</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="tcp-vs-udp">6. TCP vs UDP<a class="anchor" href="#tcp-vs-udp" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>TCP</th><th>UDP</th></tr></thead>
+    <tbody>
+      <tr><td>Connection-based, reliable</td><td>No connection, no guarantee</td></tr>
+      <tr><td>Data arrives in order, lost packets are resent</td><td>Packets may be lost or out of order</td></tr>
+      <tr><td>Slower</td><td>Faster</td></tr>
+      <tr><td>Used for web, email, file transfer, APIs</td><td>Used for video call, live streaming, gaming, DNS</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="http-1-1-http-2-and-http-3">7. HTTP/1.1, HTTP/2 and HTTP/3<a class="anchor" href="#http-1-1-http-2-and-http-3" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>HTTP/1.1 handles one request at a time per connection, so browsers open many connections.</li>
+    <li>HTTP/2 sends many requests on one connection (multiplexing) and compresses headers.</li>
+    <li>HTTP/3 runs over QUIC (UDP) and is faster on bad networks.</li>
+    <li><a class="xref" href="api_design.html#rest-vs-grpc-vs-graphql">gRPC</a> uses HTTP/2.</li>
+  </ol>
+
+  <h2 id="ways-to-reduce-latency">8. Ways to Reduce Latency<a class="anchor" href="#ways-to-reduce-latency" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Use CDN for static content.</li>
+    <li>Use caching at browser, CDN and server level.</li>
+    <li>Deploy servers near the users (multiple regions).</li>
+    <li>Compress responses (gzip, brotli).</li>
+    <li>Reuse connections (keep-alive).</li>
+    <li>Send smaller responses using <a class="xref" href="api_design.html#pagination">pagination</a> and only the required fields.</li>
+  </ol>
+  <p><strong>Tools:</strong> Azure <a class="xref" href="azure_cloud.html#networking">Front Door</a>, Azure CDN, Cloudflare, Akamai, AWS CloudFront, Azure DNS.</p>
+
+<!--examples-start-->
+  <h2 id="example-1-what-happens-when-you-open-amazon-in">9. Example 1 – What Happens When You Open amazon.in<a class="anchor" href="#example-1-what-happens-when-you-open-amazon-in" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>You type <code>amazon.in</code>. The browser checks its own DNS cache. Not found, so it asks the DNS server.</li>
+    <li>DNS answers with an IP address of a server near you (geo-routing).</li>
+    <li>Browser opens a TCP connection and completes the TLS handshake, so the connection is HTTPS.</li>
+    <li>Browser asks for the home page. The HTML comes from the nearest server.</li>
+    <li>The page needs 80 images and scripts. They come from the CDN edge in your city, not from the main data center.</li>
+    <li>Your name, cart count and recommendations come from API calls, which go through the load balancer to the backend services.</li>
+    <li>Total time is under 2 seconds, because most of the weight (images, JS, CSS) came from a nearby CDN.</li>
+  </ol>
+
+  <h2 id="example-2-netflix-youtube-video-delivery">10. Example 2 – Netflix / YouTube Video Delivery<a class="anchor" href="#example-2-netflix-youtube-video-delivery" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>A popular series is uploaded once to the origin.</li>
+    <li>Netflix places its own cache servers (Open Connect) inside internet providers' networks.</li>
+    <li>At night, the popular video files are copied to these servers in advance (push CDN).</li>
+    <li>When you press play, the video streams from a server in your own city or even your provider's building.</li>
+    <li>Result: faster start, no buffering, and the main data center is not overloaded.</li>
+  </ul>
+
+  <h2 id="example-3-updating-a-logo-without-waiting-for-the-cache">11. Example 3 – Updating a Logo Without Waiting for the Cache<a class="anchor" href="#example-3-updating-a-logo-without-waiting-for-the-cache" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>Problem: you replace <code>logo.png</code>, but users still see the old one for hours because CDN and browser cached it.</li>
+    <li>Fix 1: use a versioned name such as <code>logo.v2.png</code> or <code>logo.png?v=2</code>. The new name is a new cache key, so it loads at once.</li>
+    <li>Fix 2: purge (clear) the file on the CDN. This works but is slower and sometimes costs money.</li>
+    <li>Rule: give static files a long cache time and change the file name when content changes.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Static content should be served from a CDN and not from the application server. Many system design answers become faster and cheaper just by using DNS, CDN and caching properly.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="scalability.html">&larr; Scalability</a> &nbsp;|&nbsp; <a href="load_balancing.html">Load Balancing and Proxies &rarr;</a></nav>
+</body>
+</html>

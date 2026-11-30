@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entity Framework Core – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_aspnet_core.html">&larr; ASP.NET Core</a> &nbsp;|&nbsp; <a href="dotnet_sql_and_data.html">SQL and Data &rarr;</a></nav>
+  <h1>Entity Framework Core – Notes</h1>
+  <p>Entity Framework Core (EF Core) is the object-relational mapper (ORM) of .NET. It maps C# classes to database tables and turns LINQ queries into SQL.</p>
+
+  <h2 id="dbcontext-lifetime">1. DbContext Lifetime<a class="anchor" href="#dbcontext-lifetime" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><code>DbContext</code> represents a <strong>session</strong> with the database. It tracks entities, runs queries and saves changes. It is a <strong>unit of work</strong>.</li>
+    <li>It is <strong>lightweight</strong> and <strong>not <a class="xref" href="dotnet_concurrency_and_performance.html#thread-safety-and-race-conditions">thread-safe</a></strong>. Never share one instance between parallel operations.</li>
+    <li>In a web application, register it as <strong>Scoped</strong> (the default for <code>AddDbContext</code>): one instance per HTTP request, disposed at the end.</li>
+    <li>Never register it as a <strong>Singleton</strong>. The change tracker would grow forever, data becomes stale, and parallel requests break it.</li>
+    <li>Keep the lifetime <strong>short</strong>. A long-lived context tracks more and more entities, uses more memory, and slows down <code>SaveChanges</code>.</li>
+    <li>For Blazor Server, background services and parallel work, use <code>IDbContextFactory&lt;T&gt;</code> to create a new context for each operation.</li>
+    <li><code>AddDbContextPool</code> reuses context instances, which saves allocation time under high load. The context must not keep per-request state.</li>
+    <li>Connections are opened late and closed early. EF uses ADO.NET connection pooling, so creating many contexts is cheap.</li>
+  </ol>
+  <pre><code>builder.Services.AddDbContext&lt;ShopDb&gt;(o =&gt; o.UseSqlServer(cs));         // scoped: one per request
+
+// in a background worker
+await using var db = await _factory.CreateDbContextAsync(ct);          // IDbContextFactory&lt;ShopDb&gt;</code></pre>
+
+  <h2 id="change-tracking">2. Change Tracking<a class="anchor" href="#change-tracking" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>When we load entities with a normal query, EF Core keeps a <strong>snapshot</strong> of their original values and watches them.</li>
+    <li>Each tracked entity has a state: <strong>Added</strong>, <strong>Unchanged</strong>, <strong>Modified</strong>, <strong>Deleted</strong> or <strong>Detached</strong>.</li>
+    <li>When we call <code>SaveChanges()</code>, EF compares current values with the snapshot (<code>DetectChanges</code>) and generates <strong>only the needed</strong> INSERT, UPDATE and DELETE commands, in one transaction.</li>
+    <li>So we do not need to call <code>Update()</code> for an entity that we loaded and changed. We just change the property and save.</li>
+    <li><strong>Identity resolution:</strong> within one context, the same row always gives the same C# object.</li>
+    <li>For disconnected data (a DTO from an API), use <code>Attach</code>, <code>Update</code> or load the entity first and copy values. Loading first is safer, because it updates only the allowed fields.</li>
+    <li>Tracking costs memory and CPU. For big result sets that you only read, switch it off (see the next section).</li>
+    <li>You can inspect the tracker with <code>db.ChangeTracker.Entries()</code> and <code>entry.State</code>, or <code>db.ChangeTracker.DebugView.LongView</code>.</li>
+  </ol>
+  <pre><code>var product = await db.Products.FirstAsync(p =&gt; p.Id == 7);   // state: Unchanged (snapshot taken)
+product.Price = 499;                                            // state: Modified (detected at save)
+await db.SaveChangesAsync();                                    // UPDATE Products SET Price = 499 WHERE Id = 7
+
+db.Products.Add(new Product { Name = "Pen" });                  // state: Added
+db.Products.Remove(product);                                    // state: Deleted</code></pre>
+
+  <h2 id="asnotracking">3. AsNoTracking<a class="anchor" href="#asnotracking" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><code>AsNoTracking()</code> tells EF Core not to track the returned entities. The query is <strong>faster</strong> and uses <strong>less memory</strong>.</li>
+    <li>Use it for <strong>read-only</strong> queries: lists, reports, search results, API GET endpoints.</li>
+    <li>Entities returned this way cannot be saved with <code>SaveChanges()</code> unless they are attached again.</li>
+    <li>If the result has the same entity many times (for example the same Customer in many Orders), <code>AsNoTracking</code> creates separate copies. <code>AsNoTrackingWithIdentityResolution()</code> fixes this.</li>
+    <li>Projections (<code>Select</code> into a DTO or anonymous type) are not tracked, and fetch only the needed columns. This is often the best choice for read endpoints.</li>
+    <li>You can set it as the default: <code>UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)</code>, and use <code>AsTracking()</code> only when updating.</li>
+  </ol>
+  <pre><code>var list = await db.Orders
+    .AsNoTracking()
+    .Where(o =&gt; o.CustomerId == id)
+    .Select(o =&gt; new OrderListDto(o.Id, o.Total, o.Status))   // only 3 columns, no tracking
+    .ToListAsync();</code></pre>
+
+  <h2 id="n-1-problem-and-loading-strategies">4. N+1 Problem and Loading Strategies<a class="anchor" href="#n-1-problem-and-loading-strategies" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="N+1 vs single query"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-label="N+1 vs single query" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="190" y="22" text-anchor="middle" font-size="13" font-weight="bold" fill="#222"><tspan x="190" dy="0">N+1 (lazy loading in a loop)</tspan></text><rect x="20" y="80" width="80" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="60.0" y="106.2" font-weight="normal">App</tspan></text><rect x="260" y="80" width="100" height="44" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="310.0" y="106.2" font-weight="normal">Database</tspan></text><line x1="100" y1="92" x2="260" y2="92" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="180.0" y="84.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="180.0" dy="0">1 query: SELECT orders</tspan></text><line x1="100" y1="112" x2="260" y2="112" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="180.0" y="126.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="180.0" dy="0">+ 100 queries:</tspan><tspan x="180.0" dy="14">SELECT customer WHERE Id = ?</tspan></text><text x="190" y="196" text-anchor="middle" font-size="13" font-weight="bold" fill="#c03030"><tspan x="190" dy="0">101 round trips</tspan></text><text x="570" y="22" text-anchor="middle" font-size="13" font-weight="bold" fill="#222"><tspan x="570" dy="0">Include() or Select() projection</tspan></text><rect x="420" y="80" width="80" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="460.0" y="106.2" font-weight="normal">App</tspan></text><rect x="650" y="80" width="100" height="44" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="700.0" y="106.2" font-weight="normal">Database</tspan></text><line x1="500" y1="102" x2="650" y2="102" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="575.0" y="94.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="575.0" dy="0">1 query with JOIN</tspan></text><text x="570" y="196" text-anchor="middle" font-size="13" font-weight="bold" fill="#2f7a45"><tspan x="570" dy="0">1 round trip</tspan></text></svg><figcaption>Diagram: N+1 makes one query for the list and one more for each item. Eager loading or a projection needs one query.</figcaption></figure>
+  <ol>
+    <li><strong>N+1 problem:</strong> 1 query loads N parent rows, and then N more queries load the related data, one query for each parent. Total = N + 1 database calls, which is very slow because of the network round trips.</li>
+    <li>It usually appears when we loop over a list and touch a navigation property (<code>order.Customer.Name</code>), especially with <strong>lazy loading</strong> enabled.</li>
+    <li><strong>Eager loading</strong> – <code>Include</code> / <code>ThenInclude</code>: load related data in the same query (using a JOIN). Best when you know you need it.</li>
+    <li><strong>Lazy loading</strong> – related data is loaded automatically when you access the property. Needs proxies and <code>virtual</code> properties (<code>UseLazyLoadingProxies</code>). It is off by default. It hides database calls and is the main cause of N+1, so avoid it in web APIs.</li>
+    <li><strong>Explicit loading</strong> – you load related data on purpose with <code>db.Entry(order).Collection(o =&gt; o.Items).Load()</code>. Good when the data is needed only in some cases.</li>
+    <li><strong>Projection</strong> (<code>Select</code> to a DTO) is often best: it creates one query with only the needed columns, and can include related data.</li>
+    <li><strong>Cartesian explosion:</strong> including several collections in one query repeats rows (an order with 10 items and 5 payments returns 50 rows). Use <code>AsSplitQuery()</code> to run one query per collection, which is usually faster for big data.</li>
+    <li>Find N+1 by logging the generated SQL (<code>LogTo(Console.WriteLine)</code> or <code>EnableSensitiveDataLogging</code> in development) and counting queries.</li>
+  </ol>
+  <pre><code>// BAD: 1 query for orders + 100 queries for customers (N+1)
+var orders = await db.Orders.Take(100).ToListAsync();
+foreach (var o in orders) Console.WriteLine(o.Customer.Name);   // lazy load each time
+
+// GOOD 1: eager loading - 1 query with a JOIN
+var orders1 = await db.Orders.Include(o =&gt; o.Customer).Take(100).ToListAsync();
+
+// GOOD 2: projection - 1 query, only the needed columns
+var rows = await db.Orders.Take(100).Select(o =&gt; new { o.Id, CustomerName = o.Customer.Name }).ToListAsync();</code></pre>
+  <table>
+    <thead><tr><th>Strategy</th><th>Queries</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td>Eager (<code>Include</code>)</td><td>1 (or a few with split query)</td><td>You always need the related data</td></tr>
+      <tr><td>Explicit (<code>Load</code>)</td><td>1 extra when you call it</td><td>Related data is needed only sometimes</td></tr>
+      <tr><td>Lazy</td><td>1 per access (N+1 risk)</td><td>Rarely. Small tools or prototypes</td></tr>
+      <tr><td>Projection (<code>Select</code>)</td><td>1</td><td>Read endpoints, lists, reports</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="migrations">5. Migrations<a class="anchor" href="#migrations" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A migration is a C# file that describes a change of the database schema (<code>Up</code> to apply it, <code>Down</code> to undo it). Migrations keep the database in sync with the model, and are stored in Git.</li>
+    <li>EF Core also keeps a <strong>model snapshot</strong> file, which it compares with the current model to calculate the next migration.</li>
+    <li>The <code>__EFMigrationsHistory</code> table in the database records which migrations are already applied.</li>
+    <li>Commands: <code>dotnet ef migrations add AddOrderStatus</code>, <code>dotnet ef database update</code>, <code>dotnet ef migrations script</code>, <code>dotnet ef migrations remove</code> (removes the last, not-yet-applied migration).</li>
+    <li><strong>Always read the generated migration.</strong> For example, renaming a property may be generated as drop column + add column, which loses data. Fix it manually with <code>RenameColumn</code>.</li>
+    <li><strong>Production deployment:</strong> prefer an <strong><a class="xref" href="message_queues_and_events.html#idempotency">idempotent</a> SQL script</strong> (<code>dotnet ef migrations script --idempotent</code>), reviewed and run in the pipeline, or a <strong>migration bundle</strong> (<code>dotnet ef migrations bundle</code>).</li>
+    <li>Avoid calling <code>db.Database.Migrate()</code> at startup in a multi-instance deployment. Several instances may try to migrate at the same time, and the app needs high permissions on the database.</li>
+    <li>For zero-downtime deployments, make schema changes <strong>backward compatible</strong>: add the new column first, deploy the code, and remove the old column in a later release (expand and contract).</li>
+    <li>Seed data with <code>HasData</code> for small reference data.</li>
+  </ol>
+  <pre><code>dotnet tool install --global dotnet-ef
+dotnet ef migrations add AddOrderStatus
+dotnet ef database update
+dotnet ef migrations script --idempotent -o deploy.sql</code></pre>
+
+  <h2 id="transactions-and-concurrency-optimistic-pessimistic">6. Transactions and Concurrency (Optimistic / Pessimistic)<a class="anchor" href="#transactions-and-concurrency-optimistic-pessimistic" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><code>SaveChanges()</code> runs all pending changes in <strong>one transaction</strong> automatically. Either everything is saved or nothing is.</li>
+    <li>For several <code>SaveChanges</code> calls or for raw SQL in one unit, use an explicit transaction: <code>await using var tx = await db.Database.BeginTransactionAsync();</code> and then <code>CommitAsync()</code>.</li>
+    <li>Transient errors (network problems, Azure SQL <a class="xref" href="high_availability_and_fault_tolerance.html#redundancy-and-failover">failover</a>) are handled by an <strong>execution strategy</strong> (<code>EnableRetryOnFailure</code>). With retries, put the whole transaction inside <code>strategy.ExecuteAsync(...)</code>.</li>
+    <li><strong>Concurrency problem:</strong> two users load the same row, both change it, and the second save overwrites the first without knowing (a <strong>lost update</strong>).</li>
+    <li><strong>Optimistic concurrency</strong> assumes conflicts are rare. We add a <strong>concurrency token</strong> (a <code>rowversion</code> column, <code>[Timestamp]</code> or <code>[ConcurrencyCheck]</code>). EF adds it to the WHERE clause of the UPDATE. If 0 rows are changed, someone else updated the row, and EF throws <code>DbUpdateConcurrencyException</code>. No locks are held, so it scales well. We then reload and ask the user, merge, or retry.</li>
+    <li><strong>Pessimistic concurrency</strong> assumes conflicts are likely. We lock the row when we read it, so nobody else can change it until we finish. EF Core has no built-in feature, so we use a transaction with raw SQL such as <code>SELECT ... WITH (UPDLOCK, ROWLOCK)</code> (SQL Server) or <code>FOR UPDATE</code> (PostgreSQL). It blocks other users and can cause deadlocks, so keep the transaction very short.</li>
+    <li>For simple bulk changes, <code>ExecuteUpdateAsync</code> and <code>ExecuteDeleteAsync</code> (EF Core 7+) run a single SQL command without loading the entities. Example: <code>db.Products.Where(p =&gt; p.Stock == 0).ExecuteDeleteAsync()</code>.</li>
+  </ol>
+  <pre><code>public class Product
+{
+    public int Id { get; set; }
+    public decimal Price { get; set; }
+    [Timestamp] public byte[] RowVersion { get; set; } = default!;      // optimistic concurrency token
+}
+
+try
+{
+    product.Price = 499;
+    await db.SaveChangesAsync();          // UPDATE ... WHERE Id = 7 AND RowVersion = @original
+}
+catch (DbUpdateConcurrencyException)
+{
+    // someone else changed the row: reload and show "This product was changed by another user"
+}
+
+// explicit transaction (pessimistic lock on one row)
+await using var tx = await db.Database.BeginTransactionAsync();
+var stock = await db.Stocks.FromSqlInterpolated(
+    $"SELECT * FROM Stocks WITH (UPDLOCK, ROWLOCK) WHERE ProductId = {id}").SingleAsync();
+stock.Quantity -= 1;
+await db.SaveChangesAsync();
+await tx.CommitAsync();</code></pre>
+  <table>
+    <thead><tr><th>Optimistic</th><th>Pessimistic</th></tr></thead>
+    <tbody>
+      <tr><td>No lock. Check version when saving</td><td>Lock the row when reading</td></tr>
+      <tr><td>Scales well, no blocking</td><td>Blocks others, deadlock risk</td></tr>
+      <tr><td>Conflict is detected late and must be handled</td><td>Conflict is prevented</td></tr>
+      <tr><td>Good when conflicts are rare (product edit, profile edit)</td><td>Good when conflicts are frequent and costly (last item in stock, seat booking)</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="examples-in-detail">7. Examples in Detail<a class="anchor" href="#examples-in-detail" aria-label="Link to this section">#</a></h2>
+  <p><strong>Example 1 – N+1 on an Orders page</strong></p>
+  <ol>
+    <li>An admin page shows 100 orders with the customer name. The code loads <code>db.Orders.Take(100)</code> and the view reads <code>order.Customer.Name</code>. Lazy loading is on.</li>
+    <li>EF runs 1 query for the orders and then 100 small queries, one for each customer. 101 round trips x 2 ms = about 200 ms of waiting. With a remote database (10 ms each) it becomes 1 second.</li>
+    <li>Fix: use <code>Select(o =&gt; new OrderRow(o.Id, o.Customer.Name, o.Total))</code>. It becomes a single query with a JOIN, and it takes a few milliseconds. The page is also lighter because only 3 columns are loaded.</li>
+  </ol>
+  <p><strong>Example 2 – Two admins edit the same product price</strong></p>
+  <ol>
+    <li>Asha opens product 7 (price 500, RowVersion = V1). Ravi also opens it (V1).</li>
+    <li>Asha saves price 450. The UPDATE succeeds (<code>WHERE Id = 7 AND RowVersion = V1</code>). The version becomes V2.</li>
+    <li>Ravi saves price 520 with V1. The UPDATE finds no row with V1, so 0 rows change, and EF throws <code>DbUpdateConcurrencyException</code>.</li>
+    <li>The application shows: "This product was changed by someone else. Current price: 450. Do you want to overwrite or reload?" No update is silently lost.</li>
+  </ol>
+  <p><strong>Example 3 – Making a list endpoint fast</strong></p>
+  <ul>
+    <li>Before: <code>db.Customers.Include(c =&gt; c.Orders).ToList()</code> loads all columns of all customers and all their orders, with tracking. 200 MB of memory and 3 seconds.</li>
+    <li>After: <code>db.Customers.AsNoTracking().OrderBy(c =&gt; c.Name).Skip(0).Take(50).Select(c =&gt; new CustomerRow(c.Id, c.Name, c.Orders.Count)).ToListAsync()</code>. Only 50 rows, 3 columns, no tracking, a count computed by the database. A few milliseconds.</li>
+  </ul>
+  <p><strong>Example 4 – Safe production migration</strong></p>
+  <ol>
+    <li>Release 1: add the new nullable column <code>Phone</code>. The old code still works.</li>
+    <li>Release 2: new code writes to <code>Phone</code> and reads from it. A script fills old rows.</li>
+    <li>Release 3: if needed, make it NOT NULL, and remove the old column.</li>
+    <li>The pipeline generates an idempotent script, a DBA reviews it, and it runs before the new application version is started. No downtime.</li>
+  </ol>
+
+  <hr>
+  <p><strong>Important interview point:</strong> DbContext is scoped and not thread-safe. Use AsNoTracking and projections for reads, fix N+1 with Include or Select, handle concurrency with a RowVersion token (optimistic) in most cases, and deploy migrations as reviewed scripts.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_aspnet_core.html">&larr; ASP.NET Core</a> &nbsp;|&nbsp; <a href="dotnet_sql_and_data.html">SQL and Data &rarr;</a></nav>
+</body>
+</html>

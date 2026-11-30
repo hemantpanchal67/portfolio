@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Request Flow, Tracing and Troubleshooting – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">&larr; Observability and Monitoring</a> &nbsp;|&nbsp; <a href="storage_systems.html">Storage Systems &rarr;</a></nav>
+  <h1>Request Flow, Tracing and Troubleshooting – Notes</h1>
+  <p>Follow one request from the user's phone to the database and back, see it with <a class="xref" href="observability_and_monitoring.html#distributed-tracing">distributed tracing</a>, and find the cause when something goes wrong.</p>
+
+  <h2 id="the-complete-request-flow">1. The Complete Request Flow<a class="anchor" href="#the-complete-request-flow" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Complete request flow"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 290" role="img" aria-label="Complete request flow" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="10" y="30" width="80" height="46" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="50.0" y="49.7" font-weight="bold">Client</tspan><tspan x="50.0" y="64.7" font-weight="normal">(app)</tspan></text><rect x="130" y="30" width="110" height="46" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="185.0" y="49.7" font-weight="bold">Front Door</tspan><tspan x="185.0" y="64.7" font-weight="normal">+ WAF</tspan></text><rect x="280" y="30" width="110" height="46" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="335.0" y="49.7" font-weight="bold">API</tspan><tspan x="335.0" y="64.7" font-weight="normal">Management</tspan></text><rect x="430" y="30" width="90" height="46" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="475.0" y="57.2" font-weight="normal">Ingress</tspan></text><rect x="560" y="30" width="110" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="615.0" y="49.7" font-weight="bold">Loan API</tspan><tspan x="615.0" y="64.7" font-weight="normal">(Pod)</tspan></text><rect x="10" y="110" width="80" height="34" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="50.0" y="131.2" font-weight="normal">DNS</tspan></text><line x1="50" y1="76" x2="50" y2="110" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><line x1="90" y1="53" x2="130" y2="53" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="240" y1="53" x2="280" y2="53" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="390" y1="53" x2="430" y2="53" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="520" y1="53" x2="560" y2="53" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="190" y="150" width="100" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="240.0" y="169.85" font-weight="bold">KYC</tspan><tspan x="240.0" y="183.85" font-weight="normal">service</tspan></text><line x1="615" y1="76" x2="240.0" y2="150" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="310" y="150" width="110" height="46" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5" stroke-dasharray="5 4"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="365.0" y="169.85" font-weight="bold">Credit bureau</tspan><tspan x="365.0" y="183.85" font-weight="normal">(external)</tspan></text><line x1="615" y1="76" x2="365.0" y2="150" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="440" y="150" width="80" height="46" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="480.0" y="169.85" font-weight="bold">Redis</tspan><tspan x="480.0" y="183.85" font-weight="normal">cache</tspan></text><line x1="615" y1="76" x2="480.0" y2="150" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="540" y="150" width="90" height="46" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="585.0" y="176.85" font-weight="normal">Azure SQL</tspan></text><line x1="615" y1="76" x2="585.0" y2="150" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="650" y="150" width="90" height="46" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="695.0" y="169.85" font-weight="bold">Service</tspan><tspan x="695.0" y="183.85" font-weight="normal">Bus</tspan></text><line x1="615" y1="76" x2="695.0" y2="150" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="380" y="225" text-anchor="middle" font-size="12" font-weight="bold" fill="#2f6fb0"><tspan x="380" dy="0">traceparent header (trace id) is passed on every call. Each hop adds a timed span.</tspan></text><text x="380" y="250" text-anchor="middle" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="380" dy="0">Response travels back through the same hops. Timeouts should shrink from the client to the dependency.</tspan></text></svg><figcaption>Diagram: one request through the platform. The trace id (traceparent header) travels with every call.</figcaption></figure>
+  <p>A request passes many hops. Each hop adds time and each hop can fail. Knowing the path is the first step of any investigation.</p>
+  <table>
+    <thead><tr><th>#</th><th>Hop</th><th>What happens</th><th>Typical problems</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Client (browser, mobile app)</td><td>Builds the request, adds the token, starts a trace id (or the first server does)</td><td>Old app version, bad network, client timeout, CORS error</td></tr>
+      <tr><td>2</td><td><a class="xref" href="cdn_and_networking.html#dns">DNS</a></td><td>Name to IP address, <a class="xref" href="caching.html#about-caching">cached</a> by the browser, OS and resolvers</td><td>Wrong or stale record, slow DNS, expired TTL change not yet visible</td></tr>
+      <tr><td>3</td><td><a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a> and edge (<a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a>, <a class="xref" href="azure_cloud.html#networking">Front Door</a>, WAF)</td><td>TLS handshake, WAF rules, static content from cache, routes to the nearest healthy region</td><td>Expired certificate, WAF false positive (403), cache serving old content</td></tr>
+      <tr><td>4</td><td><a class="xref" href="load_balancing.html#about-load-balancer">Load balancer</a> / <a class="xref" href="securing_microservices.html#api-gateway-security">API gateway</a></td><td>Authentication, <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limit</a>, routing, request size limit, picks a backend</td><td>429 rate limit, 401 invalid token, 502/504 backend not reachable or too slow, wrong route</td></tr>
+      <tr><td>5</td><td>Ingress and Service (<a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a>)</td><td>Host and path rules, Service picks a ready Pod (<a class="xref" href="service_discovery_and_service_mesh.html#the-service-discovery-problem">service discovery</a>)</td><td>No ready Pods (503), selector mismatch, NetworkPolicy block</td></tr>
+      <tr><td>6</td><td>Application (<a class="xref" href="dotnet_aspnet_core.html#middleware-pipeline-and-order">middleware</a>, then controller)</td><td>Exception handler, authentication, authorization, <a class="xref" href="dotnet_aspnet_core.html#routing-and-model-binding">model binding</a>, business logic</td><td>Unhandled exception (500), validation (400), thread pool starvation, slow code</td></tr>
+      <tr><td>7</td><td>Downstream calls (services, cache, database, queue, external APIs)</td><td>Often the largest part of the time. Each call uses discovery, <a class="xref" href="securing_microservices.html#service-to-service-authentication">mTLS</a>, timeouts and retries</td><td>Slow query, lock waits, connection pool exhaustion, cache miss storm, third-party outage, retry storm</td></tr>
+      <tr><td>8</td><td>Response</td><td>Travels back through every hop. Compression and caching headers applied</td><td>Large payload, missing compression, response buffering, client closed the connection</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="end-to-end-distributed-tracing">2. End-to-End (Distributed) Tracing<a class="anchor" href="#end-to-end-distributed-tracing" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>In a <a class="xref" href="microservices.html#monolithic-vs-microservices">monolith</a>, one stack trace shows the whole call. In <a class="xref" href="microservices.html#about-microservices">microservices</a>, one user action touches many services, so no single log shows the full story. <strong>Distributed tracing</strong> connects them.</li>
+    <li>A <strong>trace</strong> is the whole journey of one request. It is made of <strong>spans</strong>. A span is one timed operation (an incoming request, an outgoing HTTP call, a SQL command, a message publish). Spans have a <strong>parent</strong>, so they form a tree.</li>
+    <li>The <strong>trace id</strong> is created at the entry point. Every span has its own <strong>span id</strong> and records its parent span id.</li>
+    <li><strong>Context propagation:</strong> the trace id travels with the request in a header. The standard is <strong>W3C Trace Context</strong>: <code>traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01</code> (version, trace id, parent span id, flags). .NET and <a class="xref" href="observability_and_monitoring.html#logging">OpenTelemetry</a> read and write it automatically for <code>HttpClient</code> and ASP.NET Core.</li>
+    <li>For <strong>messaging</strong> (<a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>, <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a>, <a class="xref" href="message_queues_and_events.html#about-message-queue">RabbitMQ</a>), the trace context must be put into the message properties by the producer, and read by the consumer. The Azure SDK and most OpenTelemetry instrumentations do this. Without it, the trace breaks at the queue.</li>
+    <li><strong>Baggage</strong> carries small key-value data (for example a tenant id) along with the trace. Never put secrets or personal data in it.</li>
+    <li><strong>Sampling:</strong> storing every trace is expensive. <em>Head sampling</em> decides at the start (for example keep 5%). <em>Tail sampling</em> decides at the end, so it can keep every trace with an error or high latency. Always keep errors and slow requests.</li>
+    <li><strong>Link traces and logs:</strong> write the trace id in every log line. Then you can jump from a slow span to the logs of that exact request.</li>
+    <li>Tools: <strong>OpenTelemetry</strong> (instrumentation standard), <strong><a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a></strong> (Azure), Jaeger, Zipkin and Grafana Tempo (backends). See the DevOps note for the setup code.</li>
+  </ol>
+  <pre><code>// custom span for an important business step
+private static readonly ActivitySource Source = new("Lending.Origination");
+
+public async Task&lt;Score&gt; GetCreditScoreAsync(Applicant a)
+{
+    using var activity = Source.StartActivity("credit-bureau.call");
+    activity?.SetTag("applicant.segment", a.Segment);       // useful, non-sensitive tag
+    var score = await _bureau.FetchAsync(a.Pan);              // never put the PAN itself in a tag
+    activity?.SetTag("score.band", score.Band);
+    return score;
+}</code></pre>
+
+  <h2 id="reading-a-trace">3. Reading a Trace<a class="anchor" href="#reading-a-trace" aria-label="Link to this section">#</a></h2>
+  <p>Example: <code>POST /loan-applications</code> takes 780 ms. The trace waterfall shows where the time went.</p>
+  <table>
+    <thead><tr><th>Span</th><th>Start (ms)</th><th>Duration (ms)</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>api-gateway: POST /loan-applications</td><td>0</td><td>780</td><td>Whole request</td></tr>
+      <tr><td>loan-api: handle request</td><td>5</td><td>765</td><td>Parent of the spans below</td></tr>
+      <tr><td>&nbsp;&nbsp;<a class="xref" href="caching.html#local-cache-vs-distributed-cache">redis</a>: get product rules</td><td>8</td><td>2</td><td>Cache hit</td></tr>
+      <tr><td>&nbsp;&nbsp;kyc-service: verify</td><td>12</td><td>140</td><td>Called in sequence</td></tr>
+      <tr><td>&nbsp;&nbsp;credit-bureau (external HTTP)</td><td>155</td><td>520</td><td><strong>Slowest span: the critical path</strong></td></tr>
+      <tr><td>&nbsp;&nbsp;sql: INSERT LoanApplications</td><td>680</td><td>25</td><td>Fast</td></tr>
+      <tr><td>&nbsp;&nbsp;servicebus: publish ApplicationSubmitted</td><td>710</td><td>8</td><td>Fast</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>Find the <strong>longest span on the critical path</strong>. Here, the external credit bureau takes 520 of 780 ms.</li>
+    <li>Look for <strong>gaps</strong> (time between spans with no child). A gap means waiting in the application itself: thread pool starvation, a lock, or work that is not instrumented.</li>
+    <li>Look for <strong>sequential calls that could be parallel</strong>. KYC and the bureau call are independent. Running them with <code>Task.WhenAll</code> would save about 140 ms.</li>
+    <li>Look for <strong>repeated spans</strong> (many identical SQL spans = an <a class="xref" href="dotnet_entity_framework_core.html#n-1-problem-and-loading-strategies">N+1</a> problem), <strong>retries</strong> (the same call 3 times) and <strong>errors</strong> marked in red.</li>
+  </ol>
+
+  <h2 id="metrics-logs-and-traces-together">4. Metrics, Logs and Traces Together<a class="anchor" href="#metrics-logs-and-traces-together" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Signal</th><th>Question it answers</th><th>Use it to</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Metrics</strong></td><td>Is something wrong? How big, since when?</td><td>Detect and alert: error rate, p95 latency, queue length, CPU, memory</td></tr>
+      <tr><td><strong>Traces</strong></td><td>Where is the problem in the chain?</td><td>Locate the slow or failing service or dependency</td></tr>
+      <tr><td><strong>Logs</strong></td><td>Why did it happen?</td><td>Read the exception, the input and the decision inside that component</td></tr>
+    </tbody>
+  </table>
+  <p>The usual path is: an alert from <strong>metrics</strong> → open a failing <strong>trace</strong> → read the <strong>logs</strong> with the same trace id.</p>
+
+  <h2 id="a-troubleshooting-method">5. A Troubleshooting Method<a class="anchor" href="#a-troubleshooting-method" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Define the symptom and the scope.</strong> What exactly fails (error, slow, wrong data)? Which users, endpoints, regions, versions? Since when? All requests or some? Write it down.</li>
+    <li><strong>Check what changed.</strong> Deployment, configuration, feature flag, certificate renewal, infrastructure change, traffic pattern, upstream or third-party change. Most incidents follow a change.</li>
+    <li><strong>Look at the dashboards.</strong> Request rate, error rate and duration (RED) of the service. Resource saturation (CPU, memory, connections, threads, queue length). Compare with the same time last week.</li>
+    <li><strong>Pick one failing request</strong> and get its trace id (from the error response, the client, or a failed-requests query).</li>
+    <li><strong>Find the hop</strong> that fails or is slow in the trace. Is it the edge, the gateway, the app, or one dependency?</li>
+    <li><strong>Read the logs of that hop</strong> for the trace id. Read Kubernetes events and Pod status if it is a platform problem.</li>
+    <li><strong>Check the dependency's health</strong> (database, cache, queue, external API): its own metrics, connection counts, locks, throttling, status page.</li>
+    <li><strong>Mitigate first, then fix the root cause.</strong> Roll back the release, switch off a feature flag, scale out, fail over, or add a temporary rate limit. Restoring service comes before finding the perfect explanation.</li>
+    <li><strong>Verify and communicate.</strong> Confirm that metrics returned to normal, tell the stakeholders, and write a short blameless post-incident review with actions (alert, test, runbook).</li>
+  </ol>
+
+  <h2 id="where-to-look-by-symptom">6. Where to Look by Symptom<a class="anchor" href="#where-to-look-by-symptom" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Symptom</th><th>Likely causes</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>Sudden spike of 5xx</td><td>Bad release, dependency down, config or secret change</td><td>Deployment time vs error time, exception logs, dependency spans. Roll back if it matches a release</td></tr>
+      <tr><td>Timeouts (client timeout, 504)</td><td>Slow dependency, thread pool starvation, DB lock, timeout settings that do not match along the chain</td><td>Trace waterfall, DB waits and blocking, thread count and queue, timeout values at each hop (inner should be shorter than outer)</td></tr>
+      <tr><td>502 / 503 from gateway or ingress</td><td>No healthy backend, Pods restarting, readiness failing, wrong port</td><td><code>kubectl get pods,endpoints</code>, probes, Pod events, backend health in the gateway</td></tr>
+      <tr><td>429 Too Many Requests</td><td>Rate limit reached, a retry storm, or a bot</td><td>Gateway analytics by client or IP, retry settings on callers</td></tr>
+      <tr><td>Slow only for some users or one region</td><td>Large data for those users, missing index for a query shape, a cold cache, a regional problem, a bad node</td><td>Compare traces of slow and fast users, split metrics by region and by node</td></tr>
+      <tr><td>Only p99 is bad</td><td>GC pauses, lock contention, cold starts, a rare slow query</td><td>GC counters, wait stats, slow query log</td></tr>
+      <tr><td>"Timeout expired. The timeout period elapsed prior to obtaining a connection from the pool"</td><td>Connection pool exhausted: connections not disposed, slow queries holding connections, pool too small, too many instances</td><td>Pool counters, long-running queries, missing <code>using</code> or <code>await</code>, total connections vs database limit</td></tr>
+      <tr><td>Everything is slow, CPU low, many requests waiting</td><td>Thread pool starvation from blocking calls (<code>.Result</code>, <code>.Wait()</code>, sync I/O)</td><td><code>dotnet-counters</code>: thread pool queue length; stack dump of threads</td></tr>
+      <tr><td>Memory grows, then Pod restarts</td><td>Memory leak, limit too low</td><td>GC counters, <code>OOMKilled</code>, heap dumps (see the <a class="xref" href="dotnet_garbage_collection.html#how-allocation-and-collection-work">Garbage Collection</a> note)</td></tr>
+      <tr><td>Queue backlog grows</td><td>Consumers slow or down, poison message loop, too few consumers</td><td>Consumer logs and <a class="xref" href="message_queues_and_events.html#failure-handling">DLQ</a>, message age, scale rules (KEDA)</td></tr>
+      <tr><td>Certificate or TLS errors</td><td>Expired certificate, wrong chain, wrong hostname, TLS version mismatch</td><td><code>openssl s_client -connect host:443</code>, certificate expiry dates, <a class="xref" href="securing_microservices.html#secrets-management">Key Vault</a> renewals</td></tr>
+      <tr><td>Works in test, fails in production</td><td>Config or secret difference, network rules and private endpoints, data volume, different identity permissions</td><td>Compare configuration, firewall and NSG rules, <a class="xref" href="securing_microservices.html#authorization">RBAC</a> and <a class="xref" href="azure_cloud.html#identity-and-security">Managed Identity</a> permissions</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="useful-commands-and-queries">7. Useful Commands and Queries<a class="anchor" href="#useful-commands-and-queries" aria-label="Link to this section">#</a></h2>
+  <pre><code># Is DNS right?  Is the TLS certificate valid?  How long does each phase take?
+nslookup api.lender.example
+openssl s_client -connect api.lender.example:443 -servername api.lender.example &lt; /dev/null | openssl x509 -noout -dates
+curl -s -o /dev/null -w "dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total}\n" https://api.lender.example/health
+
+# Kubernetes
+kubectl get pods -n lending -o wide
+kubectl describe pod loan-api-7d9f-abc -n lending      # read the Events at the bottom
+kubectl logs loan-api-7d9f-abc -n lending --previous   # logs of the crashed container
+kubectl get events -n lending --sort-by=.lastTimestamp
+kubectl top pods -n lending</code></pre>
+  <pre><code>// KQL in Application Insights / Log Analytics
+
+// 1) the whole story of one request, across services
+union requests, dependencies, traces, exceptions
+| where operation_Id == "4bf92f3577b34da6a3ce929d0e0e4736"
+| order by timestamp asc
+
+// 2) which dependency is slowest in the last hour?
+dependencies
+| where timestamp &gt; ago(1h)
+| summarize p95 = percentile(duration, 95), calls = count(), failures = countif(success == false) by target
+| order by p95 desc</code></pre>
+
+  <h2 id="http-status-codes-who-returned-it">8. HTTP Status Codes: Who Returned It?<a class="anchor" href="#http-status-codes-who-returned-it" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Code</th><th>Usual meaning</th><th>Who often returns it</th></tr></thead>
+    <tbody>
+      <tr><td>400 / 422</td><td>Bad or invalid request</td><td>Application validation, gateway schema validation</td></tr>
+      <tr><td>401 / 403</td><td>Not authenticated / not allowed</td><td>Gateway, application, or WAF (403)</td></tr>
+      <tr><td>404</td><td>Route or resource not found</td><td>Gateway or ingress (no route), application (no record)</td></tr>
+      <tr><td>408 / 499</td><td>Request timeout / client closed the connection</td><td>Server or proxy (499 is a proxy log code)</td></tr>
+      <tr><td>429</td><td>Rate limit</td><td>Gateway, application, or a third party</td></tr>
+      <tr><td>500</td><td>Unhandled error in the application</td><td>Application</td></tr>
+      <tr><td>502</td><td>Bad gateway: invalid answer or connection refused from the backend</td><td>Proxy, ingress, gateway</td></tr>
+      <tr><td>503</td><td>Service unavailable: no healthy backend, or overloaded</td><td>Proxy, ingress, or the application itself</td></tr>
+      <tr><td>504</td><td>Gateway timeout: backend too slow</td><td>Proxy, ingress, gateway</td></tr>
+    </tbody>
+  </table>
+  <p>Tip: a 5xx with a <strong>very short</strong> duration usually means "could not connect" (a down or unready backend). A 5xx exactly at a round number (30 s, 60 s) usually means a <strong>timeout</strong> somewhere.</p>
+
+  <h2 id="good-practices-that-make-troubleshooting-easy">9. Good Practices That Make Troubleshooting Easy<a class="anchor" href="#good-practices-that-make-troubleshooting-easy" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>One trace id everywhere:</strong> in every log line, every metric exemplar, and in the error response to the client (ASP.NET Core <code>ProblemDetails</code> includes a <code>traceId</code>). Support can then ask the user for that id.</li>
+    <li><strong>Structured logs</strong> with named fields, with the service name, version, environment and trace id added automatically.</li>
+    <li><strong>Consistent timeouts:</strong> client timeout is longer than the gateway timeout, which is longer than the service timeout, which is longer than the dependency timeout. Otherwise the outer layer gives up while inner layers still work (wasted work).</li>
+    <li><strong>Health and version endpoints</strong> that show the build version, so you can see what is running.</li>
+    <li><strong>Runbooks</strong> for known alerts with the first three checks and the mitigation.</li>
+    <li><strong>Test the failure:</strong> chaos and game days prove that alerts fire and that people know the steps.</li>
+    <li>Never log secrets, tokens or personal data. Mask them.</li>
+  </ol>
+
+  <hr>
+  <p><strong>Important interview point:</strong> use metrics to detect, traces to locate and logs to explain, all joined by one trace id. Troubleshoot in a fixed order: scope, recent changes, dashboards, one failing trace, the failing hop, its logs, its dependency. Mitigate first, then find the root cause.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">&larr; Observability and Monitoring</a> &nbsp;|&nbsp; <a href="storage_systems.html">Storage Systems &rarr;</a></nav>
+</body>
+</html>

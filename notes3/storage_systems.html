@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Storage Systems – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="request_flow_and_troubleshooting.html">&larr; Request Flow, Tracing and Troubleshooting</a> &nbsp;|&nbsp; <a href="search_and_indexing.html">Search and Indexing &rarr;</a></nav>
+  <h1>Storage Systems – Notes</h1>
+
+  <h2 id="about-storage">1. About Storage<a class="anchor" href="#about-storage" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Data can be stored in different ways. The right type depends on the kind of data and how it is accessed.</li>
+    <li>Three main types: Block storage, File storage and Object storage.</li>
+    <li>Do not store big files (images, videos, PDFs) inside the database. Store them in object storage and keep only the URL in the database.</li>
+  </ol>
+
+  <h2 id="block-file-and-object-storage">2. Block, File and Object Storage<a class="anchor" href="#block-file-and-object-storage" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Type</th><th>How data is stored</th><th>Used for</th><th>Examples</th></tr></thead>
+    <tbody>
+      <tr><td>Block</td><td>Raw fixed-size blocks, attached to a server like a hard disk</td><td>Databases, virtual machine disks. Very fast.</td><td>Azure Managed Disks, AWS EBS</td></tr>
+      <tr><td>File</td><td>Files in folders, shared over a network</td><td>Shared folders, legacy applications</td><td>Azure Files, NFS, AWS EFS</td></tr>
+      <tr><td>Object</td><td>Each file is an object with a key, data and metadata, in a flat structure</td><td>Images, videos, backups, logs, static files. Huge scale, cheap.</td><td>Azure Blob Storage, AWS S3</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="object-storage-basics">3. Object Storage Basics<a class="anchor" href="#object-storage-basics" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Data is stored in <a class="xref" href="docker_containers.html#about-containers">containers</a> (buckets). Each object has a unique key.</li>
+    <li>Accessed through HTTP API. Not like a normal file system.</li>
+    <li>Almost unlimited size and very durable, because data is copied in many places.</li>
+    <li>Objects are usually replaced as a whole, not edited in the middle.</li>
+    <li>Storage tiers lower the cost for old data: Hot (frequent), Cool (rare), Archive (almost never).</li>
+    <li>Lifecycle rules can move or delete old files automatically.</li>
+  </ol>
+
+  <h2 id="uploading-large-files">4. Uploading Large Files<a class="anchor" href="#uploading-large-files" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Direct upload with signed URL"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-label="Direct upload with signed URL" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="95" width="110" height="54" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="75.0" y="126.2" font-weight="normal">Client</tspan></text><rect x="330" y="15" width="150" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="405.0" y="44.2" font-weight="normal">API server</tspan></text><rect x="330" y="175" width="150" height="50" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="405.0" y="196.7" font-weight="bold">Blob / Object</tspan><tspan x="405.0" y="211.7" font-weight="normal">Storage</tspan></text><rect x="590" y="175" width="140" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="660.0" y="196.7" font-weight="bold">Function /</tspan><tspan x="660.0" y="211.7" font-weight="normal">worker</tspan></text><line x1="130" y1="105" x2="330" y2="35" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="190.0" y="60.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="190.0" dy="0">1. ask for upload URL</tspan></text><line x1="330" y1="52" x2="130" y2="122" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="275.0" y="109.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="275.0" dy="0">2. short-lived signed URL</tspan></text><line x1="130" y1="140" x2="330" y2="195" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="210.0" y="187.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="210.0" dy="0">3. upload file directly</tspan></text><line x1="480" y1="200" x2="590" y2="200" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="535.0" y="192.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="535.0" dy="0">4. event</tspan></text></svg><figcaption>Diagram: the client uploads directly to object storage with a short-lived signed URL; the API server never carries the file.</figcaption></figure>
+  <ol>
+    <li>Do not pass big files through our API server. It wastes memory and bandwidth.</li>
+    <li>API creates a short-lived <strong>pre-signed URL</strong> (SAS token in Azure) and gives it to the client.</li>
+    <li>Client uploads the file directly to the object storage using that URL.</li>
+    <li>Large files are split into chunks (multipart upload), so a failed upload can resume.</li>
+    <li>Storage sends an event after the upload. A background worker can scan, resize or process the file.</li>
+  </ol>
+  <p><strong>Example – Profile photo upload:</strong></p>
+  <ul>
+    <li>Client asks API: "I want to upload photo".</li>
+    <li>API checks the user and returns a SAS URL valid for 10 minutes.</li>
+    <li>Client uploads the photo directly to Blob Storage.</li>
+    <li>Blob event triggers a function that creates thumbnails.</li>
+    <li>Database stores the blob path. Images are served through a <a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a>.</li>
+  </ol>
+
+  <h2 id="data-durability-and-safety">5. Data Durability and Safety<a class="anchor" href="#data-durability-and-safety" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><a class="xref" href="sharding_and_replication.html#replication">Replication</a> keeps multiple copies: locally redundant (LRS), zone redundant (ZRS), geo redundant (GRS).</li>
+    <li>Encrypt data at rest and in transit.</li>
+    <li>Turn on versioning and soft delete to recover from accidental deletes.</li>
+    <li>Use private access and short-lived tokens. Never make a container public unless it is meant to be.</li>
+    <li>Scan uploaded files for viruses, and check file type and size.</li>
+  </ol>
+
+  <h2 id="data-lake-and-data-warehouse">6. Data Lake and Data Warehouse<a class="anchor" href="#data-lake-and-data-warehouse" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Data Lake</th><th>Data Warehouse</th></tr></thead>
+    <tbody>
+      <tr><td>Stores raw data of any type (files, logs, JSON, images)</td><td>Stores cleaned, structured data in tables</td></tr>
+      <tr><td>Cheap object storage</td><td>Optimized for fast analytical queries (OLAP)</td></tr>
+      <tr><td>Schema applied when reading</td><td>Schema defined when writing</td></tr>
+      <tr><td>Azure <a class="xref" href="azure_cloud.html#azure-data-lake-storage-adls-gen2">Data Lake</a>, S3</td><td>Azure Synapse, Snowflake, BigQuery, Redshift</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="hot-warm-and-cold-data">7. Hot, Warm and Cold Data<a class="anchor" href="#hot-warm-and-cold-data" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Hot data is used often, so keep it on fast storage or in <a class="xref" href="caching.html#about-caching">cache</a>.</li>
+    <li>Warm data is used sometimes, so keep it on normal storage.</li>
+    <li>Cold data is rarely used, so move it to cheap archive storage.</li>
+    <li>This reduces cost without deleting data.</li>
+  </ol>
+
+  <h2 id="other-storage-ideas">8. Other Storage Ideas<a class="anchor" href="#other-storage-ideas" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Deduplication: store identical files or chunks only once. Use a file hash to detect duplicates.</li>
+    <li>Compression reduces storage and network cost.</li>
+    <li>Chunking: large files are split into small chunks and each chunk is stored separately (used in Dropbox and Google Drive).</li>
+    <li>Keep metadata (name, owner, size, path) in a database and file content in object storage.</li>
+  </ol>
+  <p><strong>Tools:</strong> Azure Blob Storage, Azure Files, Azure Managed Disks, AWS S3, MinIO, Azure Data Lake Storage, Azure.Storage.Blobs (.NET SDK).</p>
+
+<!--examples-start-->
+  <h2 id="example-1-instagram-photo-upload-and-display">9. Example 1 – Instagram Photo Upload and Display<a class="anchor" href="#example-1-instagram-photo-upload-and-display" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Asha selects a 4 MB photo. The app asks the API for an upload URL. The API returns a signed URL valid for 10 minutes.</li>
+    <li>The app uploads the photo directly to Blob / object storage. The API server never touches the 4 MB file.</li>
+    <li>Blob storage raises an event. A background worker creates 3 thumbnails (150 px, 640 px, 1080 px), checks the file for viruses and removes location data (EXIF).</li>
+    <li>The database stores only the metadata: photo id, owner, blob path, caption, time. It is a few hundred bytes, not 4 MB.</li>
+    <li>When the followers open their feed, the images load from the CDN in the size that matches their phone screen.</li>
+  </ol>
+
+  <h2 id="example-2-google-drive-dropbox-sync-with-chunks">10. Example 2 – Google Drive / Dropbox Sync With Chunks<a class="anchor" href="#example-2-google-drive-dropbox-sync-with-chunks" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>Ravi has a 1 GB video. The client splits it into 4 MB chunks, which is 256 chunks. Each chunk gets a hash.</li>
+    <li>The upload is done in parallel. If the network breaks at chunk 180, only chunks 180 to 256 are uploaded again after reconnect.</li>
+    <li>Ravi edits the video and only 1 chunk changes. The client compares hashes and uploads only that 4 MB chunk, not 1 GB.</li>
+    <li>If two users upload the same file, the chunk hashes are identical, so storage keeps one copy (deduplication).</li>
+    <li>The metadata database stores the file name, owner, the list of chunk ids and the version number.</li>
+  </ul>
+
+  <h2 id="example-3-storage-tiers-for-invoices-cost-saving">11. Example 3 – Storage Tiers for Invoices (Cost Saving)<a class="anchor" href="#example-3-storage-tiers-for-invoices-cost-saving" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Age of the invoice PDF</th><th>Tier</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>0 – 30 days</td><td>Hot</td><td>Customers download recent invoices often.</td></tr>
+      <tr><td>30 days – 1 year</td><td>Cool</td><td>Rarely opened. Storage is cheaper, access costs a little more.</td></tr>
+      <tr><td>1 – 7 years</td><td>Archive</td><td>Kept only for tax and legal rules. Very cheap, but getting a file back takes hours.</td></tr>
+      <tr><td>After 7 years</td><td>Deleted</td><td>A lifecycle rule deletes it automatically.</td></tr>
+    </tbody>
+  </table>
+  <p>All of this is done by lifecycle rules. No code is needed.</p>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Store files in object storage and only metadata in the database. Use pre-signed URLs for direct upload and a CDN for delivery.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="request_flow_and_troubleshooting.html">&larr; Request Flow, Tracing and Troubleshooting</a> &nbsp;|&nbsp; <a href="search_and_indexing.html">Search and Indexing &rarr;</a></nav>
+</body>
+</html>

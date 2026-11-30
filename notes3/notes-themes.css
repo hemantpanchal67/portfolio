@@ -1,0 +1,75 @@
+/* Shared theme file for all notes.
+   "classic" is the default look: it adds nothing except the small helper classes below.
+   Other themes are switched with <html data-theme="paper|ocean|midnight">. */
+
+:root {
+  --callout-bg: #f3f7fd;
+  --callout-border: #5b8fd9;
+  --follow-bg: #fffaf0;
+  --follow-border: #d9a93a;
+}
+
+/* ---- helper classes used by the interview Q&A pages (all themes) ---- */
+div.scenario { background: var(--callout-bg); border-left: 4px solid var(--callout-border); padding: 10px 14px; margin: 12px 0; border-radius: 4px; }
+div.scenario p { margin: 4px 0; }
+div.followup { background: var(--follow-bg); border-left: 4px solid var(--follow-border); padding: 4px 14px; margin: 12px 0 12px 18px; border-radius: 4px; }
+div.followup p { margin: 6px 0; }
+p.closing { margin-top: 10px; }
+
+/* ---- theme picker ---- */
+.theme-box { float: right; font-size: 13px; margin-left: 12px; }
+.theme-box select { font: inherit; padding: 2px 6px; border-radius: 4px; border: 1px solid #bbb; background: #fff; color: #222; cursor: pointer; }
+
+/* =====================  PAPER  (warm, easy on the eyes)  ===================== */
+html[data-theme="paper"] { --callout-bg: #f4ecd9; --callout-border: #b07a2a; --follow-bg: #eef3e6; --follow-border: #6b8e4e; }
+html[data-theme="paper"] body { background: #faf5ea; color: #3a3126; font-family: Georgia, "Times New Roman", serif; }
+html[data-theme="paper"] h1, html[data-theme="paper"] h2 { color: #4a3115; }
+html[data-theme="paper"] h2 { border-bottom: 1px solid #e3d6b8; padding-bottom: 4px; }
+html[data-theme="paper"] th { background: #efe4cb; }
+html[data-theme="paper"] th, html[data-theme="paper"] td { border-color: #d8c9a6; }
+html[data-theme="paper"] pre { background: #f2e9d4; border-color: #dccfae; }
+html[data-theme="paper"] hr { border-top-color: #dccfae; }
+html[data-theme="paper"] a, html[data-theme="paper"] nav a { color: #8a4a0c; }
+html[data-theme="paper"] a.xref { border-bottom-color: #8a4a0c; }
+html[data-theme="paper"] a.xref:hover { background: #f1e3c3; }
+html[data-theme="paper"] nav.topnav, html[data-theme="paper"] nav.botnav { color: #6b5d44; border-color: #e3d6b8; }
+html[data-theme="paper"] h2:target { background: #f6e7b8; }
+html[data-theme="paper"] figure.diagram svg { background: #fffdf7; border-color: #e0d4b8; }
+html[data-theme="paper"] figure.diagram figcaption, html[data-theme="paper"] p.hint, html[data-theme="paper"] summary { color: #6b5d44; }
+html[data-theme="paper"] .theme-box select { background: #fffdf7; color: #3a3126; border-color: #d8c9a6; }
+
+/* =====================  OCEAN  (cool, clean blue)  ===================== */
+html[data-theme="ocean"] { --callout-bg: #e6f2fb; --callout-border: #2a85c7; --follow-bg: #eefaf3; --follow-border: #3aa57a; }
+html[data-theme="ocean"] body { background: #f2f8fd; color: #1b2a38; }
+html[data-theme="ocean"] h1 { color: #0a4a78; }
+html[data-theme="ocean"] h2 { color: #0b5a93; border-bottom: 2px solid #cfe4f4; padding-bottom: 4px; }
+html[data-theme="ocean"] th { background: #dbeaf6; }
+html[data-theme="ocean"] th, html[data-theme="ocean"] td { border-color: #bfd6e8; }
+html[data-theme="ocean"] pre { background: #e8f2fa; border-color: #c5dbeb; }
+html[data-theme="ocean"] hr { border-top-color: #cfe0ee; }
+html[data-theme="ocean"] a, html[data-theme="ocean"] nav a { color: #0a6bb0; }
+html[data-theme="ocean"] a.xref { border-bottom-color: #0a6bb0; }
+html[data-theme="ocean"] a.xref:hover { background: #dcedfa; }
+html[data-theme="ocean"] nav.topnav, html[data-theme="ocean"] nav.botnav { color: #4a6378; border-color: #d3e4f1; }
+html[data-theme="ocean"] h2:target { background: #d8ecfb; }
+html[data-theme="ocean"] figure.diagram svg { background: #fcfeff; border-color: #cfe0ee; }
+html[data-theme="ocean"] figure.diagram figcaption, html[data-theme="ocean"] p.hint, html[data-theme="ocean"] summary { color: #4a6378; }
+html[data-theme="ocean"] .theme-box select { background: #fcfeff; color: #1b2a38; border-color: #bfd6e8; }
+
+/* =====================  MIDNIGHT  (dark)  ===================== */
+html[data-theme="midnight"] { --callout-bg: #1b2634; --callout-border: #4d8fe0; --follow-bg: #2a2616; --follow-border: #d1a23a; color-scheme: dark; }
+html[data-theme="midnight"] body { background: #13161b; color: #d5dbe4; }
+html[data-theme="midnight"] h1, html[data-theme="midnight"] h2 { color: #f1f4f9; }
+html[data-theme="midnight"] h2 { border-bottom: 1px solid #2b323d; padding-bottom: 4px; }
+html[data-theme="midnight"] th { background: #202632; color: #e6ebf2; }
+html[data-theme="midnight"] th, html[data-theme="midnight"] td { border-color: #323a48; }
+html[data-theme="midnight"] pre { background: #1a1f28; border-color: #2e3643; color: #dbe3ee; }
+html[data-theme="midnight"] hr { border-top-color: #2b323d; }
+html[data-theme="midnight"] a, html[data-theme="midnight"] nav a { color: #7fb3ff; }
+html[data-theme="midnight"] a.xref { border-bottom-color: #7fb3ff; }
+html[data-theme="midnight"] a.xref:hover { background: #1d2a3f; }
+html[data-theme="midnight"] nav.topnav, html[data-theme="midnight"] nav.botnav { color: #9aa6b6; border-color: #2b323d; }
+html[data-theme="midnight"] h2:target { background: #3a3412; }
+html[data-theme="midnight"] figure.diagram svg { filter: invert(0.9) hue-rotate(180deg); border-color: #3a4252; }
+html[data-theme="midnight"] figure.diagram figcaption, html[data-theme="midnight"] p.hint, html[data-theme="midnight"] summary { color: #9aa6b6; }
+html[data-theme="midnight"] .theme-box select { background: #202632; color: #e6ebf2; border-color: #3a4252; }

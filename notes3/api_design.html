@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Design – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="cap_theorem_and_consistency.html">&larr; CAP Theorem and Consistency</a> &nbsp;|&nbsp; <a href="message_queues_and_events.html">Message Queues and Event-Driven Design &rarr;</a></nav>
+  <h1>API Design – Notes</h1>
+
+  <h2 id="about-api-design">1. About API Design<a class="anchor" href="#about-api-design" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>An API is the contract between the client and the server.</li>
+    <li>A good API is simple, consistent, secure and easy to change without breaking clients.</li>
+    <li>Design the API around business resources, not around database tables.</li>
+    <li>Once clients use an API, it is hard to change. So think before publishing.</li>
+  </ol>
+
+  <h2 id="rest-principles">2. REST Principles<a class="anchor" href="#rest-principles" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Everything is a resource, identified by a URL. Example: <code>/orders/101</code>.</li>
+    <li>Use nouns in URLs, not verbs. Use <code>/orders</code> and not <code>/getOrders</code>.</li>
+    <li>Use HTTP methods for actions: GET, POST, PUT, PATCH, DELETE.</li>
+    <li><a class="xref" href="scalability.html#stateless-vs-stateful">Stateless</a>: each request carries all the information needed. Server does not remember the client.</li>
+    <li>Use proper status codes: 200, 201, 400, 401, 403, 404, 409, 429, 500.</li>
+    <li>Use plural names and lowercase URLs.</li>
+  </ol>
+  <pre><code>GET    /orders          list orders
+GET    /orders/101      get one order
+POST   /orders          create an order
+PUT    /orders/101      replace an order
+PATCH  /orders/101      update some fields
+DELETE /orders/101      delete an order
+GET    /customers/5/orders   orders of customer 5</code></pre>
+
+  <h2 id="rest-vs-grpc-vs-graphql">3. REST vs gRPC vs GraphQL<a class="anchor" href="#rest-vs-grpc-vs-graphql" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Point</th><th>REST</th><th>gRPC</th><th>GraphQL</th></tr></thead>
+    <tbody>
+      <tr><td>Format</td><td>JSON over HTTP</td><td>Protobuf (binary) over HTTP/2</td><td>JSON, one endpoint with a query</td></tr>
+      <tr><td>Speed</td><td>Good</td><td>Very fast, small messages</td><td>Good</td></tr>
+      <tr><td>Best for</td><td>Public APIs, web and mobile</td><td>Internal service-to-service calls</td><td>Clients that need flexible data in one call</td></tr>
+      <tr><td>Browser support</td><td>Excellent</td><td>Limited (needs gRPC-Web)</td><td>Excellent</td></tr>
+      <tr><td>Problem solved</td><td>Simple standard</td><td>Performance and strict contract</td><td>Over-fetching and under-fetching</td></tr>
+      <tr><td>Weakness</td><td>Over-fetching, many calls</td><td>Harder to debug by hand</td><td>Complex <a class="xref" href="caching.html#about-caching">caching</a> and security</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="pagination">4. Pagination<a class="anchor" href="#pagination" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Never return a huge list in one response.</li>
+    <li><strong>Offset pagination:</strong> <code>?page=3&amp;pageSize=20</code>. Simple, but slow on huge tables and can show duplicates if data changes.</li>
+    <li><strong>Cursor pagination:</strong> <code>?after=lastId&amp;limit=20</code>. Faster and stable. Best for feeds and large data.</li>
+    <li>Also support filtering and sorting with query strings.</li>
+  </ol>
+
+  <h2 id="idempotency-in-apis">5. Idempotency in APIs<a class="anchor" href="#idempotency-in-apis" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>GET, PUT and DELETE are <a class="xref" href="message_queues_and_events.html#idempotency">idempotent</a> by design. POST is not.</li>
+    <li>Network can fail, and the client may retry. A retry of "create payment" must not create two payments.</li>
+    <li>Client sends a unique <code>Idempotency-Key</code> header with the POST request.</li>
+    <li>Server stores the key and its result. If the same key comes again, it returns the stored result.</li>
+  </ol>
+
+  <h2 id="versioning">6. Versioning<a class="anchor" href="#versioning" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Type</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>URL path</td><td><code>/api/v1/orders</code> (most common and clear)</td></tr>
+      <tr><td>Query string</td><td><code>/api/orders?version=1</code></td></tr>
+      <tr><td>Header</td><td><code>X-Api-Version: 1</code></td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>Adding a new optional field is usually safe. Removing or renaming a field breaks clients.</li>
+    <li>Keep the old version running until clients move, then retire it with advance notice.</li>
+  </ol>
+
+  <h2 id="error-handling">7. Error Handling<a class="anchor" href="#error-handling" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Return the correct status code, and a clear error body.</li>
+    <li>Use a common error format, such as Problem Details (RFC 7807) in .NET.</li>
+    <li>Do not expose stack traces or internal details.</li>
+    <li>400 for invalid input, 401 for not logged in, 403 for no permission, 404 for not found, 409 for conflict.</li>
+  </ol>
+  <pre><code>{
+  "type": "validation-error",
+  "title": "Invalid request",
+  "status": 400,
+  "errors": { "email": ["Email format is invalid"] }
+}</code></pre>
+
+  <h2 id="sync-vs-async-apis">8. Sync vs Async APIs<a class="anchor" href="#sync-vs-async-apis" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>For long-running work (report, video), do not make the client wait.</li>
+    <li>Return <code>202 Accepted</code> with a job id or status URL.</li>
+    <li>Client checks the status by polling, or gets a webhook or notification when done.</li>
+  </ol>
+
+  <h2 id="good-api-practices">9. Good API Practices<a class="anchor" href="#good-api-practices" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Secure it: <a class="xref" href="securing_microservices.html#secure-communication-https-tls">HTTPS</a>, token authentication, authorization and input validation.</li>
+    <li>Apply <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limiting</a> and return <code>429</code> when the limit is crossed.</li>
+    <li>Use DTOs, not database entities, in requests and responses.</li>
+    <li>Return only the needed fields and compress the response.</li>
+    <li>Use ETag / Cache-Control for caching GET requests.</li>
+    <li>Write documentation using OpenAPI / Swagger.</li>
+    <li>Keep naming and response format consistent in the whole system.</li>
+    <li>Use a <a class="xref" href="observability_and_monitoring.html#logging">correlation id</a> header for tracing.</li>
+  </ol>
+
+  <h2 id="webhooks-vs-polling">10. Webhooks vs Polling<a class="anchor" href="#webhooks-vs-polling" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Polling</th><th>Webhook</th></tr></thead>
+    <tbody>
+      <tr><td>Client asks again and again "any update?"</td><td>Server calls the client's URL when something happens</td></tr>
+      <tr><td>Simple but wastes requests</td><td>Efficient, but client must expose an endpoint and verify the signature</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Tools:</strong> ASP.NET Core Web API, Swagger / OpenAPI, Postman, Asp.Versioning, gRPC for .NET, HotChocolate (GraphQL).</p>
+
+<!--examples-start-->
+  <h2 id="example-1-orders-rest-api-of-an-e-commerce-site">11. Example 1 – Orders REST API of an E-Commerce Site<a class="anchor" href="#example-1-orders-rest-api-of-an-e-commerce-site" aria-label="Link to this section">#</a></h2>
+  <pre><code>POST /api/v1/orders
+{
+  "customerId": 4521,
+  "items": [ { "productId": 101, "quantity": 2 } ],
+  "addressId": 9
+}
+
+201 Created
+Location: /api/v1/orders/90001
+{
+  "orderId": 90001,
+  "status": "Pending",
+  "total": 3998.00
+}
+
+GET /api/v1/orders/90001        -> 200 OK (order details)
+GET /api/v1/orders/99999        -> 404 Not Found
+GET /api/v1/customers/4521/orders?pageSize=20&amp;after=90001
+DELETE /api/v1/orders/90001     -> 204 No Content (cancel)</code></pre>
+  <ul>
+    <li>URLs use nouns and plural names. Actions come from the HTTP method.</li>
+    <li>Wrong data (quantity = -1) returns <code>400</code> with an error body. A missing token returns <code>401</code>. A customer trying to open another customer's order returns <code>403</code>.</li>
+  </ul>
+
+  <h2 id="example-2-double-click-on-the-pay-button-idempotency-key">12. Example 2 – Double Click on the "Pay" Button (Idempotency Key)<a class="anchor" href="#example-2-double-click-on-the-pay-button-idempotency-key" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Customer clicks "Pay Rs 3,998". The mobile network is slow, so there is no answer. The customer clicks again.</li>
+    <li>Without protection, the server receives two <code>POST /payments</code> requests and charges the customer twice.</li>
+    <li><strong>With an idempotency key:</strong> the app creates one key (<code>Idempotency-Key: 7c1d-45aa</code>) for this payment attempt and sends the same key in both requests.</li>
+    <li>The server saves the key with the result of the first request. When the second request arrives with the same key, it does not charge again. It returns the saved result.</li>
+    <li>Result: one payment, even with ten retries. Payment gateways like Razorpay and Stripe work this way.</li>
+  </ol>
+
+  <h2 id="example-3-pagination-of-an-instagram-style-feed">13. Example 3 – Pagination of an Instagram-Style Feed<a class="anchor" href="#example-3-pagination-of-an-instagram-style-feed" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Offset:</strong> <code>?page=3&amp;pageSize=20</code>. While the user is scrolling, 5 new posts arrive. Page 3 now shows some posts that were already shown on page 2 (duplicates), and the database must skip 40 rows first.</li>
+    <li><strong>Cursor:</strong> <code>?after=post_8841&amp;limit=20</code>. The server returns the 20 posts after post 8841, and a <code>nextCursor</code> for the following page. There are no duplicates and the query is fast, because it uses an index.</li>
+    <li>Feeds and timelines use the cursor method. Admin screens with page numbers can use the offset method.</li>
+  </ul>
+
+  <h2 id="example-4-a-breaking-change-and-versioning">14. Example 4 – A Breaking Change and Versioning<a class="anchor" href="#example-4-a-breaking-change-and-versioning" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>Version 1 returns <code>{ "name": "Asha Patil" }</code>. Many mobile apps use it.</li>
+    <li>We want to split the name into first name and last name. If we rename the field in v1, all old mobile apps break.</li>
+    <li>Safe way: create <code>/api/v2/customers</code> that returns <code>firstName</code> and <code>lastName</code>. Keep v1 working for 6–12 months, tell the clients, then retire it.</li>
+    <li>Adding a new optional field (like <code>nickname</code>) is safe and does not need a new version.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Use REST for external APIs and gRPC for fast internal calls. Always mention pagination, versioning, idempotency and proper error codes while designing an API.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="cap_theorem_and_consistency.html">&larr; CAP Theorem and Consistency</a> &nbsp;|&nbsp; <a href="message_queues_and_events.html">Message Queues and Event-Driven Design &rarr;</a></nav>
+</body>
+</html>

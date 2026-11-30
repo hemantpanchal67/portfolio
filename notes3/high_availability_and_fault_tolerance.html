@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>High Availability and Fault Tolerance – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="rate_limiting.html">&larr; Rate Limiting</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">Observability and Monitoring &rarr;</a></nav>
+  <h1>High Availability and Fault Tolerance – Notes</h1>
+
+  <h2 id="about-high-availability">1. About High Availability<a class="anchor" href="#about-high-availability" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>High Availability (HA) means the system stays up and usable for a very high percentage of time.</li>
+    <li>Everything can fail: server, disk, network, database, even a full data center. We design assuming failure will happen.</li>
+    <li>Main idea: remove every single point of failure (SPOF).</li>
+    <li>Use redundancy: keep more than one copy of every important component.</li>
+  </ol>
+
+  <h2 id="availability-numbers">2. Availability Numbers<a class="anchor" href="#availability-numbers" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Availability</th><th>Downtime per year</th></tr></thead>
+    <tbody>
+      <tr><td>99% (two nines)</td><td>About 3.65 days</td></tr>
+      <tr><td>99.9% (three nines)</td><td>About 8.8 hours</td></tr>
+      <tr><td>99.99% (four nines)</td><td>About 52 minutes</td></tr>
+      <tr><td>99.999% (five nines)</td><td>About 5 minutes</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>Each extra nine costs much more money and effort.</li>
+    <li>Choose the target based on business need. Not every system needs five nines.</li>
+    <li>If services depend on each other in a chain, total availability is lower than each service. 99.9% x 99.9% = about 99.8%.</li>
+  </ol>
+
+  <h2 id="important-terms">3. Important Terms<a class="anchor" href="#important-terms" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>SLA</td><td>Service Level Agreement. A promise to the customer, often with a penalty</td></tr>
+      <tr><td>SLO</td><td>Service Level Objective. Internal target, like 99.9% uptime</td></tr>
+      <tr><td>SLI</td><td>Service Level Indicator. The measured value, like actual uptime</td></tr>
+      <tr><td>RTO</td><td>Recovery Time Objective. How quickly we must be back after a failure</td></tr>
+      <tr><td>RPO</td><td>Recovery Point Objective. How much data loss (in time) is acceptable</td></tr>
+      <tr><td>MTBF / MTTR</td><td>Mean time between failures / mean time to recover</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="redundancy-and-failover">4. Redundancy and Failover<a class="anchor" href="#redundancy-and-failover" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Multi availability zone deployment"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-label="Multi availability zone deployment" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="290" y="10" width="180" height="44" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="380.0" y="36.2" font-weight="normal">Load Balancer</tspan></text><rect x="30" y="80" width="320" height="170" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="40" y="242" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="40" dy="0">Availability Zone 1</tspan></text><rect x="410" y="80" width="320" height="170" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="420" y="242" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="420" dy="0">Availability Zone 2</tspan></text><rect x="60" y="110" width="120" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="120.0" y="136.2" font-weight="normal">App server A</tspan></text><rect x="60" y="180" width="120" height="44" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="120.0" y="198.7" font-weight="bold">Database</tspan><tspan x="120.0" y="213.7" font-weight="normal">PRIMARY</tspan></text><rect x="440" y="110" width="120" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="500.0" y="136.2" font-weight="normal">App server B</tspan></text><rect x="440" y="180" width="120" height="44" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="500.0" y="198.7" font-weight="bold">Database</tspan><tspan x="500.0" y="213.7" font-weight="normal">REPLICA</tspan></text><line x1="340" y1="54" x2="180" y2="120" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="420" y1="54" x2="560" y2="120" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="180" y1="202" x2="440" y2="202" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="310.0" y="194.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="310.0" dy="0">replication</tspan></text><line x1="120" y1="154" x2="120" y2="180" stroke="#555" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/><line x1="500" y1="154" x2="500" y2="180" stroke="#555" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/></svg><figcaption>Diagram: two availability zones. If one zone fails, the other keeps the system running.</figcaption></figure>
+  <ol>
+    <li>Run at least 2 instances of every service behind a <a class="xref" href="load_balancing.html#about-load-balancer">load balancer</a>.</li>
+    <li>Spread instances across multiple <a class="xref" href="azure_cloud.html#azure-basics-regions-zones-and-resource-hierarchy">availability zones</a> (separate data centers in one region).</li>
+    <li><strong>Active-Active:</strong> all nodes serve traffic at the same time. Better use of resources.</li>
+    <li><strong>Active-Passive:</strong> one node works, another waits as standby. Standby takes over on failure (failover).</li>
+    <li>Database: primary with <a class="xref" href="sharding_and_replication.html#replication">replicas</a> and automatic failover.</li>
+    <li>Failover should be automatic and tested regularly.</li>
+  </ol>
+
+  <h2 id="fault-tolerance-patterns">5. Fault Tolerance Patterns<a class="anchor" href="#fault-tolerance-patterns" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Circuit breaker states"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 190" role="img" aria-label="Circuit breaker states" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="30" y="60" width="150" height="54" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="105.0" y="83.7" font-weight="bold">CLOSED</tspan><tspan x="105.0" y="98.7" font-weight="normal">requests pass</tspan></text><rect x="305" y="60" width="150" height="54" rx="6" fill="#fde4e4" stroke="#d96060" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="380.0" y="83.7" font-weight="bold">OPEN</tspan><tspan x="380.0" y="98.7" font-weight="normal">requests fail fast</tspan></text><rect x="580" y="60" width="150" height="54" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="655.0" y="83.7" font-weight="bold">HALF-OPEN</tspan><tspan x="655.0" y="98.7" font-weight="normal">send a test call</tspan></text><line x1="180" y1="87" x2="305" y2="87" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="242.5" y="79.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="242.5" dy="0">too many failures</tspan></text><line x1="455" y1="87" x2="580" y2="87" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="517.5" y="79.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="517.5" dy="0">after wait time</tspan></text><path d="M655,60 L655,20 L380,20 L380,60" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="518" y="14" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="518" dy="0">test fails</tspan></text><path d="M655,114 L655,160 L105,160 L105,114" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="380" y="154" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="380" dy="0">test succeeds</tspan></text></svg><figcaption>Diagram: Circuit Breaker states. It stops calling a failing service, then carefully tests it again.</figcaption></figure>
+  <table>
+    <thead><tr><th>Pattern</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>Timeout</td><td>Do not wait forever for a slow service</td></tr>
+      <tr><td>Retry with backoff</td><td>Try again after increasing delays, for temporary failures</td></tr>
+      <tr><td>Circuit Breaker</td><td>Stop calling a failing service for some time, then test again</td></tr>
+      <tr><td>Bulkhead</td><td>Separate resource pools so one failing part does not take down everything</td></tr>
+      <tr><td>Fallback</td><td>Return default or <a class="xref" href="caching.html#about-caching">cached</a> data when a service fails</td></tr>
+      <tr><td>Graceful degradation</td><td>Turn off non-critical features, keep core features working</td></tr>
+      <tr><td><a class="xref" href="load_balancing.html#health-checks">Health check</a></td><td>Detect unhealthy instances and remove them</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Example:</strong> Recommendation service is down. The product page still opens and simply hides the "You may also like" section.</p>
+
+  <h2 id="fault-tolerance-vs-high-availability">6. Fault Tolerance vs High Availability<a class="anchor" href="#fault-tolerance-vs-high-availability" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>High Availability</th><th>Fault Tolerance</th></tr></thead>
+    <tbody>
+      <tr><td>Very little downtime; a short interruption is possible during failover</td><td>No interruption at all, even when a component fails</td></tr>
+      <tr><td>Less costly</td><td>Costly, needs fully duplicated systems</td></tr>
+      <tr><td>Most business systems use this</td><td>Critical systems like aviation, payments core</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="disaster-recovery-dr">7. Disaster Recovery (DR)<a class="anchor" href="#disaster-recovery-dr" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Disaster recovery is the plan to restore the system when a whole region fails.</li>
+    <li>Take regular backups and test the restore. A backup that was never restored is not trusted.</li>
+    <li>Keep backups in another region.</li>
+  </ol>
+  <table>
+    <thead><tr><th>DR Strategy</th><th>Meaning</th><th>Cost / Recovery</th></tr></thead>
+    <tbody>
+      <tr><td>Backup and Restore</td><td>Restore from backup in another region</td><td>Cheapest, slowest</td></tr>
+      <tr><td>Pilot Light</td><td>Only core parts (like database) run in the DR region</td><td>Low cost, medium recovery</td></tr>
+      <tr><td>Warm Standby</td><td>Smaller copy of the full system always running</td><td>Medium cost, fast recovery</td></tr>
+      <tr><td>Multi-Region Active-Active</td><td>Full system in two or more regions serving traffic</td><td>Highest cost, almost no downtime</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="safe-deployment-and-operations">8. Safe Deployment and Operations<a class="anchor" href="#safe-deployment-and-operations" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Use rolling, <a class="xref" href="interview_qa_deployment_and_terraform.html#q1-how-do-you-implement-blue-green-deployment">blue-green</a> or <a class="xref" href="interview_qa_deployment_and_terraform.html#q2-how-do-you-implement-canary-deployment">canary</a> deployments, to avoid downtime during release.</li>
+    <li>Use feature flags to turn off a bad feature without redeploying.</li>
+    <li>Keep an easy rollback option.</li>
+    <li>Monitor, alert and write runbooks so the team can react fast.</li>
+    <li>Do chaos testing: intentionally kill servers to check that the system survives.</li>
+  </ol>
+  <p><strong>Tools:</strong> Azure Availability Zones, Azure Traffic Manager, Azure Site Recovery, Polly (.NET resilience library), <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a>, Chaos Studio.</p>
+
+<!--examples-start-->
+  <h2 id="example-1-database-primary-crashes-at-2-00-am-timeline">9. Example 1 – Database Primary Crashes at 2:00 AM (Timeline)<a class="anchor" href="#example-1-database-primary-crashes-at-2-00-am-timeline" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Time</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td>02:00:00</td><td>Primary database server in Zone 1 crashes.</td></tr>
+      <tr><td>02:00:15</td><td>Health checks fail. The cluster declares the primary dead.</td></tr>
+      <tr><td>02:00:30</td><td>Replica in Zone 2 is promoted to primary automatically.</td></tr>
+      <tr><td>02:00:40</td><td>Applications reconnect. Writes work again. Users saw errors for about 40 seconds (RTO = 1 minute).</td></tr>
+      <tr><td>02:01:00</td><td>Alert wakes up the on-call engineer. Failed server is rebuilt and becomes the new replica.</td></tr>
+    </tbody>
+  </table>
+  <p>RPO: with synchronous replication, no committed data is lost (RPO = 0). With asynchronous replication, the last 1–2 seconds of data can be lost.</p>
+
+  <h2 id="example-2-hotstar-jiocinema-during-an-ipl-final">10. Example 2 – Hotstar / JioCinema During an IPL Final<a class="anchor" href="#example-2-hotstar-jiocinema-during-an-ipl-final" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>More than 25 million people are watching together. Traffic is predicted, so servers are pre-scaled and the cache is pre-warmed before the match.</li>
+    <li>Video comes from a <a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a>. If one CDN provider has a problem, traffic moves to another provider.</li>
+    <li><strong>Graceful degradation:</strong> if load becomes too high, non-critical features such as recommendations, comments and fancy animations are switched off, and the core feature (live video) keeps working.</li>
+    <li><a class="xref" href="rate_limiting.html#about-rate-limiting">Rate limiting</a> and a waiting room protect login and payment from the first-minute rush.</li>
+  </ul>
+
+  <h2 id="example-3-availability-math-for-a-chain-of-services">11. Example 3 – Availability Math for a Chain of Services<a class="anchor" href="#example-3-availability-math-for-a-chain-of-services" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>A checkout request needs Gateway (99.9%), Order Service (99.9%) and Payment Service (99.9%) one after another.</li>
+    <li>Total availability = 0.999 x 0.999 x 0.999 = about 99.7%. That is about 26 hours of downtime per year, not 8.8 hours.</li>
+    <li>How to improve: run two or more instances of each service, make non-critical calls asynchronous through a queue, and add a fallback so the chain does not break when one part is down.</li>
+  </ul>
+
+  <h2 id="example-4-disaster-recovery-choice-for-a-bank-vs-a-blog">12. Example 4 – Disaster Recovery Choice for a Bank vs a Blog<a class="anchor" href="#example-4-disaster-recovery-choice-for-a-bank-vs-a-blog" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>System</th><th>Target</th><th>Strategy</th></tr></thead>
+    <tbody>
+      <tr><td>Core banking</td><td>RTO 15 minutes, RPO 0</td><td>Warm standby or active-active in another region, synchronous replication. Costly, but needed.</td></tr>
+      <tr><td>Company blog</td><td>RTO 1 day, RPO 24 hours</td><td>Daily backup restored to another region. Cheap.</td></tr>
+    </tbody>
+  </table>
+  <p>The DR strategy is selected from the business impact, not from the technology.</p>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Find and remove single points of failure at every layer: load balancer, application, cache, database and region. Define RTO and RPO first, then choose the DR strategy to match.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="rate_limiting.html">&larr; Rate Limiting</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">Observability and Monitoring &rarr;</a></nav>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interview Q&amp;A – Troubleshooting and Architecture – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="interview_qa_deployment_and_terraform.html">&larr; Interview Q&amp;A: Deployment and Terraform</a></nav>
+  <h1>Interview Q&amp;A – Troubleshooting and Architecture</h1>
+  <p>Scenario-based questions on production problems and design choices, with follow-up questions. The example system is the <strong>lending platform</strong> (loan origination, EMI servicing, disbursement, collections).</p>
+
+  <h2 id="q1-the-loan-application-api-times-out-for-5-of-requests-since-last-night-how-do-you-troubleshoot-it">1. Q1. The loan application API times out for 5% of requests since last night. How do you troubleshoot it?<a class="anchor" href="#q1-the-loan-application-api-times-out-for-5-of-requests-since-last-night-how-do-you-troubleshoot-it" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> customers report that "Submit application" sometimes hangs and then fails. The dashboard shows a normal request rate, 5% of requests above 30 seconds, and CPU at 20%. Nothing was released yesterday.</p></div>
+  <p><strong>Answer:</strong> I follow a fixed order: define the scope, check what changed, find the failing hop in a trace, then read the logs of that hop. I restore the service first and look for the root cause after that.</p>
+  <ol>
+    <li><strong>Define the scope:</strong> which endpoint, region, customer segment, app version? Is it 5% of requests at random, or a specific kind of applicant? Since which minute exactly?</li>
+    <li><strong>Check what changed</strong> even if no release happened: a configuration or feature flag change, a certificate, a third-party change, a data growth or a traffic pattern.</li>
+    <li><strong>Read the metrics:</strong> p95 and p99 latency, error rate, and saturation (threads, connections, queue length). Low CPU with high latency tells me the app is <em>waiting</em>, not working.</li>
+    <li><strong>Open a slow trace</strong> using the <a class="xref" href="request_flow_and_troubleshooting.html#end-to-end-distributed-tracing">trace id</a> from an error or a "requests longer than 30 s" query. The waterfall shows which span is long.</li>
+    <li><strong>Read the logs of that hop</strong> with the same trace id: timeouts, retries, exceptions.</li>
+    <li><strong>Check the dependency:</strong> its own metrics, throttling and status page.</li>
+    <li><strong>Mitigate first:</strong> a <a class="xref" href="high_availability_and_fault_tolerance.html#fault-tolerance-patterns">circuit breaker</a> or feature flag to skip the slow step, a lower timeout, scale out, or a <a class="xref" href="high_availability_and_fault_tolerance.html#redundancy-and-failover">failover</a>. Customers come before the explanation.</li>
+    <li><strong>Fix the cause and prevent it:</strong> proper timeouts, a circuit breaker, an alert on this dependency's latency, and a runbook entry.</li>
+  </ol>
+  <p><strong>For example:</strong> the trace showed 28 seconds inside the call to the credit bureau. Our client had a 100-second default timeout and 3 retries, so slow calls held threads for a long time, which also starved the thread pool and slowed healthy requests. The fix was a 5-second timeout, 2 retries with backoff and jitter, a circuit breaker, and an alert on bureau latency.</p>
+  <p class="closing"><strong>I use metrics to scope, a trace to locate the slow hop, logs to explain it, and I mitigate before I investigate the root cause.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> CPU is only 20%, but everything is slow. What does that suggest?</p>
+    <p><strong>Answer:</strong> The application is waiting for something: a slow dependency, a lock, an exhausted connection pool, or <strong>thread pool starvation</strong> from blocking calls like <code>.Result</code>. I check thread pool queue length with <code>dotnet-counters</code>, the connection pool counters and the database wait types.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> What is a retry storm and how do you avoid it?</p>
+    <p><strong>Answer:</strong> When a service is slow, every caller retries, so the load multiplies and the service cannot recover. I use few retries, exponential backoff with jitter, retry only <a class="xref" href="message_queues_and_events.html#idempotency">idempotent</a> or safe operations, a circuit breaker to stop calling a failing service, and retry at one layer only.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 3:</strong> You have no tracing. How do you find the slow hop?</p>
+    <p><strong>Answer:</strong> I compare timestamps in the logs of each service for the same <a class="xref" href="observability_and_monitoring.html#logging">correlation id</a> or request id, look at dependency duration metrics per target, and use <code>curl -w</code> timing from inside the cluster to measure each hop. Then I add tracing, so the next investigation takes minutes.</p>
+  </div>
+
+  <h2 id="q2-a-customer-was-disbursed-twice-how-do-you-investigate-and-prevent-it">2. Q2. A customer was disbursed twice. How do you investigate and prevent it?<a class="anchor" href="#q2-a-customer-was-disbursed-twice-how-do-you-investigate-and-prevent-it" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> a Rs 2,00,000 loan was paid to a customer's account twice. The logs show that the disbursement request was processed on Monday at 10:01 and again at 10:03. How do you handle this and make sure it cannot happen again?</p></div>
+  <p><strong>Answer:</strong> A double payment is almost always a duplicate request or a duplicate message that was processed twice. I fix the damage, find the duplicate path, and then make the operation idempotent.</p>
+  <ol>
+    <li><strong>Contain the damage:</strong> stop further disbursements for this flow if the cause is unknown, recover the extra amount through the bank and the customer, and record it as an incident.</li>
+    <li><strong>Find the duplicate:</strong> use the trace or correlation id. Was it a client retry, an <a class="xref" href="securing_microservices.html#api-gateway-security">API gateway</a> retry, a message redelivered by the broker (at-least-once), or two instances picking the same job?</li>
+    <li><strong>Check for the missing guard:</strong> was there a unique key, an idempotency key, or a status check? Usually the code did "read status, then pay", with no protection between the two.</li>
+    <li><strong>Make the operation idempotent:</strong> a deterministic <code>DisbursementId</code> per loan, a unique constraint on it, and the same id sent to the bank as the idempotency or reference number.</li>
+    <li><strong>Use a state machine:</strong> <code>Approved → Disbursing → Disbursed</code>, with an atomic update (<code>UPDATE ... SET Status = 'Disbursing' WHERE LoanId = @id AND Status = 'Approved'</code>). Only the request that changes the row proceeds.</li>
+    <li><strong>Use the <a class="xref" href="distributed_transactions.html#outbox-pattern">outbox</a> and an idempotent consumer:</strong> save the state change and the event in one transaction, and let consumers skip a message id that they have already processed.</li>
+    <li><strong>Reconcile:</strong> a daily job compares our ledger with the bank statement and flags differences automatically.</li>
+    <li><strong>Add alerts and a test</strong> that sends the same request and the same message twice and expects one payment.</li>
+  </ol>
+  <p><strong>For example:</strong> the broker redelivered <code>DisbursementRequested</code> because the consumer was slow and the lock expired. The new consumer first inserts <code>(DisbursementId)</code> in an inbox table with a unique index. The second delivery fails the insert and is acknowledged without paying again.</p>
+  <p class="closing"><strong>I fix the money first, then make every money-moving step idempotent with a unique key and an atomic state change, and reconcile with the bank every day.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> Can you guarantee exactly-once delivery?</p>
+    <p><strong>Answer:</strong> Not in a distributed system. Brokers give at-least-once delivery. So I achieve <em>exactly-once effect</em> with at-least-once delivery plus an idempotent consumer.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> The bank API timed out. Did the money move? What do you do?</p>
+    <p><strong>Answer:</strong> I do not know yet, so I never just retry with a new reference. I mark the disbursement "Pending verification", query the bank by our reference (status API), and retry with the <em>same</em> reference only if the bank has no record. A reconciliation job covers the cases that stay unknown.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 3:</strong> Where does the <a class="xref" href="distributed_transactions.html#saga-pattern">Saga</a> pattern fit?</p>
+    <p><strong>Answer:</strong> Disbursement spans several services (loan, ledger, payments, notification). A Saga coordinates the steps with compensations (for example reverse the ledger entry if the bank rejects the payment). Each step still needs to be idempotent.</p>
+  </div>
+
+  <h2 id="q3-the-emi-batch-service-keeps-using-more-memory-and-the-pod-is-oomkilled-how-do-you-investigate">3. Q3. The EMI batch service keeps using more memory and the Pod is OOMKilled. How do you investigate?<a class="anchor" href="#q3-the-emi-batch-service-keeps-using-more-memory-and-the-pod-is-oomkilled-how-do-you-investigate" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> a .NET service generates monthly EMI schedules and statements. After a few hours its memory rises steadily, and <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a> kills it with <code>OOMKilled</code>. The limit is 1 GB.</p></div>
+  <p><strong>Answer:</strong> First I decide whether it is a real managed leak, a high allocation rate with large objects, or just a limit that is too low. The <a class="xref" href="dotnet_garbage_collection.html#how-allocation-and-collection-work">garbage collector</a> frees only unreachable objects, so growth means something still holds references.</p>
+  <ol>
+    <li><strong>Confirm the pattern:</strong> <code>kubectl describe pod</code> shows <code>OOMKilled</code> and exit code 137. I look at the memory graph (a sawtooth that returns to a base level is healthy, a rising baseline is a leak).</li>
+    <li><strong>Watch the runtime counters:</strong> <code>dotnet-counters</code> for GC heap size, Gen 0, 1, 2 counts, <a class="xref" href="dotnet_garbage_collection.html#large-object-heap-loh-and-pinned-object-heap-poh">LOH</a> size, allocation rate and working set.</li>
+    <li><strong>Classify:</strong> a rising GC heap means a managed leak. A rising working set with a flat GC heap points to native memory or fragmentation. A large LOH points to big arrays or strings.</li>
+    <li><strong>Capture evidence under load:</strong> two or three <code>dotnet-gcdump</code> or <code>dotnet-dump</code> captures a few minutes apart.</li>
+    <li><strong>Compare and find the growing types</strong> (Visual Studio, PerfView, <code>dumpheap -stat</code>). Then run <code>gcroot</code> on a sample object to see what keeps it alive.</li>
+    <li><strong>Fix the root cause:</strong> remove the reference (an unbounded static dictionary, an event handler not unsubscribed, a <a class="xref" href="caching.html#about-caching">cache</a> without a size limit), stream data instead of loading it, and pool large buffers.</li>
+    <li><strong>Review the limits:</strong> .NET sets the heap limit from the <a class="xref" href="docker_containers.html#about-containers">container</a> limit (75% by default). Leave room for native memory, and consider <a class="xref" href="dotnet_garbage_collection.html#workstation-vs-server-gc-and-concurrent-gc">Workstation GC</a> for a small container.</li>
+    <li><strong>Prove it:</strong> run the same load again and check that the baseline stays flat.</li>
+  </ol>
+  <p><strong>For example:</strong> the dump showed millions of <code>StatementLine</code> objects held by a static <code>Dictionary</code> that was used as a "cache of last month's results" and never cleared. The fix was to process one loan at a time and stream to <a class="xref" href="storage_systems.html#object-storage-basics">Blob Storage</a>, and to use a <code>MemoryCache</code> with a size limit for the small lookup data.</p>
+  <p class="closing"><strong>I classify the growth with counters, capture and compare heap dumps, use gcroot to find what holds the objects, and confirm the fix with the same load.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> The memory is high, but it does not grow. Is this a leak?</p>
+    <p><strong>Answer:</strong> Not necessarily. The GC keeps memory that it can reuse, and Server GC uses more. If the baseline is flat and there is no OOM kill, it is normal. I would tune only if the limit is hit or the memory cost matters, for example with <code>ConserveMemory</code> or Workstation GC.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> The service builds a 150 MB PDF in a <code>MemoryStream</code> for each statement. What is the problem?</p>
+    <p><strong>Answer:</strong> A <code>MemoryStream</code> that grows allocates bigger and bigger arrays on the Large Object Heap, which is collected only in Gen 2 and is not compacted by default. That causes fragmentation and frequent full GCs. I write directly to a file or Blob stream, use <code>RecyclableMemoryStream</code>, or build the document in chunks.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 3:</strong> Why not call <code>GC.Collect()</code> after each batch?</p>
+    <p><strong>Answer:</strong> It forces an expensive full collection, can pause the application, and hides the real problem. If objects are still referenced, a forced GC cannot free them anyway.</p>
+  </div>
+
+  <h2 id="q4-after-a-release-the-new-pods-are-in-crashloopbackoff-what-do-you-do">4. Q4. After a release, the new Pods are in CrashLoopBackOff. What do you do?<a class="anchor" href="#q4-after-a-release-the-new-pods-are-in-crashloopbackoff-what-do-you-do" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> we deployed version 1.6 of the Servicing API to AKS. New Pods restart again and again, the rollout is stuck, and old Pods are still serving traffic.</p></div>
+  <p><strong>Answer:</strong> My first goal is to protect users, and the <a class="xref" href="kubernetes.html#rolling-updates-rollback-and-release-strategies">rolling update</a> already does that by keeping the old Pods. Then I find out why the container exits.</p>
+  <ol>
+    <li><strong>Confirm users are safe:</strong> <code>kubectl rollout status</code> and the old ReplicaSet still serving. If not, I roll back at once with <code>kubectl rollout undo</code>.</li>
+    <li><strong>Look at the Pod:</strong> <code>kubectl describe pod</code>, and read the Events and the last state (exit code, reason).</li>
+    <li><strong>Read the logs of the crashed container:</strong> <code>kubectl logs &lt;pod&gt; --previous</code>. Typical lines: unhandled exception at startup, missing setting, cannot connect to the database.</li>
+    <li><strong>Interpret the exit code:</strong> 1 means an application error, 137 means killed (often OOM), 143 means SIGTERM.</li>
+    <li><strong>Compare with the previous version:</strong> new configuration key, a missing ConfigMap or secret, a changed connection string, an unapplied database migration, a changed port or health path.</li>
+    <li><strong>Check the probes:</strong> a <a class="xref" href="kubernetes.html#probes-requests-and-limits">liveness probe</a> that is too strict or starts too early kills a slow-starting app. A startup probe or a longer initial delay helps.</li>
+    <li><strong>Check the resources:</strong> a memory limit lower than the application needs gives <code>OOMKilled</code>.</li>
+    <li><strong>Fix forward or roll back,</strong> then add a pipeline check (a smoke test, config validation at startup with <code>ValidateOnStart</code>) so the problem is caught before production.</li>
+  </ol>
+  <p><strong>For example:</strong> <code>logs --previous</code> showed "Missing configuration value: Payments:BaseUrl". The new version needed a setting that existed in the test ConfigMap but not in production. We added it, and added <code>ValidateOnStart</code> so a missing value fails the pipeline's smoke test instead of production.</p>
+  <p class="closing"><strong>I keep users on the old version, read describe and the previous logs, compare the change with the last working version, and roll back if the fix is not quick.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> What is the difference between readiness and liveness probes?</p>
+    <p><strong>Answer:</strong> Readiness decides whether a Pod receives traffic. Liveness decides whether the container must be restarted. A failing readiness probe only removes the Pod from the Service. A failing liveness probe kills the container, so it must be simple and must not depend on external systems.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> How is this different from ImagePullBackOff or Pending?</p>
+    <p><strong>Answer:</strong> ImagePullBackOff means the image could not be downloaded (wrong tag, no registry access). Pending means no node could be chosen (not enough resources, taints, an unbound volume). <a class="xref" href="kubernetes.html#troubleshooting-common-pod-problems">CrashLoopBackOff</a> means the container did start, but exits again and again.</p>
+  </div>
+
+  <h2 id="q5-the-credit-bureau-api-is-slow-or-down-how-do-you-protect-the-loan-application-flow">5. Q5. The credit bureau API is slow or down. How do you protect the loan application flow?<a class="anchor" href="#q5-the-credit-bureau-api-is-slow-or-down-how-do-you-protect-the-loan-application-flow" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> every loan application calls an external credit bureau. During an outage on their side, our API threads are blocked, applications fail, and the bureau gets more requests from our retries. How do you design for this?</p></div>
+  <p><strong>Answer:</strong> I assume every external dependency will fail and design so that its failure stays small and local, and the rest of the platform keeps working.</p>
+  <ol>
+    <li><strong>Timeouts:</strong> a short, explicit timeout (for example 3 to 5 seconds), never the default.</li>
+    <li><strong>Retries with care:</strong> only for transient errors, few attempts, exponential backoff with jitter, and only if the call is idempotent.</li>
+    <li><strong>Circuit breaker:</strong> after a number of failures, stop calling the bureau for a period and fail fast, then test it carefully (half-open).</li>
+    <li><strong>Bulkhead:</strong> limit concurrent calls to the bureau (a semaphore or a separate pool), so it cannot use all threads or connections.</li>
+    <li><strong>Fallback or degrade:</strong> use a recent cached score when policy allows, or accept the application and mark it <em>pending credit check</em>.</li>
+    <li><strong>Make it asynchronous:</strong> put the check on a queue (<a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>). The customer gets "we are processing your application", and a worker completes the step with retries and a dead-letter queue.</li>
+    <li><strong><a class="xref" href="rate_limiting.html#about-rate-limiting">Rate limit</a> and cache:</strong> do not call twice for the same applicant in a short period, and respect the bureau's limits.</li>
+    <li><strong>Observe:</strong> metrics on bureau latency, error rate and breaker state, with alerts and a clear customer message.</li>
+  </ol>
+  <p><strong>For example:</strong> with Polly in .NET: a 4-second timeout, two retries with jitter, a circuit breaker that opens after 50% failures in 30 seconds, and a fallback that stores the application as <code>PendingCreditCheck</code> and publishes a message for a worker.</p>
+  <p class="closing"><strong>I combine timeout, limited retry, circuit breaker, bulkhead and an asynchronous fallback, so a third-party outage never takes the platform down.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> What does the customer see while the bureau is down?</p>
+    <p><strong>Answer:</strong> A clear, honest message: the application is received and the credit check will complete shortly, with a notification (SMS or push) when it is done. We do not show an error, and we do not approve without the required check.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> Where do you put these policies, in code or in the infrastructure?</p>
+    <p><strong>Answer:</strong> For calls to an external API I use code-level policies (Polly or <code>Microsoft.Extensions.Http.Resilience</code>), because they depend on the business meaning. Between my own services, a mesh can apply timeouts and retries consistently, but I still need a fallback in the code.</p>
+  </div>
+
+  <h2 id="q6-how-do-the-lending-microservices-find-and-call-each-other-and-do-you-need-a-service-mesh">6. Q6. How do the lending microservices find and call each other, and do you need a service mesh?<a class="anchor" href="#q6-how-do-the-lending-microservices-find-and-call-each-other-and-do-you-need-a-service-mesh" aria-label="Link to this section">#</a></h2>
+  <div class="scenario"><p><strong>Scenario:</strong> the platform has 12 services on AKS (origination, KYC, scoring, servicing, payments, collections, notifications and others). Teams ask how services should locate each other, and one team proposes to install <a class="xref" href="service_discovery_and_service_mesh.html#what-is-a-service-mesh">Istio</a>.</p></div>
+  <p><strong>Answer:</strong> I start with the simplest option that meets the need and add complexity only when there is a clear requirement.</p>
+  <ol>
+    <li><strong><a class="xref" href="service_discovery_and_service_mesh.html#the-service-discovery-problem">Service discovery</a>:</strong> in Kubernetes it is built in. Each service gets a Service and a <a class="xref" href="cdn_and_networking.html#dns">DNS</a> name such as <code>http://scoring-service</code>, and only Pods that pass the readiness probe receive traffic.</li>
+    <li><strong>Choose the call style by need:</strong> synchronous REST or <a class="xref" href="api_design.html#rest-vs-grpc-vs-graphql">gRPC</a> when the caller needs the answer now (scoring while the customer waits). Asynchronous messaging (Service Bus) for work that can finish later (notifications, disbursement events).</li>
+    <li><strong>Resilience in code:</strong> timeouts, retries and circuit breakers with Polly, plus idempotent handlers.</li>
+    <li><strong>Edge versus internal traffic:</strong> <a class="xref" href="azure_cloud.html#messaging-and-integration">API Management</a> or ingress for outside clients, direct service-to-service calls inside the cluster.</li>
+    <li><strong>Security inside:</strong> <a class="xref" href="securing_microservices.html#jwt-json-web-token">JWT</a> or workload identity for service identity, NetworkPolicy to allow only needed paths, and <a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a>.</li>
+    <li><strong>Add a mesh only if needed:</strong> for example, a compliance rule that requires <a class="xref" href="securing_microservices.html#service-to-service-authentication">mTLS</a> between all services, many teams and languages that need uniform retries and policies, or fine traffic splitting for canaries and deep telemetry without code changes.</li>
+    <li><strong>Count the cost:</strong> sidecars use resources and add latency, and the mesh itself must be upgraded and debugged.</li>
+    <li><strong>Decision:</strong> with 12 services and one platform team, I would first use Kubernetes DNS, Polly, NetworkPolicy and OpenTelemetry. If an audit demands mTLS everywhere, I would consider a lightweight mesh such as Linkerd or the managed Istio add-on.</li>
+  </ol>
+  <p><strong>For example:</strong> Origination calls Scoring over gRPC with a 2-second timeout and a circuit breaker, and publishes <code>LoanApproved</code> to a Service Bus topic that Servicing, Notifications and Collections subscribe to. None of them knows another service's IP address.</p>
+  <p class="closing"><strong>Kubernetes gives discovery for free, code-level resilience covers most needs, and a service mesh is added only for a clear requirement such as mandatory mTLS or traffic splitting.</strong></p>
+
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> What is the difference between an API gateway and a service mesh?</p>
+    <p><strong>Answer:</strong> A gateway handles traffic coming <em>into</em> the system from clients (authentication, rate limits, versioning). A mesh handles traffic <em>between</em> services (mTLS, retries, traffic splitting, telemetry). They complement each other.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> What happens if the service registry or DNS has a stale entry?</p>
+    <p><strong>Answer:</strong> A call can go to a dead instance for a short time. Readiness probes remove unhealthy Pods quickly, and the caller's timeout and retry (to another instance) cover the gap. Keeping DNS caching short helps.</p>
+  </div>
+
+  <hr>
+  <p><strong>Important interview point:</strong> in scenario questions, show a clear order of thinking: protect the customer and the money first, locate the problem with evidence (metrics, trace, logs, dumps), fix the root cause with a design change (idempotency, timeouts, limits), and add monitoring and tests so it does not return.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="interview_qa_deployment_and_terraform.html">&larr; Interview Q&amp;A: Deployment and Terraform</a></nav>
+</body>
+</html>

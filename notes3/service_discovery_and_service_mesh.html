@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service Discovery and Service Mesh – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="securing_microservices.html">&larr; Securing Microservices</a> &nbsp;|&nbsp; <a href="distributed_transactions.html">Distributed Transactions &rarr;</a></nav>
+  <h1>Service Discovery and Service Mesh – Notes</h1>
+  <p>Two <a class="xref" href="microservices.html#about-microservices">microservices</a> topics: how services find each other, and how a dedicated layer can handle service-to-service communication.</p>
+
+  <h2 id="the-service-discovery-problem">1. The Service Discovery Problem<a class="anchor" href="#the-service-discovery-problem" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>In a microservices system, service instances are <strong>dynamic</strong>. Autoscaling adds and removes instances, deployments replace them, and failures restart them on other machines. Their IP addresses change all the time.</li>
+    <li>So Order Service cannot keep a fixed IP address of Payment Service in a config file.</li>
+    <li><strong>Service discovery</strong> is the mechanism that lets a caller find the <strong>current, healthy</strong> addresses of a service by its <strong>name</strong>.</li>
+    <li>It has two parts: a <strong>service registry</strong> (the list of live instances) and a way to <strong>register</strong> and <strong>look up</strong> instances.</li>
+  </ol>
+
+  <h2 id="how-it-works">2. How It Works<a class="anchor" href="#how-it-works" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Registration:</strong> when an instance starts, it is added to the registry with its name, address and port. Two ways:
+      <ul>
+        <li><strong>Self-registration:</strong> the instance registers itself (and sends a heartbeat). Example: Eureka client, Consul agent.</li>
+        <li><strong>Third-party registration:</strong> the platform registers it. Example: <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a> adds Pods to a Service automatically.</li>
+      </ul>
+    </li>
+    <li><strong>Health checking:</strong> the registry removes an instance that stops sending heartbeats, or fails a <a class="xref" href="load_balancing.html#health-checks">health check</a>. So callers do not get dead addresses.</li>
+    <li><strong>Lookup:</strong> the caller asks for "payment-service" and gets the list of healthy instances. Then one of them is chosen with a load-balancing rule (<a class="xref" href="load_balancing.html#load-balancing-algorithms">round robin</a>, least connections).</li>
+    <li><strong>Deregistration:</strong> on a normal shutdown, the instance removes itself first and drains its current requests.</li>
+  </ol>
+
+  <h2 id="client-side-vs-server-side-discovery">3. Client-Side vs Server-Side Discovery<a class="anchor" href="#client-side-vs-server-side-discovery" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Client-side discovery</th><th>Server-side discovery</th></tr></thead>
+    <tbody>
+      <tr><td>The <strong>caller</strong> queries the registry and chooses an instance itself</td><td>The caller sends the request to a <strong><a class="xref" href="load_balancing.html#about-load-balancer">load balancer</a> or router</strong>, which queries the registry and forwards the request</td></tr>
+      <tr><td>Fewer network hops, flexible load balancing</td><td>Callers stay simple. No discovery code in each service</td></tr>
+      <tr><td>Every service needs the discovery library, in every language</td><td>The router is an extra component that must be highly available</td></tr>
+      <tr><td>Examples: Netflix Eureka + Ribbon, Consul with client libraries</td><td>Examples: Kubernetes Service, AWS ELB with target groups, Azure Container Apps</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="tools-and-platforms">4. Tools and Platforms<a class="anchor" href="#tools-and-platforms" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Option</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Kubernetes Service + CoreDNS</strong></td><td>The default in Kubernetes. Each Service gets a <a class="xref" href="cdn_and_networking.html#dns">DNS</a> name such as <code>payment-service.lending.svc.cluster.local</code>, and a stable virtual IP that load-balances healthy Pods. Only Pods that pass the <a class="xref" href="kubernetes.html#probes-requests-and-limits">readiness probe</a> are included. No extra tool is needed.</td></tr>
+      <tr><td><strong>Consul</strong></td><td>Service registry with health checks, key-value store and DNS interface. Works on VMs and on Kubernetes. Can also provide a mesh.</td></tr>
+      <tr><td>Eureka</td><td>Registry from Netflix, common in the Java Spring Cloud world.</td></tr>
+      <tr><td>etcd / ZooKeeper</td><td>Consistent stores used to build registries. Used inside Kubernetes (etcd) and <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a> (older versions).</td></tr>
+      <tr><td><strong>.NET Aspire / Steeltoe / YARP</strong></td><td>.NET options. Aspire gives service discovery for local development and cloud deployment. YARP is a <a class="xref" href="load_balancing.html#forward-proxy-vs-reverse-proxy">reverse proxy</a> that can use dynamic destinations.</td></tr>
+      <tr><td>Azure Container Apps, App Service</td><td>The platform provides internal names and load balancing.</td></tr>
+      <tr><td>DNS only</td><td>Simple, but DNS records are <a class="xref" href="caching.html#about-caching">cached</a>, so changes spread slowly. Use a short TTL.</td></tr>
+    </tbody>
+  </table>
+  <pre><code>// In Kubernetes, the caller just uses the Service name
+builder.Services.AddHttpClient("payments", c =&gt; c.BaseAddress = new Uri("http://payment-service.lending/"));
+
+// With .NET service discovery (Microsoft.Extensions.ServiceDiscovery / Aspire)
+builder.Services.AddServiceDiscovery();
+builder.Services.AddHttpClient("payments", c =&gt; c.BaseAddress = new Uri("https+http://payment-service"))
+                .AddServiceDiscovery();</code></pre>
+
+  <h2 id="related-concerns">5. Related Concerns<a class="anchor" href="#related-concerns" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Stale registry entries:</strong> a crashed instance can stay in the list for a short time. Callers must use <strong>timeouts and retries</strong> to a different instance.</li>
+    <li><strong>Registry availability:</strong> the registry itself must be replicated. Callers should cache the last known list, so a registry outage does not stop traffic.</li>
+    <li><strong>Configuration of the environment:</strong> use the same service names in dev, test and prod. Only the registry content changes.</li>
+    <li><strong><a class="xref" href="securing_microservices.html#api-gateway-security">API Gateway</a></strong> is for clients outside the system. Service discovery is for calls between services inside the system.</li>
+  </ol>
+
+  <h2 id="what-is-a-service-mesh">6. What is a Service Mesh?<a class="anchor" href="#what-is-a-service-mesh" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Service mesh with sidecars"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-label="Service mesh with sidecars" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="280" y="10" width="200" height="44" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="380.0" y="28.7" font-weight="bold">Mesh control plane</tspan><tspan x="380.0" y="43.7" font-weight="normal">(Istio / Linkerd)</tspan></text><rect x="40" y="110" width="290" height="100" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="50" y="202" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="50" dy="0">Pod A</tspan></text><rect x="430" y="110" width="290" height="100" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="440" y="202" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="440" dy="0">Pod B</tspan></text><rect x="55" y="135" width="110" height="40" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="110.0" y="151.85" font-weight="bold">Order</tspan><tspan x="110.0" y="165.85" font-weight="normal">Service</tspan></text><rect x="205" y="135" width="110" height="40" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="260.0" y="151.85" font-weight="bold">Sidecar proxy</tspan><tspan x="260.0" y="165.85" font-weight="normal">(Envoy)</tspan></text><rect x="445" y="135" width="110" height="40" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="500.0" y="151.85" font-weight="bold">Sidecar proxy</tspan><tspan x="500.0" y="165.85" font-weight="normal">(Envoy)</tspan></text><rect x="595" y="135" width="110" height="40" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="650.0" y="151.85" font-weight="bold">Payment</tspan><tspan x="650.0" y="165.85" font-weight="normal">Service</tspan></text><line x1="165" y1="155" x2="205" y2="155" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="315" y1="155" x2="445" y2="155" stroke="#555" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/><text x="380.0" y="133.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="380.0" dy="0">mTLS, retries, timeouts,</tspan><tspan x="380.0" dy="14">metrics and traces</tspan></text><line x1="555" y1="155" x2="595" y2="155" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="340" y1="54" x2="260" y2="135" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="270.0" y="90.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="270.0" dy="0">config + certificates</tspan></text><line x1="420" y1="54" x2="500" y2="135" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="380" y="240" text-anchor="middle" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="380" dy="0">The application code does not change. The proxies do the networking work.</tspan></text></svg><figcaption>Diagram: a sidecar proxy next to every service handles the network. The control plane configures all proxies.</figcaption></figure>
+  <ol>
+    <li>As the number of services grows, every service needs the same communication features: <strong>retries, timeouts, circuit breaking, <a class="xref" href="securing_microservices.html#service-to-service-authentication">mutual TLS</a>, load balancing, tracing and metrics</strong>. Writing them in each service, in each language, is hard to keep consistent.</li>
+    <li>A <strong>service mesh</strong> moves these features out of the application code into a <strong>dedicated infrastructure layer</strong>.</li>
+    <li>The <strong>data plane</strong> is a set of lightweight proxies (usually <strong>Envoy</strong>) that sit next to each service instance (the <strong>sidecar</strong> pattern) and handle all of its incoming and outgoing traffic.</li>
+    <li>The <strong>control plane</strong> is the manager. It configures all the proxies, distributes certificates and policies, and collects telemetry.</li>
+    <li>The application just calls <code>http://payment-service</code>. The proxies do the rest, and the application code does not change.</li>
+  </ol>
+
+  <h2 id="what-a-mesh-gives-you">7. What a Mesh Gives You<a class="anchor" href="#what-a-mesh-gives-you" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Feature</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><strong>mTLS</strong> between services</td><td>Automatic encryption and identity for every call, with certificates rotated for you. Basis of <a class="xref" href="securing_microservices.html#about-microservices-security">Zero Trust</a> inside the cluster.</td></tr>
+      <tr><td>Traffic management</td><td>Retries, timeouts, circuit breaking, rate limits, fault injection for testing.</td></tr>
+      <tr><td>Traffic splitting</td><td>Send 5% of traffic to version 2. This gives <a class="xref" href="interview_qa_deployment_and_terraform.html#q2-how-do-you-implement-canary-deployment">canary</a> and <a class="xref" href="interview_qa_deployment_and_terraform.html#q1-how-do-you-implement-blue-green-deployment">blue-green</a> releases without changing the application.</td></tr>
+      <tr><td>Authorization policy</td><td>"Only Order Service may call Payment Service on POST /charge."</td></tr>
+      <tr><td>Observability</td><td>Metrics (request rate, errors, latency), traces and a service map for every service, with no code change.</td></tr>
+    </tbody>
+  </table>
+  <p>An example of traffic splitting in Istio:</p>
+  <pre><code>apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata: { name: loan-api }
+spec:
+  hosts: [ loan-api ]
+  http:
+    - route:
+        - destination: { host: loan-api, subset: v1 }
+          weight: 95
+        - destination: { host: loan-api, subset: v2 }
+          weight: 5</code></pre>
+  <p>The subsets <code>v1</code> and <code>v2</code> are defined in a separate <code>DestinationRule</code> (by Pod labels such as <code>version: v2</code>). To move more traffic, change the weights and apply the file again.</p>
+
+  <h2 id="popular-meshes-and-models">8. Popular Meshes and Models<a class="anchor" href="#popular-meshes-and-models" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Istio:</strong> the most feature-rich and the most complex. Uses Envoy. Has an Azure add-on for AKS.</li>
+    <li><strong>Linkerd:</strong> lighter and simpler, focused on reliability, security and ease of use.</li>
+    <li><strong>Consul Connect</strong> and Cilium service mesh are other options.</li>
+    <li><strong>Sidecar-less (ambient) mode:</strong> newer designs (Istio ambient, Cilium) use shared per-node proxies instead of one sidecar per Pod, to reduce memory use and latency.</li>
+    <li><strong>Dapr</strong> is not a mesh. It is a set of building blocks (service invocation, <a class="xref" href="message_queues_and_events.html#queue-vs-topic-pub-sub">pub/sub</a>, state, secrets) that an application calls through a sidecar. Different goal, similar shape.</li>
+  </ol>
+
+  <h2 id="costs-and-when-not-to-use-a-mesh">9. Costs and When Not to Use a Mesh<a class="anchor" href="#costs-and-when-not-to-use-a-mesh" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Extra complexity:</strong> one more system to install, upgrade, secure and understand. Many production incidents come from a mesh misconfiguration.</li>
+    <li><strong>Resource cost:</strong> each sidecar uses CPU and memory, and adds a small delay (a few milliseconds) on each hop.</li>
+    <li><strong>Debugging is harder:</strong> requests pass through more components.</li>
+    <li>Do not use a mesh for a handful of services. Libraries such as Polly (retries, <a class="xref" href="high_availability_and_fault_tolerance.html#fault-tolerance-patterns">circuit breaker</a>) plus Kubernetes DNS are often enough.</li>
+    <li>Use a mesh when you have <strong>many services, many languages, and a real need</strong> for mTLS everywhere, consistent policies, traffic splitting, or deep observability.</li>
+  </ol>
+
+  <h2 id="api-gateway-vs-ingress-vs-service-mesh">10. API Gateway vs Ingress vs Service Mesh<a class="anchor" href="#api-gateway-vs-ingress-vs-service-mesh" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th></th><th>API Gateway</th><th>Ingress controller</th><th>Service mesh</th></tr></thead>
+    <tbody>
+      <tr><td>Traffic direction</td><td>North-south (clients to the system)</td><td>North-south (into the cluster)</td><td>East-west (service to service)</td></tr>
+      <tr><td>Main job</td><td>Authentication, rate limits, API versioning, developer portal, request shaping</td><td>HTTP routing and <a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a> into the cluster</td><td>mTLS, retries, traffic splitting, telemetry between services</td></tr>
+      <tr><td>Examples</td><td>Azure <a class="xref" href="azure_cloud.html#messaging-and-integration">API Management</a>, Kong, YARP</td><td>NGINX Ingress, Application Gateway for <a class="xref" href="docker_containers.html#about-containers">Containers</a></td><td>Istio, Linkerd</td></tr>
+    </tbody>
+  </table>
+  <p>They are not rivals. A typical system uses a gateway or ingress at the edge, Kubernetes Services for discovery, and, only when needed, a mesh inside.</p>
+
+  <hr>
+  <p><strong>Important interview point:</strong> service discovery finds healthy instances by name. In Kubernetes it is built in (Service + CoreDNS). A service mesh adds mTLS, retries, traffic splitting and observability through sidecar proxies, but it adds complexity, so use it only when the number of services and the requirements justify it.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="securing_microservices.html">&larr; Securing Microservices</a> &nbsp;|&nbsp; <a href="distributed_transactions.html">Distributed Transactions &rarr;</a></nav>
+</body>
+</html>

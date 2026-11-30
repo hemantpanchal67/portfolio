@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Concurrency and Performance in .NET – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_sql_and_data.html">&larr; SQL and Data</a> &nbsp;|&nbsp; <a href="dotnet_testing.html">Testing in .NET &rarr;</a></nav>
+  <h1>Concurrency and Performance in .NET – Notes</h1>
+  <p>How to do many things at the same time safely, and how to make .NET code faster with less memory.</p>
+
+  <h2 id="task-vs-thread-vs-valuetask">1. Task vs Thread vs ValueTask<a class="anchor" href="#task-vs-thread-vs-valuetask" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Thread</strong> is an operating system thread. It is expensive (about 1 MB of stack memory by default) and slow to create. We rarely create threads by hand.</li>
+    <li><strong>ThreadPool</strong> is a ready set of worker threads managed by .NET. Work items are queued and run on these threads, so threads are reused.</li>
+    <li><strong>Task</strong> represents an operation that will complete in the future, with an optional result. It is a high-level promise, not a thread. A Task can be CPU work on a thread-pool thread (<code>Task.Run</code>), or an I/O wait that uses <strong>no thread at all</strong> (<code>await httpClient.GetAsync(...)</code>).</li>
+    <li>A Task supports <code>await</code>, continuation, exception handling, cancellation (<code>CancellationToken</code>), and combinators (<code>Task.WhenAll</code>, <code>Task.WhenAny</code>).</li>
+    <li><strong>ValueTask</strong> is a <code>struct</code> alternative to Task. If the result is often available immediately (for example, from a <a class="xref" href="caching.html#about-caching">cache</a>), a ValueTask avoids allocating a Task object, which reduces garbage in hot paths.</li>
+    <li><strong>ValueTask rules:</strong> await it only once, do not await it from many places at the same time, and do not call <code>.Result</code> before it is complete. If you need those, convert with <code>.AsTask()</code>.</li>
+    <li>Default choice: return <code>Task</code>. Use <code>ValueTask</code> only after measuring that allocation matters.</li>
+    <li><code>Task.Run</code> is for CPU-bound work that you want to move off the current thread (for example from the UI thread). Do not wrap async I/O in <code>Task.Run</code> inside ASP.NET Core. It only wastes a thread.</li>
+    <li>Run independent async calls together with <code>Task.WhenAll</code>, instead of awaiting one by one.</li>
+  </ol>
+  <table>
+    <thead><tr><th></th><th>Thread</th><th>Task</th><th>ValueTask</th></tr></thead>
+    <tbody>
+      <tr><td>What it is</td><td>OS thread</td><td>Reference-type promise (class)</td><td>Struct wrapper over a result or a Task</td></tr>
+      <tr><td>Cost</td><td>High</td><td>Low (one object)</td><td>Lowest when it completes synchronously</td></tr>
+      <tr><td>Await-able</td><td>No</td><td>Yes</td><td>Yes (once)</td></tr>
+      <tr><td>Use for</td><td>Special cases (long-running dedicated thread)</td><td>Most async methods</td><td>Hot paths that often finish synchronously</td></tr>
+    </tbody>
+  </table>
+  <pre><code>// run 3 independent calls at the same time: total time = the slowest one, not the sum
+var priceTask  = _prices.GetAsync(id);
+var stockTask  = _stock.GetAsync(id);
+var reviewTask = _reviews.GetAsync(id);
+await Task.WhenAll(priceTask, stockTask, reviewTask);
+var page = new ProductPage(priceTask.Result, stockTask.Result, reviewTask.Result);   // safe: already complete
+
+// ValueTask for a cache hit
+public ValueTask&lt;Product?&gt; GetAsync(int id)
+    =&gt; _cache.TryGetValue(id, out var p) ? new ValueTask&lt;Product?&gt;(p) : new ValueTask&lt;Product?&gt;(LoadAsync(id));</code></pre>
+
+  <h2 id="parallel-for-and-plinq">2. Parallel.For and PLINQ<a class="anchor" href="#parallel-for-and-plinq" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Both use many CPU cores to process a collection in parallel. They are for <strong>CPU-bound</strong> work (calculation, image processing, parsing). For I/O-bound work use <a class="xref" href="dotnet_csharp_and_runtime.html#async-await-internals">async/await</a>.</li>
+    <li><code>Parallel.For</code> / <code>Parallel.ForEach</code> split the loop into chunks and run them on thread-pool threads. The calling thread blocks until all finish.</li>
+    <li><code>Parallel.ForEachAsync</code> (.NET 6+) runs an async body with a limit on concurrency. It is good for calling an API for many items, such as 1,000 HTTP calls, 10 at a time.</li>
+    <li><strong>PLINQ</strong> parallelizes LINQ with <code>AsParallel()</code>. The result order is not kept unless you use <code>AsOrdered()</code>.</li>
+    <li>Control the load with <code>MaxDegreeOfParallelism</code>. The default is the number of cores. On a web server too much parallelism steals threads from other requests.</li>
+    <li><strong>Do not use it when:</strong> the work per item is tiny (the overhead is bigger than the gain), the loop body uses shared mutable state without protection, or the work is I/O.</li>
+    <li>Always measure. Parallel code is not automatically faster.</li>
+    <li>For a sum or aggregation, avoid locking in every iteration. Use thread-local state (<code>localInit</code> / <code>localFinally</code>) or PLINQ <code>Sum()</code>.</li>
+  </ol>
+  <pre><code>// CPU-bound: resize 1,000 images on all cores
+Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+    file =&gt; Resize(file));
+
+// async I/O with a limit: 10 HTTP calls at a time
+await Parallel.ForEachAsync(urls, new ParallelOptions { MaxDegreeOfParallelism = 10 },
+    async (url, ct) =&gt; await _http.GetStringAsync(url, ct));
+
+// PLINQ
+var total = orders.AsParallel().Where(o =&gt; o.IsPaid).Sum(o =&gt; o.Total);</code></pre>
+
+  <h2 id="lock-monitor-semaphoreslim-and-interlocked">3. lock, Monitor, SemaphoreSlim and Interlocked<a class="anchor" href="#lock-monitor-semaphoreslim-and-interlocked" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Tool</th><th>What it does</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>lock</code></td><td>Only one thread at a time can run the protected block</td><td>Shortcut for <code>Monitor.Enter</code> / <code>Exit</code> in a try-finally. Fast. <strong>Cannot contain <code>await</code>.</strong></td></tr>
+      <tr><td><code>Monitor</code></td><td>The class behind <code>lock</code>. Also has <code>Wait</code>, <code>Pulse</code>, <code>TryEnter</code> (with timeout)</td><td>Use when you need a timeout or signalling.</td></tr>
+      <tr><td><code>SemaphoreSlim</code></td><td>Allows up to N threads at once. Has <code>WaitAsync</code></td><td>Use to limit concurrency (for example 5 database calls at a time) and as an async-friendly lock (<code>new SemaphoreSlim(1,1)</code>).</td></tr>
+      <tr><td><code>Interlocked</code></td><td>Atomic operations on one variable: <code>Increment</code>, <code>Add</code>, <code>Exchange</code>, <code>CompareExchange</code></td><td>Lock-free and very fast, for counters and flags.</td></tr>
+      <tr><td><code>ReaderWriterLockSlim</code></td><td>Many readers at once, or one writer</td><td>Good when reads are far more frequent than writes.</td></tr>
+      <tr><td><code>Mutex</code></td><td>Lock across processes</td><td>Slower. Used to allow only one instance of an app on a machine.</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>Lock on a <strong>private, dedicated object</strong>: <code>private readonly object _gate = new();</code> (in .NET 9 and later, <code>System.Threading.Lock</code> is better). Never lock on <code>this</code>, <code>typeof(X)</code> or a string, because other code can lock on the same object and cause deadlocks.</li>
+    <li>Keep the locked section <strong>very short</strong>. Never call unknown code or do I/O inside a lock.</li>
+    <li>You cannot <code>await</code> inside a <code>lock</code>. For async code, use <code>SemaphoreSlim.WaitAsync()</code> with try-finally.</li>
+    <li>Always take multiple locks in the same order, to avoid deadlock.</li>
+    <li>Prefer ready-made thread-safe types: <code>ConcurrentDictionary</code>, <code>ConcurrentQueue</code>, <code>Channel&lt;T&gt;</code>, <code>ImmutableList</code>.</li>
+  </ol>
+  <pre><code>private readonly object _gate = new();
+private int _count;
+public void Increase() { lock (_gate) { _count++; } }
+
+private int _hits;
+public void Hit() =&gt; Interlocked.Increment(ref _hits);          // atomic, no lock needed
+
+private readonly SemaphoreSlim _limit = new(5);                   // max 5 at the same time
+public async Task CallAsync()
+{
+    await _limit.WaitAsync();
+    try { await _http.GetAsync(url); }
+    finally { _limit.Release(); }
+}</code></pre>
+
+  <h2 id="thread-safety-and-race-conditions">4. Thread Safety and Race Conditions<a class="anchor" href="#thread-safety-and-race-conditions" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Race condition lost update"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-label="Race condition lost update" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="150" y="22" text-anchor="middle" font-size="13" font-weight="bold" fill="#222"><tspan x="150" dy="0">Thread A</tspan></text><text x="610" y="22" text-anchor="middle" font-size="13" font-weight="bold" fill="#222"><tspan x="610" dy="0">Thread B</tspan></text><rect x="40" y="40" width="220" height="34" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="150.0" y="61.2" font-weight="normal">1. reads count = 5</tspan></text><rect x="500" y="75" width="220" height="34" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="610.0" y="96.2" font-weight="normal">2. reads count = 5</tspan></text><rect x="40" y="110" width="220" height="34" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="150.0" y="131.2" font-weight="normal">3. writes count = 6</tspan></text><rect x="500" y="145" width="220" height="34" rx="6" fill="#fde4e4" stroke="#d96060" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="610.0" y="166.2" font-weight="normal">4. writes count = 6</tspan></text><line x1="380" y1="40" x2="380" y2="190" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="402.0" y="115.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="402.0" dy="0">time</tspan></text><text x="380" y="222" text-anchor="middle" font-size="13" font-weight="bold" fill="#c03030"><tspan x="380" dy="0">Final count = 6, but it should be 7. One update is lost.</tspan></text></svg><figcaption>Diagram: both threads read the same old value, so one increment is lost.</figcaption></figure>
+  <ol>
+    <li>Code is <strong>thread-safe</strong> if it gives correct results when many threads use it at the same time.</li>
+    <li>A <strong>race condition</strong> is a bug whose result depends on the timing of the threads. It is random, difficult to reproduce, and often appears only under load in production.</li>
+    <li><code>count++</code> looks like one step, but it is three: read, add, write. Two threads can read the same old value, and one update is lost.</li>
+    <li><strong>Check-then-act</strong> bugs: <code>if (!dict.ContainsKey(k)) dict[k] = v;</code>. Another thread can add the key between the check and the write.</li>
+    <li><strong>Visibility:</strong> without synchronization, one thread may not see the change that another thread made. Locks, <code>volatile</code> and <code>Interlocked</code> give memory ordering guarantees.</li>
+    <li><strong>Ways to make code safe:</strong>
+      <ul>
+        <li><strong>Avoid shared mutable state.</strong> Best option. Give each request its own data (scoped services, local variables).</li>
+        <li>Use <strong>immutable</strong> objects (records, <code>init</code> properties, <code>ImmutableArray</code>).</li>
+        <li>Use <code>lock</code> / <code>SemaphoreSlim</code> to protect shared data.</li>
+        <li>Use <code>Interlocked</code> for counters and flags.</li>
+        <li>Use <code>ConcurrentDictionary</code>, <code>Channel</code> and other concurrent collections.</li>
+      </ul>
+    </li>
+    <li><code>ConcurrentDictionary.GetOrAdd(key, factory)</code> is thread-safe for the dictionary, but the factory can run more than once for the same key. If the factory is expensive or has side effects, store <code>Lazy&lt;T&gt;</code> values.</li>
+    <li><strong>Singleton services must be thread-safe</strong>, because every request uses the same instance. <code>DbContext</code> and <code>List&lt;T&gt;</code> are not thread-safe.</li>
+  </ol>
+  <pre><code>// BUG: lost updates
+int total = 0;
+Parallel.For(0, 100_000, _ =&gt; total++);          // result is less than 100,000 and different each run
+
+// FIX 1
+Parallel.For(0, 100_000, _ =&gt; Interlocked.Increment(ref total));    // always 100,000
+
+// check-then-act fix
+var value = cache.GetOrAdd(key, k =&gt; new Lazy&lt;Data&gt;(() =&gt; LoadData(k))).Value;</code></pre>
+
+  <h2 id="span-t-memory-t-and-arraypool">5. Span&lt;T&gt;, Memory&lt;T&gt; and ArrayPool<a class="anchor" href="#span-t-memory-t-and-arraypool" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Normal slicing (<code>Substring</code>, <code>array.Skip(...).ToArray()</code>) allocates a new object every time. In hot code this creates a lot of garbage and triggers more GC.</li>
+    <li><code>Span&lt;T&gt;</code> and <code>ReadOnlySpan&lt;T&gt;</code> are <strong>views</strong> over a part of an array, a string, or stack memory. Slicing a span copies nothing and allocates nothing.</li>
+    <li>Span is a <code>ref struct</code>: it can live only on the stack. So it cannot be a field of a normal class, cannot be used in <code>async</code> methods across an <code>await</code>, and cannot be boxed.</li>
+    <li><code>Memory&lt;T&gt;</code> / <code>ReadOnlyMemory&lt;T&gt;</code> are like Span but can live on the heap, so they can be stored in fields and used in async code. Call <code>.Span</code> to work with the data synchronously.</li>
+    <li><code>stackalloc</code> allocates a small array on the stack (no GC). Use it only for small sizes (for example up to a few hundred bytes).</li>
+    <li><strong>ArrayPool&lt;T&gt;</strong> keeps a pool of reusable arrays. <code>Rent</code> an array, use it, and <code>Return</code> it, instead of allocating a new big array each time. It is very useful for big buffers (and avoids the <a class="xref" href="dotnet_garbage_collection.html#large-object-heap-loh-and-pinned-object-heap-poh">LOH</a>).</li>
+    <li>ArrayPool rules: the rented array may be <strong>bigger</strong> than requested (use the length you asked for), it may contain old data (clear it if it is sensitive), always return it in <code>finally</code>, and never use it after returning.</li>
+    <li>Use these only in hot paths after measuring. Normal business code should stay simple.</li>
+  </ol>
+  <pre><code>// parse "12,34,56" without creating substrings
+ReadOnlySpan&lt;char&gt; line = "12,34,56";
+int sum = 0;
+while (!line.IsEmpty)
+{
+    int comma = line.IndexOf(',');
+    var part = comma &lt; 0 ? line : line[..comma];
+    sum += int.Parse(part);                      // no string allocation
+    line = comma &lt; 0 ? default : line[(comma + 1)..];
+}
+
+// reuse a big buffer
+byte[] buffer = ArrayPool&lt;byte&gt;.Shared.Rent(1_000_000);
+try   { int read = await stream.ReadAsync(buffer.AsMemory(0, 1_000_000)); /* process read bytes */ }
+finally { ArrayPool&lt;byte&gt;.Shared.Return(buffer); }</code></pre>
+
+  <h2 id="benchmarking-benchmarkdotnet">6. Benchmarking (BenchmarkDotNet)<a class="anchor" href="#benchmarking-benchmarkdotnet" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Do not measure performance with a <code>Stopwatch</code> in a console app. Results are wrong because of <a class="xref" href="dotnet_platform_basics.html#clr-jit-il-and-aot">JIT</a> warm-up, tiered compilation, Debug builds, <a class="xref" href="dotnet_garbage_collection.html#how-allocation-and-collection-work">garbage collection</a> and noise from other processes.</li>
+    <li><strong>BenchmarkDotNet</strong> is the standard library for micro-benchmarks. It runs warm-up iterations, runs the code many times, removes outliers, and reports statistics.</li>
+    <li>Always run in <strong>Release</strong> mode, with no debugger attached: <code>dotnet run -c Release</code>.</li>
+    <li>Add <code>[MemoryDiagnoser]</code> to also see allocations and GC counts. Often, allocation is the real cost.</li>
+    <li>Mark one method as <code>Baseline = true</code> to see the ratio of other methods against it.</li>
+    <li>Read the main columns: <strong>Mean</strong> (average time), <strong>Error / StdDev</strong> (noise), <strong>Gen0 / Gen1 / Gen2</strong> (GC collections), <strong>Allocated</strong> (memory per call).</li>
+    <li>Benchmark real, representative data and sizes. Do not optimize without measuring. For a whole application, use a profiler (dotnet-trace, dotnet-counters, PerfView, Visual Studio profiler) and load tests.</li>
+  </ol>
+  <pre><code>[MemoryDiagnoser]
+public class StringJoinBenchmarks
+{
+    private readonly string[] _items = Enumerable.Range(0, 1000).Select(i =&gt; i.ToString()).ToArray();
+
+    [Benchmark(Baseline = true)]
+    public string Concat() { var s = ""; foreach (var i in _items) s += i; return s; }
+
+    [Benchmark]
+    public string Builder() { var sb = new StringBuilder(); foreach (var i in _items) sb.Append(i); return sb.ToString(); }
+}
+
+BenchmarkRunner.Run&lt;StringJoinBenchmarks&gt;();</code></pre>
+  <p>Sample output (illustrative numbers only):</p>
+  <table>
+    <thead><tr><th>Method</th><th>Mean</th><th>Ratio</th><th>Gen0</th><th>Allocated</th></tr></thead>
+    <tbody>
+      <tr><td>Concat</td><td>120 us</td><td>1.00</td><td>940</td><td>1.9 MB</td></tr>
+      <tr><td>Builder</td><td>6 us</td><td>0.05</td><td>3</td><td>22 KB</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="examples-in-detail">7. Examples in Detail<a class="anchor" href="#examples-in-detail" aria-label="Link to this section">#</a></h2>
+  <p><strong>Example 1 – Why async scales: 1,000 slow requests</strong></p>
+  <ul>
+    <li>Each request calls a database that takes 200 ms.</li>
+    <li><strong>Blocking code:</strong> each request holds a thread for 200 ms. 1,000 requests at the same time need about 1,000 threads. The thread pool grows slowly, so requests queue up and the server becomes slow (thread-pool starvation).</li>
+    <li><strong>Async code:</strong> a request releases its thread while waiting for the database. A few threads serve all 1,000 requests, and each finishes in about 200 ms.</li>
+    <li>Same hardware, much higher capacity. This is why the whole call chain should be async.</li>
+  </ul>
+  <p><strong>Example 2 – A race condition in a bank balance</strong></p>
+  <ol>
+    <li>A singleton <code>AccountService</code> keeps <code>decimal balance = 1000</code> in a field. Two requests withdraw 800 at the same time.</li>
+    <li>Both check <code>if (balance &gt;= 800)</code> and both see 1000. Both pass the check.</li>
+    <li>Both subtract: the balance becomes 200 or -600, depending on timing. The bank has paid 1,600 from 1,000.</li>
+    <li>Fix: put the check and the update inside one <code>lock</code>. In a real system, keep the balance in the database and use a transaction with a row lock or <a class="xref" href="dotnet_entity_framework_core.html#transactions-and-concurrency-optimistic-pessimistic">optimistic concurrency</a> token, because an in-memory lock does not work across several servers.</li>
+  </ol>
+  <p><strong>Example 3 – Reducing garbage in a file upload endpoint</strong></p>
+  <ul>
+    <li>The endpoint allocates a new 1 MB <code>byte[]</code> for every upload. These arrays go to the Large Object Heap, which is collected only in Gen 2, so memory grows and GC pauses become long.</li>
+    <li>Fix: rent the buffer from <code>ArrayPool&lt;byte&gt;.Shared</code> and return it in <code>finally</code>. BenchmarkDotNet with <code>[MemoryDiagnoser]</code> shows <code>Allocated</code> going from 1 MB to almost 0 per call, and Gen 2 collections nearly disappear.</li>
+  </ul>
+  <p><strong>Example 4 – Fetching 500 product prices from a supplier API</strong></p>
+  <ul>
+    <li>Sequential <code>await</code> in a loop: 500 x 100 ms = 50 seconds.</li>
+    <li><code>Task.WhenAll</code> on all 500 at once: fast, but it may overload the supplier and your own sockets (and get you blocked).</li>
+    <li>Best: <code>Parallel.ForEachAsync</code> with <code>MaxDegreeOfParallelism = 10</code>: about 5 seconds, a controlled load, and cancellation support.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Important interview point:</strong> use async for I/O, parallel for CPU work, and avoid shared mutable state. Protect shared data with lock, SemaphoreSlim or Interlocked, never block on async code, and prove every performance change with BenchmarkDotNet.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_sql_and_data.html">&larr; SQL and Data</a> &nbsp;|&nbsp; <a href="dotnet_testing.html">Testing in .NET &rarr;</a></nav>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Docker and Containers – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="realtime_communication.html">&larr; Real-Time Communication</a> &nbsp;|&nbsp; <a href="kubernetes.html">Kubernetes &rarr;</a></nav>
+  <h1>Docker and Containers – Notes</h1>
+  <p>What containers are, how Docker builds and runs them, and the practical points that interviewers ask about. Examples use a .NET API.</p>
+
+  <h2 id="about-containers">1. About Containers<a class="anchor" href="#about-containers" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A <strong>container</strong> is a normal process that is isolated from other processes and packaged with everything it needs: runtime, libraries and configuration.</li>
+    <li>Isolation comes from the Linux kernel: <strong>namespaces</strong> (what the process can see: its own processes, network, file system) and <strong>cgroups</strong> (how much CPU and memory it can use).</li>
+    <li>Containers <strong>share the host kernel</strong>. So they start in seconds and use much less memory than virtual machines, which each carry a full guest operating system.</li>
+    <li>The big benefit is consistency: "it runs the same on my laptop, on the test server and in production".</li>
+    <li>Docker is the most popular tool to build and run containers. Other runtimes follow the same standard (OCI), for example containerd, which <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a> uses.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Virtual machine</th><th>Container</th></tr></thead>
+    <tbody>
+      <tr><td>Has its own full operating system (guest OS)</td><td>Shares the host OS kernel</td></tr>
+      <tr><td>Size in GBs, starts in minutes</td><td>Size in MBs, starts in seconds</td></tr>
+      <tr><td>Strong isolation (separate kernel)</td><td>Lighter isolation (shared kernel), so security hardening matters</td></tr>
+      <tr><td>Fewer workloads per server</td><td>Many more workloads per server</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="image-container-registry-and-layers">2. Image, Container, Registry and Layers<a class="anchor" href="#image-container-registry-and-layers" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>An <strong>image</strong> is a read-only template that contains the file system and the start command. A <strong>container</strong> is a running instance of an image. One image can run as many containers.</li>
+    <li>An image is built from <strong>layers</strong>. Every instruction in a Dockerfile (<code>COPY</code>, <code>RUN</code>) creates a layer. Layers are <a class="xref" href="caching.html#about-caching">cached</a> and shared between images, which saves disk space and download time.</li>
+    <li>When a container starts, Docker adds a thin <strong>writable layer</strong> on top. Data written there is <strong>lost when the container is removed</strong>. Use volumes for data that must stay.</li>
+    <li>A <strong>registry</strong> stores images: Docker Hub, Azure Container Registry (ACR), GitHub Container Registry, AWS ECR. An image is named <code>registry/repository:tag</code>, for example <code>lendingacr.azurecr.io/loan-api:1.4.2</code>.</li>
+    <li><strong>Tags are mutable.</strong> <code>latest</code> can point to a different image tomorrow. In production use a specific version tag or the image <strong>digest</strong> (<code>@sha256:...</code>).</li>
+  </ol>
+
+  <h2 id="dockerfile-instructions">3. Dockerfile Instructions<a class="anchor" href="#dockerfile-instructions" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Instruction</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>FROM</code></td><td>Base image to start from. Multi-stage builds use several <code>FROM</code> lines.</td></tr>
+      <tr><td><code>WORKDIR</code></td><td>Set the working directory for the next instructions.</td></tr>
+      <tr><td><code>COPY</code> / <code>ADD</code></td><td>Copy files into the image. Prefer <code>COPY</code>. <code>ADD</code> also unpacks archives and downloads URLs, which can surprise you.</td></tr>
+      <tr><td><code>RUN</code></td><td>Run a command <strong>at build time</strong> (install packages, build the code). Creates a layer.</td></tr>
+      <tr><td><code>ENV</code> / <code>ARG</code></td><td><code>ENV</code> is available at run time. <code>ARG</code> is only for build time. Do not pass secrets with either.</td></tr>
+      <tr><td><code>EXPOSE</code></td><td>Documents the port. It does not publish it. Use <code>-p</code> when running.</td></tr>
+      <tr><td><code>USER</code></td><td>Run as a non-root user.</td></tr>
+      <tr><td><code>ENTRYPOINT</code> / <code>CMD</code></td><td>What runs when the container starts.</td></tr>
+      <tr><td><code>HEALTHCHECK</code></td><td>Command to test if the container is healthy.</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li><strong>CMD vs ENTRYPOINT:</strong> <code>ENTRYPOINT</code> is the fixed program. <code>CMD</code> gives the default arguments, which can be replaced at <code>docker run</code>. Together: <code>ENTRYPOINT ["dotnet", "Loan.Api.dll"]</code>.</li>
+    <li>Use the <strong>exec form</strong> (<code>["dotnet", "app.dll"]</code>) and not the shell form, so the application is process 1 and receives stop signals (SIGTERM) for a graceful shutdown.</li>
+    <li><strong>Layer caching:</strong> put things that change rarely at the top (base image, package restore) and things that change often at the bottom (your source code). A code change then reuses the cached restore layer.</li>
+    <li><strong>Multi-stage build:</strong> compile in a big SDK image and copy only the output into a small runtime image. See the .NET Dockerfile in the DevOps note.</li>
+    <li>Add a <code>.dockerignore</code> file (<code>bin/</code>, <code>obj/</code>, <code>.git/</code>, <code>*.md</code>) to keep the build context small and avoid leaking files.</li>
+  </ol>
+
+  <h2 id="running-containers-common-commands">4. Running Containers: Common Commands<a class="anchor" href="#running-containers-common-commands" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>docker build -t loan-api:1.0 .</code></td><td>Build an image from the Dockerfile in this folder</td></tr>
+      <tr><td><code>docker run -d -p 8080:8080 --name api loan-api:1.0</code></td><td>Run in the background, host port 8080 to container port 8080</td></tr>
+      <tr><td><code>docker ps</code> / <code>docker ps -a</code></td><td>List running / all containers</td></tr>
+      <tr><td><code>docker logs -f api</code></td><td>Follow the console output (stdout and stderr)</td></tr>
+      <tr><td><code>docker exec -it api sh</code></td><td>Open a shell inside a running container</td></tr>
+      <tr><td><code>docker inspect api</code></td><td>Full details: IP, mounts, environment, health</td></tr>
+      <tr><td><code>docker stop api</code> / <code>docker rm api</code></td><td>Stop (sends SIGTERM, then SIGKILL after 10 seconds) / remove</td></tr>
+      <tr><td><code>docker images</code> / <code>docker rmi</code></td><td>List / remove images</td></tr>
+      <tr><td><code>docker push</code> / <code>docker pull</code></td><td>Upload / download an image to a registry</td></tr>
+      <tr><td><code>docker system prune</code></td><td>Remove unused containers, networks and images (careful)</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="storage-volumes-and-bind-mounts">5. Storage: Volumes and Bind Mounts<a class="anchor" href="#storage-volumes-and-bind-mounts" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>The container file system is temporary. Anything that must survive a restart goes outside the container.</li>
+    <li><strong>Volume:</strong> storage managed by Docker (<code>-v dbdata:/var/lib/mysql</code>). Best for databases and persistent data. Portable and can be backed up.</li>
+    <li><strong>Bind mount:</strong> maps a folder of the host into the container (<code>-v ./src:/app</code>). Good for development (live code changes). Depends on the host path.</li>
+    <li><strong>tmpfs:</strong> memory-only storage, for temporary or sensitive data.</li>
+    <li>Best practice: keep containers <strong><a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a></strong>. Store data in a database or cloud storage, and send logs to stdout.</li>
+  </ol>
+
+  <h2 id="networking">6. Networking<a class="anchor" href="#networking" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Network type</th><th>Behaviour</th></tr></thead>
+    <tbody>
+      <tr><td><strong>bridge</strong> (default)</td><td>Private network on the host. Containers get their own IP. Publish ports with <code>-p host:container</code>.</td></tr>
+      <tr><td><strong>user-defined bridge</strong></td><td>Like bridge, but containers can reach each other <strong>by name</strong> (built-in <a class="xref" href="cdn_and_networking.html#dns">DNS</a>). Docker Compose creates one automatically.</td></tr>
+      <tr><td>host</td><td>The container uses the host's network directly. No isolation, no port mapping.</td></tr>
+      <tr><td>none</td><td>No network.</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li>Inside a Compose network, the API reaches the database at <code>Server=sql;</code> (the service name), not <code>localhost</code>. <code>localhost</code> inside a container means the container itself.</li>
+    <li>Only publish the ports that must be reachable from outside. The database should not be published.</li>
+  </ol>
+
+  <h2 id="docker-compose">7. Docker Compose<a class="anchor" href="#docker-compose" aria-label="Link to this section">#</a></h2>
+  <p>Compose describes a multi-container application in one YAML file. It is used on developer machines and for <a class="xref" href="dotnet_testing.html#unit-vs-integration-testing">integration tests</a>.</p>
+  <pre><code>services:
+  api:
+    build: .
+    ports: [ "8080:8080" ]
+    environment:
+      ConnectionStrings__Default: "Server=sql;Database=Lending;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+      Redis__Host: cache
+    depends_on:
+      sql: { condition: service_healthy }
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${SA_PASSWORD}" }
+    volumes: [ "sqldata:/var/opt/mssql" ]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -U sa -P $$MSSQL_SA_PASSWORD -Q 'SELECT 1'"]
+      interval: 10s
+      retries: 10
+  cache:
+    image: redis:7
+volumes:
+  sqldata:</code></pre>
+  <p>Run with <code>docker compose up -d</code>. Compose is not a production orchestrator. For production use Kubernetes, Container Apps or App Service.</p>
+
+  <h2 id="image-size-and-build-speed">8. Image Size and Build Speed<a class="anchor" href="#image-size-and-build-speed" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Use a small base image (for .NET: <code>aspnet</code> runtime image, or the <code>-alpine</code> / chiseled variants).</li>
+    <li>Use multi-stage builds, so the final image has no SDK, source code or build tools.</li>
+    <li>Combine related <code>RUN</code> commands, and clean package caches in the same layer.</li>
+    <li>Order instructions for cache: restore packages before copying source.</li>
+    <li>A smaller image means a faster pull, faster scale-out and a smaller attack surface.</li>
+  </ol>
+
+  <h2 id="security-best-practices">9. Security Best Practices<a class="anchor" href="#security-best-practices" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Run as non-root.</strong> The official .NET 8+ images include a non-root <code>app</code> user. Use <code>USER app</code>.</li>
+    <li><strong>No secrets in images or Dockerfile.</strong> Anyone with the image can read them from the layers. Pass secrets at run time from a secret store (<a class="xref" href="securing_microservices.html#secrets-management">Key Vault</a>, Kubernetes Secret, Docker secret).</li>
+    <li><strong>Scan images</strong> for known vulnerabilities (Trivy, Microsoft Defender for Containers, Docker Scout) in the pipeline, and fail the build on critical findings.</li>
+    <li>Use trusted, minimal, regularly updated base images, and pin versions.</li>
+    <li>Set a <strong>read-only root file system</strong> and drop Linux capabilities where possible. Never use <code>--privileged</code> without a strong reason.</li>
+    <li>Set <strong>resource limits</strong> (<code>--memory</code>, <code>--cpus</code>), so one container cannot starve the others.</li>
+    <li>Sign images and allow only images from your own registry.</li>
+  </ol>
+
+  <h2 id="health-limits-and-troubleshooting">10. Health, Limits and Troubleshooting<a class="anchor" href="#health-limits-and-troubleshooting" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><code>HEALTHCHECK</code> (or the orchestrator's probes) tells the platform whether the application really works, not only whether the process is running.</li>
+    <li><strong>Container exits immediately:</strong> check <code>docker logs</code> and the exit code. The main process ended or crashed. Exit code 137 means it was killed, usually out of memory (OOM). Exit code 143 means a normal SIGTERM stop.</li>
+    <li><strong>Cannot connect to another container:</strong> are they on the same network? Are you using the service name and not <code>localhost</code>? Is the application listening on <code>0.0.0.0</code> and not only on <code>127.0.0.1</code>?</li>
+    <li><strong>Memory limit and .NET:</strong> .NET reads the container memory limit and sizes its heap from it. Set a realistic limit and watch for OOM kills.</li>
+    <li><strong>Disk full:</strong> old images and stopped containers pile up. Use <code>docker system df</code> and prune on build servers.</li>
+    <li><strong>Debug a running container:</strong> <code>docker exec -it</code> for a shell, <code>docker cp</code> to copy files out, <code>docker inspect</code> to see the configuration.</li>
+  </ol>
+
+  <h2 id="docker-vs-kubernetes-short">11. Docker vs Kubernetes (Short)<a class="anchor" href="#docker-vs-kubernetes-short" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Docker builds and runs containers on <strong>one machine</strong>.</li>
+    <li>Kubernetes runs containers on a <strong>cluster of machines</strong>. It adds scheduling, self-healing, scaling, <a class="xref" href="kubernetes.html#rolling-updates-rollback-and-release-strategies">rolling updates</a>, <a class="xref" href="service_discovery_and_service_mesh.html#the-service-discovery-problem">service discovery</a> and configuration management.</li>
+    <li>You build the image with Docker (or BuildKit) and run it in Kubernetes. See the Kubernetes note.</li>
+  </ol>
+
+  <hr>
+  <p><strong>Important interview point:</strong> a container is an isolated process that shares the host kernel. Build small multi-stage images with the cache in mind, run as non-root, keep containers stateless and secret-free, and move to Kubernetes when you need many machines and self-healing.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="realtime_communication.html">&larr; Real-Time Communication</a> &nbsp;|&nbsp; <a href="kubernetes.html">Kubernetes &rarr;</a></nav>
+</body>
+</html>

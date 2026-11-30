@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kubernetes – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="docker_containers.html">&larr; Docker and Containers</a> &nbsp;|&nbsp; <a href="azure_cloud.html">Azure Cloud &rarr;</a></nav>
+  <h1>Kubernetes – Notes</h1>
+  <p>Kubernetes (K8s) runs and manages <a class="xref" href="docker_containers.html#about-containers">containers</a> across many machines. These notes cover the architecture, the objects you use every day, scaling, deployment and troubleshooting.</p>
+
+  <h2 id="about-kubernetes">1. About Kubernetes<a class="anchor" href="#about-kubernetes" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Kubernetes is a <strong>container orchestrator</strong>. You tell it the <strong>desired state</strong> ("run 3 copies of this image"), and it works continuously to make the real state match.</li>
+    <li>What it gives you: scheduling (which machine runs which container), <strong>self-healing</strong> (restart failed containers, replace dead nodes), <strong>scaling</strong>, rolling updates and rollbacks, <strong><a class="xref" href="service_discovery_and_service_mesh.html#the-service-discovery-problem">service discovery</a></strong> and load balancing, and configuration and secret management.</li>
+    <li>It is <strong>declarative</strong>. You write YAML files and apply them (<code>kubectl apply -f</code>). You do not run step-by-step commands.</li>
+    <li>It is powerful but complex. For a few simple services, App Service or Container Apps may be a better choice.</li>
+    <li>Managed offerings take care of the control plane: <strong>AKS</strong> (Azure), EKS (AWS), GKE (Google).</li>
+  </ol>
+
+  <h2 id="architecture">2. Architecture<a class="anchor" href="#architecture" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Kubernetes architecture"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-label="Kubernetes architecture" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="15" width="300" height="210" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="30" y="217" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="30" dy="0">Control plane</tspan></text><rect x="50" y="45" width="240" height="38" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="170.0" y="68.2" font-weight="normal">kube-apiserver</tspan></text><rect x="35" y="115" width="80" height="40" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="75.0" y="131.85" font-weight="bold">etcd</tspan><tspan x="75.0" y="145.85" font-weight="normal">(state)</tspan></text><rect x="125" y="115" width="80" height="40" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="165.0" y="138.85" font-weight="normal">scheduler</tspan></text><rect x="215" y="115" width="90" height="40" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="260.0" y="131.85" font-weight="normal">controller</tspan><tspan x="260.0" y="145.85" font-weight="normal">manager</tspan></text><line x1="120" y1="83" x2="75" y2="115" stroke="#555" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/><line x1="170" y1="83" x2="165" y2="115" stroke="#555" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/><line x1="220" y1="83" x2="260" y2="115" stroke="#555" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/><rect x="380" y="15" width="360" height="95" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="390" y="102" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="390" dy="0">Worker node 1</tspan></text><rect x="395" y="40" width="85" height="40" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="437.5" y="63.85" font-weight="normal">kubelet</tspan></text><rect x="490" y="40" width="95" height="40" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="537.5" y="63.85" font-weight="normal">kube-proxy</tspan></text><rect x="595" y="40" width="130" height="40" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="660.0" y="63.85" font-weight="normal">Pods (containers)</tspan></text><line x1="290" y1="64" x2="395" y2="60" stroke="#555" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/><rect x="380" y="130" width="360" height="95" rx="8" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6 4"/><text x="390" y="217" text-anchor="start" font-size="12" font-weight="bold" fill="#555"><tspan x="390" dy="0">Worker node 2</tspan></text><rect x="395" y="155" width="85" height="40" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="437.5" y="178.85" font-weight="normal">kubelet</tspan></text><rect x="490" y="155" width="95" height="40" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="537.5" y="178.85" font-weight="normal">kube-proxy</tspan></text><rect x="595" y="155" width="130" height="40" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="660.0" y="178.85" font-weight="normal">Pods (containers)</tspan></text><line x1="290" y1="70" x2="395" y2="175" stroke="#555" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/></svg><figcaption>Diagram: the control plane stores and decides; the worker nodes run the Pods. Everything talks through the API server.</figcaption></figure>
+  <p><strong>Control plane</strong> (the brain, managed by the cloud in AKS):</p>
+  <ol>
+    <li><strong>kube-apiserver:</strong> the front door. Every command and every component talks to it.</li>
+    <li><strong>etcd:</strong> a consistent key-value store that holds the whole cluster state.</li>
+    <li><strong>kube-scheduler:</strong> chooses a node for each new Pod, using resources, affinity and taints.</li>
+    <li><strong>controller manager:</strong> runs control loops (for example "there should be 3 replicas, there are 2, create one").</li>
+  </ol>
+  <p><strong>Worker nodes</strong> (run your applications):</p>
+  <ol>
+    <li><strong>kubelet:</strong> the agent on each node. It starts the containers of the Pods assigned to it and reports their health.</li>
+    <li><strong>kube-proxy:</strong> sets up the network rules for Services on each node.</li>
+    <li><strong>Container runtime:</strong> runs the containers (containerd).</li>
+  </ol>
+
+  <h2 id="core-objects">3. Core Objects<a class="anchor" href="#core-objects" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Object</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Pod</strong></td><td>The smallest unit. One or more containers that share a network (one IP) and storage. Pods are <strong>temporary</strong>: they can be replaced at any time and get a new IP.</td></tr>
+      <tr><td><strong>ReplicaSet</strong></td><td>Keeps N identical Pods running. You rarely create it directly.</td></tr>
+      <tr><td><strong>Deployment</strong></td><td>Manages ReplicaSets for <a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a> apps. Gives rolling updates and rollback. The most common object.</td></tr>
+      <tr><td><strong>StatefulSet</strong></td><td>For stateful apps (databases, <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a>). Stable names (<code>db-0</code>, <code>db-1</code>), stable storage and ordered start.</td></tr>
+      <tr><td><strong>DaemonSet</strong></td><td>One Pod on every node (log collectors, monitoring agents).</td></tr>
+      <tr><td><strong>Job / CronJob</strong></td><td>Run a task to completion / on a schedule (EMI batch, nightly reports).</td></tr>
+      <tr><td><strong>Service</strong></td><td>A stable name and IP in front of a changing set of Pods. Load-balances between them (see the next section).</td></tr>
+      <tr><td><strong>Ingress</strong></td><td>HTTP(S) routing rules from outside the cluster to Services (host and path based, <a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a>). Needs an ingress controller (NGINX, Application Gateway, Traefik).</td></tr>
+      <tr><td><strong>ConfigMap / Secret</strong></td><td>Configuration / sensitive data, given to Pods as environment variables or files.</td></tr>
+      <tr><td><strong>Namespace</strong></td><td>A virtual cluster inside the cluster, to separate teams or environments, with quotas and <a class="xref" href="securing_microservices.html#authorization">RBAC</a>.</td></tr>
+      <tr><td><strong>PersistentVolume (PV) / PersistentVolumeClaim (PVC)</strong></td><td>Storage that outlives Pods. The claim asks, the volume provides.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="services-and-networking">4. Services and Networking<a class="anchor" href="#services-and-networking" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Pods come and go and their IPs change, so clients never call a Pod directly. A <strong>Service</strong> selects Pods by <strong>labels</strong> and gives them one stable virtual IP and a <a class="xref" href="cdn_and_networking.html#dns">DNS</a> name (<code>loan-api.lending.svc.cluster.local</code>).</li>
+    <li><strong>ClusterIP</strong> (default): reachable only inside the cluster. <strong>NodePort</strong>: opens a port on every node. <strong>LoadBalancer</strong>: asks the cloud for an external <a class="xref" href="load_balancing.html#about-load-balancer">load balancer</a>. <strong>Headless</strong> (<code>clusterIP: None</code>): returns the Pod IPs directly (used by StatefulSets).</li>
+    <li><strong>Ingress</strong> exposes many Services through one entry point with path rules, TLS and, with the right controller, a WAF.</li>
+    <li>Every Pod can talk to every other Pod by default. Use <strong>NetworkPolicy</strong> to allow only the traffic you need (for example only the API can talk to the database).</li>
+    <li>CoreDNS provides the cluster DNS. This is Kubernetes' built-in <strong>service discovery</strong>. See the Service Discovery note.</li>
+  </ol>
+
+  <h2 id="a-deployment-and-a-service-yaml">5. A Deployment and a Service (YAML)<a class="anchor" href="#a-deployment-and-a-service-yaml" aria-label="Link to this section">#</a></h2>
+  <pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loan-api
+  namespace: lending
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }   # never go below 3 ready Pods
+  selector:
+    matchLabels: { app: loan-api }
+  template:
+    metadata:
+      labels: { app: loan-api }
+    spec:
+      containers:
+        - name: api
+          image: lendingacr.azurecr.io/loan-api:1.4.2
+          ports: [ { containerPort: 8080 } ]
+          resources:
+            requests: { cpu: "250m", memory: "256Mi" }   # used by the scheduler
+            limits:   { cpu: "1",    memory: "512Mi" }   # hard ceiling
+          readinessProbe: { httpGet: { path: /health/ready, port: 8080 }, periodSeconds: 5 }
+          livenessProbe:  { httpGet: { path: /health/live,  port: 8080 }, initialDelaySeconds: 10 }
+          envFrom:
+            - configMapRef: { name: loan-api-config }
+            - secretRef:    { name: loan-api-secrets }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: loan-api, namespace: lending }
+spec:
+  selector: { app: loan-api }
+  ports: [ { port: 80, targetPort: 8080 } ]</code></pre>
+
+  <h2 id="probes-requests-and-limits">6. Probes, Requests and Limits<a class="anchor" href="#probes-requests-and-limits" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Readiness probe:</strong> "can this Pod receive traffic?" While it fails, the Pod is removed from the Service. Use it for dependency checks and warm-up.</li>
+    <li><strong>Liveness probe:</strong> "is this Pod stuck?" If it fails, the kubelet restarts the container. Keep it simple and fast. A liveness probe that checks the database can restart all Pods during a database outage.</li>
+    <li><strong>Startup probe:</strong> gives a slow-starting application time before the other probes begin.</li>
+    <li><strong>Requests</strong> are what the scheduler reserves for the Pod. <strong>Limits</strong> are the maximum. Above the CPU limit a container is slowed down (throttled). Above the memory limit it is killed (<strong>OOMKilled</strong>).</li>
+    <li>Always set requests and limits. Without them one noisy Pod can starve others, and autoscaling has no baseline.</li>
+    <li>Handle <strong>SIGTERM</strong> for graceful shutdown: finish the current requests and then exit. Kubernetes waits for <code>terminationGracePeriodSeconds</code> (30 seconds by default) and then kills the container.</li>
+  </ol>
+
+  <h2 id="scaling">7. Scaling<a class="anchor" href="#scaling" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Scaler</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><strong>HPA</strong> (Horizontal Pod Autoscaler)</td><td>Changes the number of Pods by CPU, memory or custom metrics.</td></tr>
+      <tr><td><strong>VPA</strong> (Vertical Pod Autoscaler)</td><td>Suggests or sets better CPU and memory requests for Pods.</td></tr>
+      <tr><td><strong>KEDA</strong></td><td>Scales by events, for example the length of a <a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a> queue, even down to zero.</td></tr>
+      <tr><td><strong>Cluster Autoscaler</strong></td><td>Adds or removes nodes when Pods cannot be scheduled or nodes are empty.</td></tr>
+    </tbody>
+  </table>
+  <p>HPA needs resource requests set, and the cluster needs spare node capacity (or a cluster autoscaler) to place the new Pods.</p>
+
+  <h2 id="rolling-updates-rollback-and-release-strategies">8. Rolling Updates, Rollback and Release Strategies<a class="anchor" href="#rolling-updates-rollback-and-release-strategies" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A Deployment default is a <strong>rolling update</strong>: new Pods are started and old ones stopped step by step. <code>maxSurge</code> and <code>maxUnavailable</code> control the speed and the safety.</li>
+    <li>A new Pod gets traffic only after its readiness probe passes. So a bad version never receives users if the probe is correct.</li>
+    <li>Roll back with <code>kubectl rollout undo deployment/loan-api</code>. Watch with <code>kubectl rollout status</code>. History: <code>kubectl rollout history</code>.</li>
+    <li>For <strong><a class="xref" href="interview_qa_deployment_and_terraform.html#q1-how-do-you-implement-blue-green-deployment">blue-green</a></strong> and <strong><a class="xref" href="interview_qa_deployment_and_terraform.html#q2-how-do-you-implement-canary-deployment">canary</a></strong>, use two Deployments with a Service selector or ingress weights, or a tool like Argo Rollouts or Flagger. See the deployment Q&amp;A note.</li>
+    <li><strong>PodDisruptionBudget</strong> keeps a minimum number of Pods up during node maintenance.</li>
+  </ol>
+
+  <h2 id="configuration-secrets-and-security">9. Configuration, Secrets and Security<a class="anchor" href="#configuration-secrets-and-security" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>ConfigMap</strong> for non-sensitive settings. <strong>Secret</strong> for sensitive values. A Secret is only <strong>base64-encoded</strong> by default, not encrypted. Enable encryption at rest and restrict who can read it.</li>
+    <li>Better: keep secrets in a vault (Azure <a class="xref" href="securing_microservices.html#secrets-management">Key Vault</a>) and mount them with the <strong>Secrets Store CSI driver</strong> using workload identity.</li>
+    <li><strong>RBAC</strong> controls who can do what in the cluster. Each Pod runs with a <strong>ServiceAccount</strong>, so give it only the permissions it needs.</li>
+    <li>Run containers as non-root, with a read-only file system, and apply <strong>Pod Security</strong> standards. Scan images. Use <strong>NetworkPolicy</strong>.</li>
+    <li>Do not expose the API server publicly if you can avoid it. Use a private cluster.</li>
+  </ol>
+
+  <h2 id="helm-and-gitops">10. Helm and GitOps<a class="anchor" href="#helm-and-gitops" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Helm</strong> is the package manager for Kubernetes. A <strong>chart</strong> is a template of YAML files plus a <code>values.yaml</code> file. The same chart is installed for dev, test and prod with different values: <code>helm upgrade --install loan-api ./chart -f values-prod.yaml</code>.</li>
+    <li><strong>Kustomize</strong> is the alternative: it patches plain YAML for each environment.</li>
+    <li><strong>GitOps</strong> (Argo CD, Flux): Git is the single source of truth for what runs in the cluster. A controller in the cluster pulls changes from Git and applies them, and corrects any manual drift. A release is a pull request.</li>
+  </ol>
+
+  <h2 id="common-kubectl-commands">11. Common kubectl Commands<a class="anchor" href="#common-kubectl-commands" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>kubectl get pods -n lending -o wide</code></td><td>List Pods with node and IP</td></tr>
+      <tr><td><code>kubectl describe pod &lt;name&gt;</code></td><td>Details and <strong>Events</strong> (the first place to look when something is wrong)</td></tr>
+      <tr><td><code>kubectl logs &lt;pod&gt; [-c container] [--previous]</code></td><td>Logs. <code>--previous</code> shows the logs of the crashed container</td></tr>
+      <tr><td><code>kubectl exec -it &lt;pod&gt; -- sh</code></td><td>Shell inside a Pod</td></tr>
+      <tr><td><code>kubectl apply -f file.yaml</code></td><td>Create or update from a file</td></tr>
+      <tr><td><code>kubectl rollout undo deployment/&lt;name&gt;</code></td><td>Roll back</td></tr>
+      <tr><td><code>kubectl scale deployment/&lt;name&gt; --replicas=5</code></td><td>Change the number of Pods</td></tr>
+      <tr><td><code>kubectl port-forward svc/loan-api 8080:80</code></td><td>Reach a Service from your laptop for debugging</td></tr>
+      <tr><td><code>kubectl top pods</code></td><td>CPU and memory use (needs metrics server)</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="troubleshooting-common-pod-problems">12. Troubleshooting Common Pod Problems<a class="anchor" href="#troubleshooting-common-pod-problems" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Status</th><th>Meaning</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Pending</strong></td><td>Not scheduled to a node</td><td><code>describe pod</code> Events: not enough CPU or memory (requests too high), no node matches taints or affinity, PVC not bound</td></tr>
+      <tr><td><strong>ImagePullBackOff / ErrImagePull</strong></td><td>Cannot download the image</td><td>Wrong image name or tag, no access to the registry (missing imagePullSecret, or AKS not attached to ACR)</td></tr>
+      <tr><td><strong>CrashLoopBackOff</strong></td><td>Container starts and crashes again and again</td><td><code>logs --previous</code>: unhandled exception, missing config or secret, wrong connection string, a failing liveness probe, or OOMKilled</td></tr>
+      <tr><td><strong>OOMKilled</strong></td><td>Container exceeded its memory limit</td><td>Memory leak, or the limit is too low. Check heap and GC settings</td></tr>
+      <tr><td><strong>Running but not Ready</strong></td><td>Readiness probe failing, so no traffic</td><td>Probe path and port, dependencies (database, <a class="xref" href="caching.html#about-caching">cache</a>)</td></tr>
+      <tr><td><strong>Service not reachable</strong></td><td>Traffic does not arrive</td><td>Service selector must match Pod labels (<code>kubectl get endpoints</code> shows empty?), targetPort, NetworkPolicy, ingress rules</td></tr>
+    </tbody>
+  </table>
+
+  <hr>
+  <p><strong>Important interview point:</strong> Kubernetes keeps the real state equal to the declared state. Know the Deployment, Service and Ingress objects, readiness vs liveness probes, requests vs limits, how rolling updates and rollbacks work, and the first three troubleshooting commands: describe, logs and get events.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="docker_containers.html">&larr; Docker and Containers</a> &nbsp;|&nbsp; <a href="azure_cloud.html">Azure Cloud &rarr;</a></nav>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Message Queues and Event-Driven Design – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="api_design.html">&larr; API Design</a> &nbsp;|&nbsp; <a href="microservices.html">Microservices Architecture &rarr;</a></nav>
+  <h1>Message Queues and Event-Driven Design – Notes</h1>
+
+  <h2 id="about-message-queue">1. About Message Queue<a class="anchor" href="#about-message-queue" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A message queue is a middle storage between a sender (producer) and a receiver (consumer).</li>
+    <li>Producer puts a message in the queue and continues its work without waiting.</li>
+    <li>Consumer picks the message from the queue and processes it when it is ready.</li>
+    <li>This is asynchronous communication.</li>
+    <li>Producer and consumer do not need to be online at the same time.</li>
+  </ol>
+
+  <h2 id="why-use-a-queue">2. Why Use a Queue?<a class="anchor" href="#why-use-a-queue" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Decoupling:</strong> services do not call each other directly.</li>
+    <li><strong>Load leveling:</strong> sudden traffic goes into the queue, and consumers process at their own speed.</li>
+    <li><strong>Reliability:</strong> if the consumer is down, messages wait in the queue and are not lost.</li>
+    <li><strong><a class="xref" href="scalability.html#about-scalability">Scalability</a>:</strong> add more consumers to process faster.</li>
+    <li><strong>Faster response:</strong> user does not wait for slow work like email, PDF generation or video processing.</li>
+  </ol>
+  <p><strong>Example:</strong></p>
+  <ul>
+    <li>User places an order. Order Service saves the order and puts "OrderPlaced" in the queue.</li>
+    <li>User immediately gets "Order received".</li>
+    <li>Email Service, Inventory Service and Invoice Service read the message and do their work later.</li>
+  </ul>
+
+  <h2 id="queue-vs-topic-pub-sub">3. Queue vs Topic (Pub/Sub)<a class="anchor" href="#queue-vs-topic-pub-sub" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Queue vs topic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-label="Queue vs topic" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="20" y="22" text-anchor="start" font-size="13" font-weight="bold" fill="#222"><tspan x="20" dy="0">Queue (point-to-point): one message, one consumer</tspan></text><rect x="20" y="55" width="110" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="75.0" y="82.2" font-weight="normal">Producer</tspan></text><rect x="230" y="55" width="140" height="46" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="300.0" y="82.2" font-weight="normal">Queue</tspan></text><rect x="500" y="35" width="130" height="36" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="565.0" y="57.2" font-weight="normal">Consumer 1</tspan></text><rect x="500" y="85" width="130" height="36" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="565.0" y="107.2" font-weight="normal">Consumer 2</tspan></text><line x1="130" y1="78" x2="230" y2="78" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="370" y1="70" x2="500" y2="53" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="370" y1="86" x2="500" y2="103" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="660" y="85" text-anchor="start" font-size="11.5" font-weight="normal" fill="#555" font-style="italic"><tspan x="660" dy="0">share the work</tspan></text><text x="20" y="160" text-anchor="start" font-size="13" font-weight="bold" fill="#222"><tspan x="20" dy="0">Topic (publish / subscribe): one message, every subscriber</tspan></text><rect x="20" y="215" width="110" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="75.0" y="242.2" font-weight="normal">Publisher</tspan></text><rect x="230" y="215" width="140" height="46" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="300.0" y="242.2" font-weight="normal">Topic</tspan></text><rect x="500" y="175" width="150" height="36" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="575.0" y="197.2" font-weight="normal">Email Service</tspan></text><line x1="370" y1="238" x2="500" y2="193" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="500" y="225" width="150" height="36" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="575.0" y="247.2" font-weight="normal">Inventory Service</tspan></text><line x1="370" y1="238" x2="500" y2="243" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="500" y="275" width="150" height="36" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="575.0" y="297.2" font-weight="normal">Analytics</tspan></text><line x1="370" y1="238" x2="500" y2="293" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="130" y1="238" x2="230" y2="238" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/></svg><figcaption>Diagram: a queue gives each message to one consumer; a topic gives each message to every subscriber.</figcaption></figure>
+  <table>
+    <thead><tr><th>Queue (Point-to-Point)</th><th>Topic (Publish/Subscribe)</th></tr></thead>
+    <tbody>
+      <tr><td>One message is processed by only one consumer</td><td>One message is delivered to all subscribers</td></tr>
+      <tr><td>Used to share work between workers</td><td>Used to inform many services about an event</td></tr>
+      <tr><td>Example: image resize jobs</td><td>Example: OrderPlaced event for Email, Inventory, Analytics</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="delivery-guarantees">4. Delivery Guarantees<a class="anchor" href="#delivery-guarantees" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Type</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>At-most-once</td><td>Message may be lost, but never duplicated</td></tr>
+      <tr><td>At-least-once</td><td>Message is never lost, but may come more than once. Most common.</td></tr>
+      <tr><td>Exactly-once</td><td>Processed exactly one time. Very hard; usually done by at-least-once + idempotent consumer.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="idempotency">5. Idempotency<a class="anchor" href="#idempotency" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Idempotent means doing the same operation many times gives the same result as doing it once.</li>
+    <li>Because messages can be delivered twice, consumers must be idempotent.</li>
+    <li>Store a MessageId or event id and ignore it if it was already processed.</li>
+    <li>Example: a "Charge payment" message must not charge the customer twice.</li>
+  </ol>
+
+  <h2 id="failure-handling">6. Failure Handling<a class="anchor" href="#failure-handling" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>If processing fails, retry after some delay (with exponential backoff).</li>
+    <li>If it still fails after N retries, move the message to a <strong>Dead Letter Queue (DLQ)</strong>.</li>
+    <li>DLQ messages can be checked and fixed manually, without blocking other messages.</li>
+    <li>Consumer should acknowledge (ack) a message only after successful processing.</li>
+    <li>Poison message is a message that always fails. DLQ protects the system from it.</li>
+  </ol>
+
+  <h2 id="kafka-vs-rabbitmq-vs-azure-service-bus">7. Kafka vs RabbitMQ vs Azure Service Bus<a class="anchor" href="#kafka-vs-rabbitmq-vs-azure-service-bus" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Point</th><th>Kafka</th><th>RabbitMQ</th><th>Azure Service Bus</th></tr></thead>
+    <tbody>
+      <tr><td>Model</td><td>Distributed log; messages are kept for some time</td><td>Traditional broker; message removed after ack</td><td>Managed enterprise broker</td></tr>
+      <tr><td>Throughput</td><td>Very high (millions per second)</td><td>Moderate to high</td><td>Moderate</td></tr>
+      <tr><td>Replay old messages</td><td>Yes</td><td>No (normally)</td><td>No (normally)</td></tr>
+      <tr><td>Ordering</td><td>Per partition</td><td>Per queue</td><td>Sessions give ordering</td></tr>
+      <tr><td>Best for</td><td>Event streaming, analytics, logs, big data</td><td>Task queues, routing, simple messaging</td><td>Business messaging in Azure, DLQ, scheduled messages</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="kafka-basics">8. Kafka Basics<a class="anchor" href="#kafka-basics" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Topic:</strong> a named stream of messages.</li>
+    <li><strong>Partition:</strong> a topic is split into partitions for parallel work. Order is guaranteed only inside one partition.</li>
+    <li><strong>Consumer group:</strong> consumers sharing the work. One partition is read by only one consumer in a group.</li>
+    <li><strong>Offset:</strong> position of a message in a partition. Consumers remember the offset, so they can replay.</li>
+    <li>Messages with the same key go to the same partition, so their order is kept.</li>
+  </ol>
+
+  <h2 id="event-driven-architecture">9. Event-Driven Architecture<a class="anchor" href="#event-driven-architecture" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Services communicate by publishing and listening to events, such as OrderPlaced or PaymentCompleted.</li>
+    <li>An event says "something has happened". A command says "do this".</li>
+    <li>Publisher does not know who is listening. This gives loose coupling.</li>
+    <li>Easy to add a new consumer without changing the publisher.</li>
+    <li>Harder to debug and trace. Use <a class="xref" href="observability_and_monitoring.html#logging">correlation IDs</a> and <a class="xref" href="observability_and_monitoring.html#distributed-tracing">distributed tracing</a>.</li>
+    <li>Data becomes <a class="xref" href="cap_theorem_and_consistency.html#consistency-models">eventually consistent</a>.</li>
+  </ol>
+
+  <h2 id="event-sourcing-and-cqrs-short-note">10. Event Sourcing and CQRS (Short Note)<a class="anchor" href="#event-sourcing-and-cqrs-short-note" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Event Sourcing: store all changes as a list of events instead of only the final state. Current state is rebuilt from events.</li>
+    <li>CQRS: use a separate model for writes (commands) and reads (queries).</li>
+    <li>They work well together, but add complexity. Use only when really needed, for example audit-heavy domains.</li>
+  </ol>
+
+  <h2 id="outbox-pattern">11. Outbox Pattern<a class="anchor" href="#outbox-pattern" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Problem: we save data in the database and then publish an event. If the app crashes between the two, the event is lost.</li>
+    <li>Solution: save the data and the event in the same database transaction in an "<a class="xref" href="distributed_transactions.html#outbox-pattern">Outbox</a>" table.</li>
+    <li>A background process reads the Outbox table and publishes events to the broker.</li>
+    <li>This gives at-least-once publishing, so consumers should be idempotent.</li>
+  </ol>
+  <p><strong>Tools:</strong> Kafka, RabbitMQ, Azure <a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>, Azure Event Hubs, AWS SQS/SNS, MassTransit, NServiceBus, Azure Storage Queues.</p>
+
+<!--examples-start-->
+  <h2 id="example-1-placing-an-order-on-flipkart-amazon">12. Example 1 – Placing an Order on Flipkart / Amazon<a class="anchor" href="#example-1-placing-an-order-on-flipkart-amazon" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Customer clicks "Place Order". Order Service saves the order and puts an <code>OrderPlaced</code> event in the topic. The customer sees "Order received" in about 200 ms.</li>
+    <li>Payment Service, Inventory Service, Email Service, Invoice Service and Analytics Service each have their own subscription. All of them receive the same event.</li>
+    <li>Email Service is slow because the email provider is busy. It processes the message after 5 seconds. No customer is waiting for it.</li>
+    <li>Invoice Service crashes. The message stays in its queue. When the service restarts, it continues. Nothing is lost.</li>
+    <li>Later, Marketing wants a "new order" report. They add one more subscriber. The Order Service code does not change.</li>
+  </ol>
+
+  <h2 id="example-2-swiggy-zomato-food-order-flow">13. Example 2 – Swiggy / Zomato Food Order Flow<a class="anchor" href="#example-2-swiggy-zomato-food-order-flow" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><code>OrderPlaced</code> goes to the Restaurant Service, which shows it on the restaurant tablet.</li>
+    <li>Restaurant accepts. <code>OrderAccepted</code> is published. The Delivery Service reads it and searches for a nearby delivery partner.</li>
+    <li>A partner accepts. <code>PartnerAssigned</code> goes to the Notification Service, which sends push messages to the customer.</li>
+    <li>The delivery partner's app sends a location update every 3–5 seconds. This is a high-volume stream, so it goes through <strong>Kafka</strong> and is consumed by the live-tracking service.</li>
+    <li>If restaurant rejects the order, <code>OrderRejected</code> triggers a refund (compensation).</li>
+  </ol>
+
+  <h2 id="example-3-poison-message-and-dead-letter-queue">14. Example 3 – Poison Message and Dead Letter Queue<a class="anchor" href="#example-3-poison-message-and-dead-letter-queue" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>An email message contains an invalid email address <code>asha@@gmail</code>. The email consumer fails every time.</li>
+    <li>The system retries after 10 s, 1 min, 5 min (exponential backoff). After 5 failures, the message is moved to the Dead Letter Queue.</li>
+    <li>Other messages continue to flow. A support engineer opens the DLQ, sees the bad data, fixes it and replays the message.</li>
+    <li>An alert fires if the DLQ count goes above zero.</li>
+  </ul>
+
+  <h2 id="example-4-duplicate-message-and-idempotent-consumer">15. Example 4 – Duplicate Message and Idempotent Consumer<a class="anchor" href="#example-4-duplicate-message-and-idempotent-consumer" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>The broker delivers <code>PaymentCaptured (id = 5521)</code> twice because an acknowledgement was lost.</li>
+    <li>The Order Service keeps a table <code>ProcessedMessages</code>. For the first delivery, it marks the order as Paid and stores id 5521.</li>
+    <li>For the second delivery, it finds id 5521 already stored and ignores the message. The customer is not charged and the order is not processed twice.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Use a queue for slow, non-urgent work and for decoupling. Always handle retries, DLQ and idempotent consumers, because duplicate messages will happen.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="api_design.html">&larr; API Design</a> &nbsp;|&nbsp; <a href="microservices.html">Microservices Architecture &rarr;</a></nav>
+</body>
+</html>

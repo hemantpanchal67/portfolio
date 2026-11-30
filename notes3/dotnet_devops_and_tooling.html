@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevOps and Tooling for .NET – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_testing.html">&larr; Testing in .NET</a> &nbsp;|&nbsp; <a href="common_design_problems.html">Common System Design Problems &rarr;</a></nav>
+  <h1>DevOps and Tooling for .NET – Notes</h1>
+  <p>How a .NET application goes from a developer's laptop to production: pipelines, <a class="xref" href="docker_containers.html#about-containers">containers</a>, cloud, logging and Git.</p>
+
+  <h2 id="ci-cd-github-actions-azure-devops">1. CI/CD (GitHub Actions / Azure DevOps)<a class="anchor" href="#ci-cd-github-actions-azure-devops" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="CI/CD pipeline"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" role="img" aria-label="CI/CD pipeline" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="215" y="22" text-anchor="middle" font-size="12" font-weight="bold" fill="#555"><tspan x="215" dy="0">CI: Continuous Integration</tspan></text><text x="600" y="22" text-anchor="middle" font-size="12" font-weight="bold" fill="#555"><tspan x="600" dy="0">CD: Continuous Delivery</tspan></text><rect x="10" y="40" width="94" height="60" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="57.0" y="66.85" font-weight="normal">Commit /</tspan><tspan x="57.0" y="80.85" font-weight="normal">Pull request</tspan></text><line x1="104" y1="70" x2="116" y2="70" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="116" y="40" width="94" height="60" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="163.0" y="66.85" font-weight="normal">Restore</tspan><tspan x="163.0" y="80.85" font-weight="normal">+ Build</tspan></text><line x1="210" y1="70" x2="222" y2="70" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="222" y="40" width="94" height="60" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="269.0" y="66.85" font-weight="normal">Test</tspan><tspan x="269.0" y="80.85" font-weight="normal">unit + integration</tspan></text><line x1="316" y1="70" x2="328" y2="70" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="328" y="40" width="94" height="60" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="375.0" y="66.85" font-weight="normal">Scan</tspan><tspan x="375.0" y="80.85" font-weight="normal">code, packages</tspan></text><line x1="422" y1="70" x2="434" y2="70" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="434" y="40" width="94" height="60" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="481.0" y="66.85" font-weight="normal">Docker image</tspan><tspan x="481.0" y="80.85" font-weight="normal">+ push</tspan></text><line x1="528" y1="70" x2="540" y2="70" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="540" y="40" width="94" height="60" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="587.0" y="66.85" font-weight="normal">Deploy</tspan><tspan x="587.0" y="80.85" font-weight="normal">staging</tspan></text><line x1="634" y1="70" x2="646" y2="70" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="646" y="40" width="94" height="60" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="693.0" y="66.85" font-weight="normal">Approve,</tspan><tspan x="693.0" y="80.85" font-weight="normal">Production</tspan></text><rect x="172" y="140" width="190" height="38" rx="6" fill="#fde4e4" stroke="#d96060" stroke-width="1.5"/><text text-anchor="middle" font-size="11" fill="#222"><tspan x="267.0" y="162.85" font-weight="normal">Any failure stops the pipeline</tspan></text><line x1="269" y1="100" x2="269" y2="140" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="560" y="165" text-anchor="middle" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="560" dy="0">Same image is promoted</tspan><tspan x="560" dy="15">through every environment.</tspan></text></svg><figcaption>Diagram: a typical CI/CD pipeline for a .NET application.</figcaption></figure>
+  <ol>
+    <li><strong>CI (Continuous Integration):</strong> every push or pull request automatically builds the code and runs the tests. A broken change is found in minutes.</li>
+    <li><strong>CD (Continuous Delivery):</strong> every good build is automatically prepared and can be released with one approval. <strong>Continuous Deployment</strong> goes further: it releases to production automatically when all checks pass.</li>
+    <li>A typical .NET pipeline: <strong>restore</strong> packages, <strong>build</strong>, <strong>test</strong> (with coverage), <strong>scan</strong> (static analysis, vulnerable packages), <strong>publish</strong> the application, <strong>build a Docker image</strong> and push it to a registry, <strong>deploy</strong> to test, approve, deploy to production, and run a smoke test.</li>
+    <li>Keep secrets (connection strings, keys) in the pipeline's secret store or <a class="xref" href="securing_microservices.html#secrets-management">Key Vault</a>, never in the YAML or in Git.</li>
+    <li>Use <strong>environments</strong> with approvals for production, <strong>branch protection</strong> so that code can reach main only through a pull request with a green build, and <strong>build once, deploy the same artifact</strong> to every environment.</li>
+    <li>Pipelines are written as <strong>YAML files stored in the repository</strong> (pipeline as code), so they are versioned and reviewed like code.</li>
+    <li>Use deployment strategies that reduce risk: rolling, <a class="xref" href="interview_qa_deployment_and_terraform.html#q1-how-do-you-implement-blue-green-deployment">blue-green</a>, <a class="xref" href="interview_qa_deployment_and_terraform.html#q2-how-do-you-implement-canary-deployment">canary</a>, and feature flags. Always have a rollback plan.</li>
+  </ol>
+  <table>
+    <thead><tr><th></th><th>GitHub Actions</th><th>Azure DevOps Pipelines</th></tr></thead>
+    <tbody>
+      <tr><td>File</td><td><code>.github/workflows/*.yml</code></td><td><code>azure-pipelines.yml</code></td></tr>
+      <tr><td>Reusable parts</td><td>Marketplace actions, reusable workflows</td><td>Tasks, templates, extensions</td></tr>
+      <tr><td>Strength</td><td>Close to the GitHub repository, large community</td><td>Complete suite: boards, repos, pipelines, test plans, artifacts; strong release approvals</td></tr>
+      <tr><td>Agents</td><td>GitHub-hosted or self-hosted runners</td><td>Microsoft-hosted or self-hosted agents</td></tr>
+    </tbody>
+  </table>
+  <pre><code># .github/workflows/ci.yml
+name: CI
+on:
+  push:    { branches: [ main ] }
+  pull_request:
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage"
+      - run: dotnet publish src/Shop.Api -c Release -o out
+      - uses: actions/upload-artifact@v4
+        with: { name: api, path: out }</code></pre>
+  <pre><code># azure-pipelines.yml
+trigger: [ main ]
+pool: { vmImage: ubuntu-latest }
+steps:
+  - task: UseDotNet@2
+    inputs: { version: '8.0.x' }
+  - script: dotnet build -c Release
+    displayName: Build
+  - script: dotnet test -c Release --no-build
+    displayName: Test
+  - script: dotnet publish src/Shop.Api -c Release -o $(Build.ArtifactStagingDirectory)
+  - publish: $(Build.ArtifactStagingDirectory)
+    artifact: api</code></pre>
+
+  <h2 id="docker-and-containers">2. Docker and Containers<a class="anchor" href="#docker-and-containers" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A <strong>container</strong> packages the application with its runtime and dependencies, and runs it in isolation. It behaves the same on a laptop, on the test server and in production.</li>
+    <li>A <strong>Docker image</strong> is the read-only template. A <strong>container</strong> is a running instance of an image. A <strong>registry</strong> (Docker Hub, Azure Container Registry, GitHub Container Registry) stores images.</li>
+    <li>Containers share the host operating system kernel, so they are much lighter and faster to start than virtual machines.</li>
+    <li>Use a <strong>multi-stage Dockerfile</strong>: build with the big <code>sdk</code> image, and copy only the published output into the small <code>aspnet</code> runtime image. The final image has no compiler or source code.</li>
+    <li>Copy the <code>.csproj</code> and run <code>dotnet restore</code> <strong>before</strong> copying the rest of the source, so Docker can <a class="xref" href="caching.html#about-caching">cache</a> the restore layer, and rebuilds are fast.</li>
+    <li>Add a <code>.dockerignore</code> (bin, obj, .git). Do not put secrets in the image. Pass them as environment variables or from a secret store at run time.</li>
+    <li>Since .NET 8 the official images run as a non-root user and listen on port <strong>8080</strong> by default.</li>
+    <li>A container should be <strong><a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a></strong>. Keep data in a database or a mounted volume. Logs go to the console (stdout), and the platform collects them.</li>
+    <li>Use <code>docker compose</code> to run the application together with its database, cache and queue on a developer machine.</li>
+  </ol>
+  <pre><code># Dockerfile
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY src/Shop.Api/Shop.Api.csproj src/Shop.Api/
+RUN dotnet restore src/Shop.Api/Shop.Api.csproj          # cached layer
+COPY . .
+RUN dotnet publish src/Shop.Api -c Release -o /app /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final       # small runtime-only image
+WORKDIR /app
+COPY --from=build /app .
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "Shop.Api.dll"]</code></pre>
+  <pre><code>docker build -t shop-api:1.0 .
+docker run -p 8080:8080 -e ConnectionStrings__Default="Server=db;..." shop-api:1.0</code></pre>
+
+  <h2 id="azure-aws-basics-app-service-functions-aks">3. Azure / AWS Basics (App Service, Functions, AKS)<a class="anchor" href="#azure-aws-basics-app-service-functions-aks" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Need</th><th>Azure</th><th>AWS equivalent</th><th>Key idea</th></tr></thead>
+    <tbody>
+      <tr><td>Host a web app or API without managing servers (PaaS)</td><td><strong>App Service</strong></td><td>Elastic Beanstalk, App Runner</td><td>Deploy code or a container. Built-in scaling, deployment slots, <a class="xref" href="securing_microservices.html#secure-communication-https-tls">HTTPS</a>, easy setup.</td></tr>
+      <tr><td>Run small pieces of code on an event (serverless)</td><td><strong>Azure Functions</strong></td><td>Lambda</td><td>Triggers: HTTP, timer, queue, blob. Pay per execution. Scales to zero. Watch for cold start.</td></tr>
+      <tr><td>Run many containers with full control (orchestration)</td><td><strong><a class="xref" href="kubernetes.html#about-kubernetes">AKS</a></strong> (Azure Kubernetes Service)</td><td>EKS</td><td>Managed Kubernetes. Powerful but complex. Good for many <a class="xref" href="microservices.html#about-microservices">microservices</a>.</td></tr>
+      <tr><td>Containers without managing Kubernetes</td><td>Azure Container Apps</td><td>ECS Fargate</td><td>Simple container hosting with autoscaling.</td></tr>
+      <tr><td>Relational database</td><td>Azure SQL Database</td><td>RDS</td><td>Managed backups, patching, <a class="xref" href="high_availability_and_fault_tolerance.html#redundancy-and-failover">failover</a>.</td></tr>
+      <tr><td>Queue / messaging</td><td><a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>, Event Hubs</td><td>SQS / SNS, Kinesis</td><td>Asynchronous messaging.</td></tr>
+      <tr><td>Secrets</td><td>Key Vault</td><td>Secrets Manager</td><td>Store secrets, use <a class="xref" href="azure_cloud.html#identity-and-security">Managed Identity</a> to read them.</td></tr>
+      <tr><td>Monitoring</td><td><a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>, Azure Monitor</td><td>CloudWatch, X-Ray</td><td>Logs, metrics, traces, alerts.</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li><strong>How to choose:</strong> start with the simplest option. A normal API: App Service or Container Apps. <a class="xref" href="message_queues_and_events.html#event-driven-architecture">Event-driven</a> small jobs: Functions. Many services with special networking needs and a platform team: AKS.</li>
+    <li>Use <strong>Managed Identity</strong> so that the application can reach Key Vault, SQL and Storage without any password in configuration.</li>
+    <li>Use <strong>deployment slots</strong> (App Service) for blue-green deployment: deploy to staging, warm up, then swap.</li>
+    <li>Use <strong>autoscaling</strong> rules, and infrastructure as code (Bicep, <a class="xref" href="interview_qa_deployment_and_terraform.html#q3-terraform-how-do-you-create-the-same-infrastructure-for-dev-test-and-prod">Terraform</a>) so that the environment can be recreated.</li>
+    <li>Control the cost: scale down at night, choose the right size, and set budgets and alerts.</li>
+  </ol>
+
+  <h2 id="serilog-and-opentelemetry">4. Serilog and OpenTelemetry<a class="anchor" href="#serilog-and-opentelemetry" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Serilog</strong> is a popular structured logging library for .NET. It writes log events with named properties (not just text) to many <strong>sinks</strong>: Console, File, Seq, <a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a>, Application Insights.</li>
+    <li>Use message templates: <code>Log.Information("Order {OrderId} placed for {Total}", id, total)</code>. <code>OrderId</code> and <code>Total</code> become searchable fields.</li>
+    <li><strong>Enrichers</strong> add common properties to all logs: machine name, environment, <a class="xref" href="observability_and_monitoring.html#logging">correlation id</a>, user id. <code>LogContext.PushProperty</code> adds temporary properties.</li>
+    <li>Configure it in <code>appsettings.json</code> or code, set minimum levels per namespace, and mask or exclude sensitive data.</li>
+    <li><strong>OpenTelemetry (OTel)</strong> is a vendor-neutral standard to collect <strong>traces, metrics and logs</strong>. The application is instrumented once, and data is sent (using the OTLP protocol) to any backend: Jaeger, Prometheus, Grafana, Azure Monitor, Datadog.</li>
+    <li>OTel automatically creates a <strong>trace</strong> for each request, with <strong>spans</strong> for incoming requests, outgoing <code>HttpClient</code> calls, SQL calls and messaging. A <a class="xref" href="request_flow_and_troubleshooting.html#end-to-end-distributed-tracing">trace id</a> travels in the <code>traceparent</code> header between services, so one request can be followed across microservices.</li>
+    <li>Serilog and OTel work together: the logs carry the trace id, so you can jump from a trace to its logs.</li>
+  </ol>
+  <pre><code>// Program.cs
+builder.Host.UseSerilog((ctx, cfg) =&gt; cfg
+    .ReadFrom.Configuration(ctx.Configuration)
+    .Enrich.FromLogContext()
+    .Enrich.WithProperty("Service", "shop-api")
+    .WriteTo.Console()
+    .WriteTo.Seq("http://seq:5341"));
+
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(r =&gt; r.AddService("shop-api"))
+    .WithTracing(t =&gt; t.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddSqlClientInstrumentation()
+                        .AddOtlpExporter())
+    .WithMetrics(m =&gt; m.AddAspNetCoreInstrumentation().AddRuntimeInstrumentation().AddOtlpExporter());</code></pre>
+
+  <h2 id="git-workflows">5. Git Workflows<a class="anchor" href="#git-workflows" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Git is a distributed version control system. Each developer has the complete history. A <strong>branch</strong> is a cheap, movable pointer to a commit.</li>
+    <li><strong>GitHub Flow:</strong> <code>main</code> is always deployable. For each change, create a short feature branch, open a pull request, get review and a green build, merge to main, deploy. Simple. Good for web apps with continuous deployment.</li>
+    <li><strong>Git Flow:</strong> long-lived <code>main</code> and <code>develop</code> branches, plus <code>feature/*</code>, <code>release/*</code> and <code>hotfix/*</code> branches. Good for products with planned versioned releases. Heavier, with more merging.</li>
+    <li><strong>Trunk-based development:</strong> everyone commits small changes to <code>main</code> (or very short branches) many times a day, with feature flags hiding unfinished work. Best for fast CI/CD and high-performing teams. Needs good tests.</li>
+    <li><strong>Merge vs rebase:</strong> merge keeps the full history and adds a merge commit. Rebase replays your commits on top of the latest main, for a straight, clean history. Never rebase commits that others already use (shared branches).</li>
+    <li><strong>Squash merge</strong> combines all commits of a pull request into one clean commit on main.</li>
+    <li>Good habits: small commits and small pull requests, clear commit messages (for example Conventional Commits: <code>feat:</code>, <code>fix:</code>), review before merge, branch protection rules, and never commit secrets.</li>
+    <li>If a secret is committed by mistake, <strong>rotate it immediately</strong>. Removing it from history is not enough.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Command</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td><code>git switch -c feature/order-status</code></td><td>Create and move to a new branch</td></tr>
+      <tr><td><code>git add -p</code> and <code>git commit -m "feat: add order status"</code></td><td>Stage selected changes and commit</td></tr>
+      <tr><td><code>git pull --rebase</code></td><td>Get the latest changes and replay your commits on top</td></tr>
+      <tr><td><code>git stash</code> / <code>git stash pop</code></td><td>Temporarily put away uncommitted work</td></tr>
+      <tr><td><code>git cherry-pick &lt;commit&gt;</code></td><td>Copy one commit to the current branch (for example a hotfix)</td></tr>
+      <tr><td><code>git revert &lt;commit&gt;</code></td><td>Undo a commit safely by adding a new commit</td></tr>
+      <tr><td><code>git reset --hard</code></td><td>Throw away local changes. Dangerous, use carefully.</td></tr>
+      <tr><td><code>git log --oneline --graph</code></td><td>See the history</td></tr>
+      <tr><td><code>git tag v1.4.0</code></td><td>Mark a release</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="examples-in-detail">6. Examples in Detail<a class="anchor" href="#examples-in-detail" aria-label="Link to this section">#</a></h2>
+  <p><strong>Example 1 – From commit to production with GitHub Actions and Azure App Service</strong></p>
+  <ol>
+    <li>Asha creates the branch <code>feature/order-status</code>, writes code and tests, and opens a pull request.</li>
+    <li>The CI workflow runs: restore, build, unit tests, <a class="xref" href="dotnet_testing.html#unit-vs-integration-testing">integration tests</a> (<a class="xref" href="dotnet_testing.html#testcontainers">Testcontainers</a>), vulnerability scan. It is green.</li>
+    <li>A teammate reviews and approves. Asha squash-merges to <code>main</code>.</li>
+    <li>The workflow builds the Docker image <code>shop-api:abc123</code> and pushes it to Azure Container Registry.</li>
+    <li>It deploys the image to the <strong>staging slot</strong> of Azure App Service and runs a smoke test on <code>/health/ready</code>.</li>
+    <li>The production environment needs a manual approval. After approval, the slot is <strong>swapped</strong> with production. Users see no downtime.</li>
+    <li>Application Insights / OpenTelemetry watch error rate and latency. If errors rise, swap back (rollback) in seconds.</li>
+  </ol>
+  <p><strong>Example 2 – Following one slow request across three services</strong></p>
+  <ul>
+    <li>A user reports a slow checkout. We find the trace id in the logs (Serilog enriched it with <code>TraceId</code>).</li>
+    <li>In the trace view (Jaeger, Application Insights) we see: <a class="xref" href="securing_microservices.html#api-gateway-security">API gateway</a> 5 ms, Order Service 40 ms, Payment Service 1,900 ms, and inside it one SQL call of 1,850 ms.</li>
+    <li>The SQL span shows the query text. It is missing an index. We add it, deploy through the pipeline, and watch latency fall.</li>
+  </ul>
+  <p><strong>Example 3 – Hotfix with Git Flow</strong></p>
+  <ol>
+    <li>Version 2.3 is in production. A bug is found. <code>develop</code> already has half-finished 2.4 work.</li>
+    <li>Create <code>hotfix/2.3.1</code> from <code>main</code>, fix the bug, test, and merge it to <code>main</code>. Tag <code>v2.3.1</code> and deploy.</li>
+    <li>Merge (or cherry-pick) the same fix into <code>develop</code>, so the bug does not return in 2.4.</li>
+  </ol>
+  <p><strong>Example 4 – Docker image size and build time</strong></p>
+  <ul>
+    <li>A single-stage image based on the SDK is about 800 MB and contains source code and compilers.</li>
+    <li>A multi-stage build with the <code>aspnet</code> runtime image is roughly 100–200 MB, contains only the published application, has a smaller attack surface and starts faster.</li>
+    <li>Copying <code>.csproj</code> first makes the restore layer cached, so a code-only change rebuilds in seconds instead of minutes.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Important interview point:</strong> automate everything: build and test on every pull request, build one Docker image and promote it through environments, keep secrets in a vault, and use structured logs and OpenTelemetry traces so that problems in production can be found quickly.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_testing.html">&larr; Testing in .NET</a> &nbsp;|&nbsp; <a href="common_design_problems.html">Common System Design Problems &rarr;</a></nav>
+</body>
+</html>

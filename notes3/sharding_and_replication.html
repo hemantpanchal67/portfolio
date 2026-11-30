@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Replication, Sharding and Partitioning – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="databases_sql_vs_nosql.html">&larr; Databases – SQL vs NoSQL</a> &nbsp;|&nbsp; <a href="consistent_hashing.html">Consistent Hashing &rarr;</a></nav>
+  <h1>Replication, Sharding and Partitioning – Notes</h1>
+
+  <h2 id="why-we-need-these">1. Why We Need These<a class="anchor" href="#why-we-need-these" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>One database server can become slow when data and traffic grow.</li>
+    <li>Replication copies the same data to many servers. It helps with reads and availability.</li>
+    <li>Sharding splits different data across many servers. It helps with writes and data size.</li>
+    <li>Both can be used together in a big system.</li>
+  </ol>
+
+  <h2 id="replication">2. Replication<a class="anchor" href="#replication" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Primary and replicas"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 245" role="img" aria-label="Primary and replicas" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="102" width="110" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="75.0" y="131.2" font-weight="normal">Application</tspan></text><rect x="250" y="102" width="140" height="50" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="320.0" y="123.7" font-weight="bold">Primary</tspan><tspan x="320.0" y="138.7" font-weight="normal">(writes)</tspan></text><rect x="540" y="40" width="150" height="46" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="615.0" y="59.7" font-weight="bold">Replica 1</tspan><tspan x="615.0" y="74.7" font-weight="normal">(reads)</tspan></text><rect x="540" y="175" width="150" height="46" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="615.0" y="194.7" font-weight="bold">Replica 2</tspan><tspan x="615.0" y="209.7" font-weight="normal">(reads)</tspan></text><line x1="130" y1="127" x2="250" y2="127" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="190.0" y="121.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="190.0" dy="0">writes</tspan></text><line x1="390" y1="117" x2="540" y2="63" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="455.0" y="82.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="455.0" dy="0">copy data</tspan></text><line x1="390" y1="137" x2="540" y2="198" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="455.0" y="183.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="455.0" dy="0">copy data</tspan></text><path d="M75,102 L75,22 L615,22 L615,40" fill="none" stroke="#555" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/><text x="345" y="18" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="345" dy="0">reads</tspan></text></svg><figcaption>Diagram: writes go to the primary; data is copied to replicas; reads can be served by replicas.</figcaption></figure>
+  <ol>
+    <li>Replication means keeping copies of the same data on multiple database servers.</li>
+    <li>Primary (leader) accepts writes. Replicas (followers) copy data from the primary.</li>
+    <li>Read requests can go to replicas, so the primary has less load.</li>
+    <li>If the primary fails, one replica can be promoted as the new primary (<a class="xref" href="high_availability_and_fault_tolerance.html#redundancy-and-failover">failover</a>).</li>
+    <li>Replicas can be placed in other regions for <a class="xref" href="high_availability_and_fault_tolerance.html#disaster-recovery-dr">disaster recovery</a> and faster reads for users nearby.</li>
+  </ol>
+
+  <h2 id="replication-types">3. Replication Types<a class="anchor" href="#replication-types" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Type</th><th>How it works</th><th>Trade-off</th></tr></thead>
+    <tbody>
+      <tr><td>Synchronous</td><td>Primary waits until replica confirms the write</td><td>No data loss, but slower writes</td></tr>
+      <tr><td>Asynchronous</td><td>Primary does not wait for the replica</td><td>Faster writes, but replica can be slightly behind (replication lag)</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>Setup</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Single-leader</td><td>One primary for writes, many replicas for reads. Most common and simple.</td></tr>
+      <tr><td>Multi-leader</td><td>More than one node accepts writes. Needs conflict handling.</td></tr>
+      <tr><td>Leaderless</td><td>Any node accepts writes. Uses <a class="xref" href="cap_theorem_and_consistency.html#quorum-tunable-consistency">quorum</a> (Cassandra, DynamoDB style).</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="replication-lag-problem">4. Replication Lag Problem<a class="anchor" href="#replication-lag-problem" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>With asynchronous replication, a replica may not have the latest write.</li>
+    <li>User updates the profile and refreshes the page, but the old data appears because the read went to a lagging replica.</li>
+    <li>Fix: read from the primary right after a write (read-your-own-writes).</li>
+    <li>Fix: show the updated data from the client side until replica catches up.</li>
+  </ol>
+
+  <h2 id="partitioning">5. Partitioning<a class="anchor" href="#partitioning" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Partitioning means splitting a big table into smaller parts.</li>
+    <li>Smaller parts are faster to query and easier to manage.</li>
+    <li><strong>Horizontal partitioning:</strong> split rows. Example: orders of 2024 and orders of 2025 in different partitions.</li>
+    <li><strong>Vertical partitioning:</strong> split columns. Example: keep frequently used columns in one table and big columns like image or description in another.</li>
+    <li>Partitioning is often inside one database server. Sharding spreads parts to different servers.</li>
+  </ol>
+
+  <h2 id="sharding">6. Sharding<a class="anchor" href="#sharding" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Sharding with router"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" role="img" aria-label="Sharding with router" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="20" y="90" width="110" height="50" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="75.0" y="119.2" font-weight="normal">Application</tspan></text><rect x="210" y="80" width="150" height="70" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="285.0" y="111.7" font-weight="bold">Shard router</tspan><tspan x="285.0" y="126.7" font-weight="normal">hash(UserId)</tspan></text><rect x="530" y="15" width="190" height="54" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="625.0" y="38.7" font-weight="bold">Shard 1</tspan><tspan x="625.0" y="53.7" font-weight="normal">users 0 - 33%</tspan></text><line x1="360" y1="115" x2="530" y2="42" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="530" y="87" width="190" height="54" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="625.0" y="110.7" font-weight="bold">Shard 2</tspan><tspan x="625.0" y="125.7" font-weight="normal">users 34 - 66%</tspan></text><line x1="360" y1="115" x2="530" y2="114" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="530" y="159" width="190" height="54" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="625.0" y="182.7" font-weight="bold">Shard 3</tspan><tspan x="625.0" y="197.7" font-weight="normal">users 67 - 100%</tspan></text><line x1="360" y1="115" x2="530" y2="186" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="130" y1="115" x2="210" y2="115" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/></svg><figcaption>Diagram: a routing layer uses the shard key (for example UserId) to pick one shard.</figcaption></figure>
+  <ol>
+    <li>Sharding is horizontal partitioning across multiple database servers.</li>
+    <li>Each server (shard) holds only a part of the data.</li>
+    <li>It increases storage capacity and write throughput.</li>
+    <li>A <strong>shard key</strong> decides which shard stores a record. Example: UserId.</li>
+    <li>The application or a routing layer must know which shard to call.</li>
+  </ol>
+
+  <h2 id="sharding-strategies">7. Sharding Strategies<a class="anchor" href="#sharding-strategies" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Strategy</th><th>How it works</th><th>Problem</th></tr></thead>
+    <tbody>
+      <tr><td>Range-based</td><td>A–H on Shard 1, I–P on Shard 2, etc.</td><td>Uneven load; some ranges become hot</td></tr>
+      <tr><td>Hash-based</td><td>hash(key) % number of shards</td><td>Even distribution, but adding a shard moves lots of data</td></tr>
+      <tr><td><a class="xref" href="consistent_hashing.html#what-is-consistent-hashing">Consistent Hashing</a></td><td>Keys and servers are placed on a ring</td><td>Only a few keys move when shards change</td></tr>
+      <tr><td>Directory-based</td><td>A lookup table says which key lives on which shard</td><td>Lookup table can become a bottleneck</td></tr>
+      <tr><td>Geo-based</td><td>Data stored by user region</td><td>Uneven load between regions</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="problems-with-sharding">8. Problems with Sharding<a class="anchor" href="#problems-with-sharding" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Hot shard:</strong> one shard receives much more traffic (for example a celebrity user).</li>
+    <li><strong>Cross-shard queries:</strong> JOINs across shards are difficult and slow.</li>
+    <li><strong>Cross-shard transactions:</strong> need <a class="xref" href="distributed_transactions.html#saga-pattern">Saga</a> or distributed transaction.</li>
+    <li><strong>Resharding:</strong> moving data when we add shards is complex.</li>
+    <li>Operations like backup and monitoring become harder.</li>
+    <li>Choose the shard key carefully. A bad key is very hard to change later.</li>
+  </ol>
+
+  <h2 id="replication-vs-sharding">9. Replication vs Sharding<a class="anchor" href="#replication-vs-sharding" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Replication</th><th>Sharding</th></tr></thead>
+    <tbody>
+      <tr><td>Same data on many servers</td><td>Different data on different servers</td></tr>
+      <tr><td>Improves read scale and availability</td><td>Improves write scale and storage size</td></tr>
+      <tr><td>Simpler to implement</td><td>More complex</td></tr>
+      <tr><td>Does not reduce data size per server</td><td>Reduces data size per server</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="example">10. Example<a class="anchor" href="#example" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>E-commerce has 100 million users.</li>
+    <li>Users table is sharded by UserId using consistent hashing across 8 shards.</li>
+    <li>Each shard has one primary and two read replicas.</li>
+    <li>Writes go to the primary of the correct shard. Reads go to its replicas.</li>
+    <li>If a primary fails, one replica becomes the new primary.</li>
+  </ul>
+  <p><strong>Tools:</strong> SQL Server Always On, PostgreSQL streaming replication, Azure SQL Hyperscale / Elastic Pools, Cosmos DB partitioning, MongoDB sharding, Vitess.</p>
+
+<!--examples-start-->
+  <h2 id="example-1-instagram-whatsapp-style-user-data-shard-by-userid">11. Example 1 – Instagram / WhatsApp Style User Data (Shard by UserId)<a class="anchor" href="#example-1-instagram-whatsapp-style-user-data-shard-by-userid" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>500 million users cannot fit on one database server. We create 10 shards.</li>
+    <li>Shard rule: <code>shard = hash(UserId) % 10</code> (or a consistent hash ring).</li>
+    <li>User 4521 goes to Shard 1. User 4522 goes to Shard 2. All data of one user (profile, posts, messages) stays on the same shard.</li>
+    <li>Opening a profile needs only one shard. It is fast.</li>
+    <li>Problem query: "show all users from Pune". This data is spread over all 10 shards, so we must ask all shards and merge, or keep a separate search index.</li>
+  </ol>
+
+  <h2 id="example-2-celebrity-hot-shard">12. Example 2 – Celebrity Hot Shard<a class="anchor" href="#example-2-celebrity-hot-shard" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>Virat Kohli has 250 million followers. All reads and writes for his account land on one shard, so that shard is much busier than others (hot shard).</li>
+    <li>Fix 1: <a class="xref" href="caching.html#about-caching">cache</a> his profile and posts heavily (most traffic is reads).</li>
+    <li>Fix 2: give very popular accounts extra replicas, or split their data across several shards.</li>
+    <li>Lesson: a shard key like UserId is not always evenly loaded. Watch for hot keys.</li>
+  </ul>
+
+  <h2 id="example-3-replication-lag-i-changed-my-name-but-it-still-shows-the-old-one">13. Example 3 – Replication Lag: "I Changed My Name but It Still Shows the Old One"<a class="anchor" href="#example-3-replication-lag-i-changed-my-name-but-it-still-shows-the-old-one" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Ravi updates his profile name. The write goes to the Primary.</li>
+    <li>Ravi refreshes the page. The read goes to Replica 2, which has not received the change yet (asynchronous replication lag of 1–2 seconds).</li>
+    <li>Ravi sees the old name and thinks the update failed.</li>
+    <li><strong>Fix:</strong> for a few seconds after a user writes, read that user's data from the Primary. This is called read-your-own-writes.</li>
+    <li>Other people can see the old name for a moment, and that is acceptable.</li>
+  </ol>
+
+  <h2 id="example-4-replica-promotion-when-the-primary-fails">14. Example 4 – Replica Promotion When the Primary Fails<a class="anchor" href="#example-4-replica-promotion-when-the-primary-fails" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>The Primary database server crashes at 2:00 AM.</li>
+    <li>The monitoring system detects missed heartbeats within 10–30 seconds.</li>
+    <li>Replica 1, the most up-to-date one, is promoted to Primary.</li>
+    <li>The application connection string points to the new Primary (through a cluster listener or <a class="xref" href="cdn_and_networking.html#dns">DNS</a> update).</li>
+    <li>Writes continue. With asynchronous replication, the last second of writes may be lost, so banks use synchronous replication for the Primary and one replica.</li>
+  </ol>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> First try indexing, caching and read replicas. Do sharding only when one primary cannot handle the writes or data size, because sharding adds a lot of complexity.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="databases_sql_vs_nosql.html">&larr; Databases – SQL vs NoSQL</a> &nbsp;|&nbsp; <a href="consistent_hashing.html">Consistent Hashing &rarr;</a></nav>
+</body>
+</html>

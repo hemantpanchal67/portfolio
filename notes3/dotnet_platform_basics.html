@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>.NET Platform Basics – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="azure_cloud.html">&larr; Azure Cloud</a> &nbsp;|&nbsp; <a href="dotnet_csharp_and_runtime.html">C# and Runtime Fundamentals &rarr;</a></nav>
+  <h1>.NET Platform Basics – Notes</h1>
+  <p>These notes explain the .NET platform itself: versions, how code runs, how assemblies are loaded, and the everyday tools.</p>
+
+  <h2 id="net-framework-vs-net-core-vs-net-6-8">1. .NET Framework vs .NET Core vs .NET 6/8+<a class="anchor" href="#net-framework-vs-net-core-vs-net-6-8" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>.NET Framework (2002–)</strong> is the original, Windows-only platform. Versions 1.0 to 4.8. It is now in maintenance mode: it gets security fixes only, and no new features.</li>
+    <li><strong>.NET Core (2016–2019)</strong> is a new, open-source, cross-platform rewrite. It runs on Windows, Linux and macOS. Versions 1.0 to 3.1.</li>
+    <li><strong>.NET 5 (2020)</strong> merged the two worlds into one product and dropped the word "Core". Now we simply say ".NET 6, .NET 8, .NET 10".</li>
+    <li>Even-numbered versions (6, 8, 10) are <strong>LTS</strong> (Long Term Support, about 3 years). Odd-numbered versions (7, 9) are <strong>STS</strong> (Standard Term Support, shorter). Always check Microsoft's support policy page for the exact end dates.</li>
+    <li>New projects should use the latest LTS version. .NET Framework is kept only for old applications that cannot move yet.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Point</th><th>.NET Framework 4.x</th><th>.NET (Core) 6 / 8 / 10</th></tr></thead>
+    <tbody>
+      <tr><td>Platform</td><td>Windows only</td><td>Windows, Linux, macOS, <a class="xref" href="docker_containers.html#about-containers">containers</a></td></tr>
+      <tr><td>Open source</td><td>Mostly closed</td><td>Open source on GitHub</td></tr>
+      <tr><td>Performance</td><td>Older runtime</td><td>Much faster, lower memory (every release improves)</td></tr>
+      <tr><td>Side-by-side install</td><td>One shared machine-wide version</td><td>Many versions installed side by side; each app picks its own</td></tr>
+      <tr><td>Web stack</td><td>ASP.NET (Web Forms, MVC 5, Web API 2)</td><td>ASP.NET Core (<a class="xref" href="dotnet_aspnet_core.html#minimal-apis-vs-controllers">Minimal APIs</a>, MVC, Blazor, <a class="xref" href="api_design.html#rest-vs-grpc-vs-graphql">gRPC</a>)</td></tr>
+      <tr><td>Not available</td><td>-</td><td>Web Forms, WCF server (use CoreWCF), Windows Workflow</td></tr>
+      <tr><td>Deployment</td><td>Needs the framework installed on the server</td><td>Framework-dependent, or self-contained, or single-file, or Native AOT</td></tr>
+      <tr><td>Containers</td><td>Heavy Windows containers</td><td>Small Linux containers</td></tr>
+    </tbody>
+  </table>
+  <p><strong>.NET Standard</strong> was a "common API contract" that let one library work on both .NET Framework and .NET Core. For new libraries we now simply target <code>net8.0</code> (or multi-target), so .NET Standard is mostly legacy.</p>
+
+  <h2 id="clr-jit-il-and-aot">2. CLR, JIT, IL and AOT<a class="anchor" href="#clr-jit-il-and-aot" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Compilation pipeline: C# to IL to machine code"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-label="Compilation pipeline: C# to IL to machine code" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="20" y="20" text-anchor="start" font-size="13" font-weight="bold" fill="#222"><tspan x="20" dy="0">Normal path (JIT)</tspan></text><rect x="10" y="35" width="100" height="56" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="60.0" y="59.7" font-weight="bold">C# source</tspan><tspan x="60.0" y="74.7" font-weight="normal">(.cs files)</tspan></text><rect x="150" y="35" width="100" height="56" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="200.0" y="59.7" font-weight="bold">Roslyn</tspan><tspan x="200.0" y="74.7" font-weight="normal">compiler</tspan></text><rect x="290" y="35" width="135" height="56" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="357.5" y="59.7" font-weight="bold">IL + metadata</tspan><tspan x="357.5" y="74.7" font-weight="normal">(.dll / .exe)</tspan></text><rect x="465" y="35" width="125" height="56" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="527.5" y="59.7" font-weight="bold">CLR with JIT</tspan><tspan x="527.5" y="74.7" font-weight="normal">compiler</tspan></text><rect x="630" y="35" width="120" height="56" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="690.0" y="59.7" font-weight="bold">Machine code</tspan><tspan x="690.0" y="74.7" font-weight="normal">(runs on CPU)</tspan></text><line x1="110" y1="63" x2="150" y2="63" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="250" y1="63" x2="290" y2="63" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="270.0" y="55.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="270.0" dy="0">build time</tspan></text><line x1="425" y1="63" x2="465" y2="63" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="445.0" y="55.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="445.0" dy="0">first call</tspan></text><line x1="590" y1="63" x2="630" y2="63" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="528" y="110" text-anchor="middle" font-size="11" font-weight="normal" fill="#555" font-style="italic"><tspan x="528" dy="0">Tier 0: fast start</tspan><tspan x="528" dy="14">Tier 1: optimized for hot code</tspan></text><text x="20" y="170" text-anchor="start" font-size="13" font-weight="bold" fill="#222"><tspan x="20" dy="0">Native AOT path</tspan></text><rect x="290" y="150" width="135" height="56" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="357.5" y="174.7" font-weight="bold">ILCompiler</tspan><tspan x="357.5" y="189.7" font-weight="normal">(PublishAot)</tspan></text><rect x="465" y="150" width="285" height="56" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="607.5" y="174.7" font-weight="bold">Native executable</tspan><tspan x="607.5" y="189.7" font-weight="normal">no JIT, no runtime needed</tspan></text><line x1="357" y1="91" x2="357" y2="150" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="419.0" y="120.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="419.0" dy="0">publish time</tspan></text><line x1="425" y1="178" x2="465" y2="178" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="20" y="238" text-anchor="start" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="20" dy="0">AOT: very fast start and low memory, but limited reflection.</tspan></text></svg><figcaption>Diagram: C# is compiled to IL at build time. The JIT turns IL into machine code at run time, or Native AOT does it at publish time.</figcaption></figure>
+  <ol>
+    <li><strong>CLR (Common Language Runtime)</strong> is the engine that runs .NET programs. It provides memory management (<a class="xref" href="dotnet_garbage_collection.html#how-allocation-and-collection-work">garbage collection</a>), type safety, exception handling, threading and security checks.</li>
+    <li><strong>IL (Intermediate Language, also called MSIL or CIL)</strong> is the CPU-independent code produced by the C# compiler (Roslyn). It is stored inside the <code>.dll</code> or <code>.exe</code> together with metadata (types, methods).</li>
+    <li><strong>JIT (Just-In-Time compiler)</strong> converts IL into real machine code for the current CPU, at run time, the first time a method is called.</li>
+    <li><strong>Tiered compilation:</strong> a method is first compiled quickly with little optimization (Tier 0), so the application starts fast. If it is called many times (a "hot" method), the JIT recompiles it with full optimization (Tier 1). Dynamic PGO uses the real run-time behaviour to optimize even more.</li>
+    <li><strong>ReadyToRun (R2R):</strong> parts of the code are pre-compiled to machine code at publish time to reduce JIT work and startup time. The JIT can still re-optimize them later.</li>
+    <li><strong>Native AOT (Ahead-Of-Time):</strong> the full program is compiled to a native executable at publish time. There is no JIT and no need for the .NET runtime on the machine.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Point</th><th>JIT (normal)</th><th>Native AOT</th></tr></thead>
+    <tbody>
+      <tr><td>Startup time</td><td>Slower (needs JIT)</td><td>Very fast</td></tr>
+      <tr><td>Memory use</td><td>Higher</td><td>Lower</td></tr>
+      <tr><td>Peak throughput</td><td>Can be best (re-optimizes hot code)</td><td>Good, but no run-time re-optimization</td></tr>
+      <tr><td><a class="xref" href="dotnet_csharp_and_runtime.html#reflection-and-attributes">Reflection</a>, dynamic code loading</td><td>Fully supported</td><td>Limited. Code is trimmed, so use source generators</td></tr>
+      <tr><td>Output size</td><td>Small DLL, needs runtime</td><td>One native file, no runtime needed</td></tr>
+      <tr><td>Good for</td><td>Large web applications</td><td>Serverless functions, CLI tools, small containers, <a class="xref" href="microservices.html#about-microservices">microservices</a> with fast cold start</td></tr>
+    </tbody>
+  </table>
+  <pre><code>dotnet publish -c Release -r linux-x64 -p:PublishAot=true</code></pre>
+
+  <h2 id="assembly-loading-and-appdomain">3. Assembly Loading and AppDomain<a class="anchor" href="#assembly-loading-and-appdomain" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>An <strong>assembly</strong> is the unit of deployment in .NET: a <code>.dll</code> or <code>.exe</code> that contains IL code, metadata and a manifest (name, version, culture, references to other assemblies).</li>
+    <li>The runtime loads an assembly when the first type from it is needed (lazy loading). It finds the file using the application's <code>.deps.json</code> and <code>.runtimeconfig.json</code> files, and the NuGet package folders.</li>
+    <li>A <strong>strong name</strong> (public key token) gives an assembly a unique identity. In .NET Core it is not used for security, it only helps with identity.</li>
+    <li><strong>AppDomain (.NET Framework):</strong> a lightweight isolation boundary inside one process. We could load a plugin in a separate AppDomain and unload it later.</li>
+    <li><strong>In .NET Core / .NET 5+:</strong> there is only one AppDomain and we cannot create more. For isolation and unloading we use <code>AssemblyLoadContext</code> instead. For a stronger isolation, run the code in a separate process.</li>
+    <li><strong>Plugin pattern:</strong> create a collectible <code>AssemblyLoadContext</code>, load the plugin DLL, call it through a shared interface, then unload the context to free memory.</li>
+  </ol>
+  <pre><code>var ctx = new AssemblyLoadContext("plugin", isCollectible: true);
+var asm = ctx.LoadFromAssemblyPath(@"C:\plugins\Invoice.Plugin.dll");
+var type = asm.GetType("Invoice.Plugin.PdfExporter");
+var plugin = (IExporter)Activator.CreateInstance(type)!;
+plugin.Export();
+ctx.Unload();   // plugin can be removed from memory (after references are released)</code></pre>
+
+  <h2 id="global-assembly-cache-legacy">4. Global Assembly Cache (Legacy)<a class="anchor" href="#global-assembly-cache-legacy" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>The GAC is a machine-wide folder (<code>C:\Windows\Microsoft.NET\assembly</code>) where .NET Framework stores shared, strong-named assemblies.</li>
+    <li>It was built to share one copy of a library between many applications and to avoid "DLL hell" (version conflicts).</li>
+    <li>Installing into it needs admin rights (<code>gacutil</code>), so deployment was difficult, and one application could break another by updating a shared DLL.</li>
+    <li><strong>.NET Core and .NET 5+ do not use the GAC.</strong> Each application carries its own dependencies (or uses the shared runtime of the same version). This gives clean side-by-side versions and easy deployment, including containers.</li>
+    <li>Interview point: when migrating an old application, find the assemblies that came from the GAC and replace them with NuGet packages.</li>
+  </ol>
+
+  <h2 id="nuget-package-management">5. NuGet Package Management<a class="anchor" href="#nuget-package-management" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>NuGet is the package manager of .NET. A package is a <code>.nupkg</code> file that contains DLLs, and a list of its own dependencies.</li>
+    <li>Packages are downloaded from a feed: nuget.org (public) or a private feed (Azure Artifacts, GitHub Packages).</li>
+    <li>Modern projects use <code>PackageReference</code> inside the <code>.csproj</code> file. Dependencies of a package (transitive dependencies) are restored automatically.</li>
+    <li>Versions follow Semantic Versioning: <code>Major.Minor.Patch</code>. A major change can break the API.</li>
+    <li><strong>Central Package Management:</strong> keep all versions in one <code>Directory.Packages.props</code> file, so every project in a solution uses the same version.</li>
+    <li><strong>Lock file</strong> (<code>packages.lock.json</code>) gives repeatable builds with the exact same versions.</li>
+    <li>Check security regularly: <code>dotnet list package --vulnerable</code>. Check old packages: <code>dotnet list package --outdated</code>.</li>
+  </ol>
+  <pre><code>&lt;ItemGroup&gt;
+  &lt;PackageReference Include="Serilog.AspNetCore" Version="8.0.0" /&gt;
+&lt;/ItemGroup&gt;
+
+dotnet add package Serilog.AspNetCore
+dotnet restore
+dotnet list package --vulnerable --include-transitive</code></pre>
+
+  <h2 id="dotnet-cli">6. dotnet CLI<a class="anchor" href="#dotnet-cli" aria-label="Link to this section">#</a></h2>
+  <p>The <code>dotnet</code> command-line tool does everything the IDE does. It is used by developers and by every <a class="xref" href="dotnet_devops_and_tooling.html#ci-cd-github-actions-azure-devops">CI/CD</a> pipeline.</p>
+  <table>
+    <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>dotnet new webapi -n Shop.Api</code></td><td>Create a new project from a template</td></tr>
+      <tr><td><code>dotnet restore</code></td><td>Download NuGet packages</td></tr>
+      <tr><td><code>dotnet build -c Release</code></td><td>Compile the project</td></tr>
+      <tr><td><code>dotnet run</code> / <code>dotnet watch</code></td><td>Run the app / run with auto reload on file change</td></tr>
+      <tr><td><code>dotnet test</code></td><td>Run unit tests</td></tr>
+      <tr><td><code>dotnet publish -c Release -o out</code></td><td>Create the files to deploy</td></tr>
+      <tr><td><code>dotnet add package X</code></td><td>Add a NuGet package</td></tr>
+      <tr><td><code>dotnet ef migrations add Init</code></td><td>Entity Framework Core tools</td></tr>
+      <tr><td><code>dotnet tool install -g dotnet-ef</code></td><td>Install a global tool</td></tr>
+      <tr><td><code>dotnet --list-sdks</code> / <code>--list-runtimes</code> / <code>--info</code></td><td>See installed SDKs and runtimes</td></tr>
+    </tbody>
+  </table>
+  <ol>
+    <li><code>global.json</code> pins the SDK version for a repository, so everyone builds with the same SDK.</li>
+    <li><strong>Framework-dependent</strong> publish needs the .NET runtime on the server (small output). <strong>Self-contained</strong> publish includes the runtime (bigger, but no installation needed). <strong>Single-file</strong> packs everything in one executable.</li>
+    <li>The SDK (to build) is different from the runtime (to run). Servers need only the runtime. Containers use the small <code>aspnet</code> image for running and the <code>sdk</code> image for building.</li>
+  </ol>
+
+  <h2 id="examples-in-detail">7. Examples in Detail<a class="anchor" href="#examples-in-detail" aria-label="Link to this section">#</a></h2>
+  <p><strong>Example 1 – Moving an old ASP.NET Web Forms / WCF application to .NET 8 or later</strong></p>
+  <ol>
+    <li>Run the .NET Upgrade Assistant and the API Portability Analyzer to find what will not work.</li>
+    <li>Move business logic first: put it in class libraries and target <code>net8.0</code>. Libraries that must be shared during migration can multi-target <code>net48;net8.0</code>.</li>
+    <li>Web Forms has no equivalent, so rewrite the pages gradually in ASP.NET Core MVC, Razor Pages or Blazor, using a proxy (YARP) to send migrated URLs to the new app and the rest to the old one (Strangler pattern).</li>
+    <li>WCF services: use CoreWCF if clients must stay on SOAP, or move to gRPC / REST.</li>
+    <li>Replace GAC assemblies and <code>web.config</code> settings with NuGet packages and <code>appsettings.json</code>.</li>
+    <li>Result: the same application runs on Linux containers, starts faster and costs less to host.</li>
+  </ol>
+  <p><strong>Example 2 – Cold start of a serverless function</strong></p>
+  <ul>
+    <li>A normal .NET function needs to start the runtime and JIT-compile code on the first call, which can take around a second on a cold start.</li>
+    <li>Publishing with ReadyToRun reduces this. Publishing with Native AOT reduces it much more, often to tens of milliseconds, with lower memory use.</li>
+    <li>The cost is limited reflection support. So we use source generators for JSON (<code>System.Text.Json</code> source generation) and avoid dynamic code.</li>
+  </ul>
+  <p><strong>Example 3 – "It works on my machine" caused by package versions</strong></p>
+  <ul>
+    <li>Project A uses <code>Newtonsoft.Json 12</code> and Project B uses version 13. Different builds behave differently.</li>
+    <li>Fix: Central Package Management (<code>Directory.Packages.props</code>) sets one version for all projects, and <code>global.json</code> fixes the SDK. Now every developer and the CI server build the same way.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Important interview point:</strong> C# compiles to IL, and the CLR's JIT turns IL into machine code at run time (or AOT does it at publish time). Modern .NET is cross-platform, open source, faster than .NET Framework and has no GAC, so each application owns its dependencies.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="azure_cloud.html">&larr; Azure Cloud</a> &nbsp;|&nbsp; <a href="dotnet_csharp_and_runtime.html">C# and Runtime Fundamentals &rarr;</a></nav>
+</body>
+</html>

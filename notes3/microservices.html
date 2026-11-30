@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Microservices Architecture – Notes</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.6;
+      color: #222;
+      max-width: 1000px;
+      margin: 32px auto;
+      padding: 0 22px;
+    }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 22px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f2f2f2; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="message_queues_and_events.html">&larr; Message Queues and Event-Driven Design</a> &nbsp;|&nbsp; <a href="securing_microservices.html">Securing Microservices &rarr;</a></nav>
+  <h1>Microservices Architecture – Notes</h1>
+
+  <h2 id="about-microservices">1. About Microservices<a class="anchor" href="#about-microservices" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Microservices architecture"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-label="Microservices architecture" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="10" y="105" width="90" height="50" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="55.0" y="134.2" font-weight="normal">Client</tspan></text><rect x="140" y="105" width="110" height="50" rx="6" fill="#efe6fb" stroke="#8a63c9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="195.0" y="134.2" font-weight="normal">API Gateway</tspan></text><rect x="330" y="20" width="120" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="390.0" y="38.7" font-weight="bold">Order</tspan><tspan x="390.0" y="53.7" font-weight="normal">Service</tspan></text><rect x="540" y="20" width="130" height="44" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="605.0" y="46.2" font-weight="normal">Order DB</tspan></text><line x1="250" y1="130" x2="330" y2="42" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="450" y1="42" x2="540" y2="42" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="330" y="108" width="120" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="390.0" y="126.7" font-weight="bold">Payment</tspan><tspan x="390.0" y="141.7" font-weight="normal">Service</tspan></text><rect x="540" y="108" width="130" height="44" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="605.0" y="134.2" font-weight="normal">Payment DB</tspan></text><line x1="250" y1="130" x2="330" y2="130" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="450" y1="130" x2="540" y2="130" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="330" y="196" width="120" height="44" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="390.0" y="214.7" font-weight="bold">Inventory</tspan><tspan x="390.0" y="229.7" font-weight="normal">Service</tspan></text><rect x="540" y="196" width="130" height="44" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="605.0" y="222.2" font-weight="normal">Inventory DB</tspan></text><line x1="250" y1="130" x2="330" y2="218" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="450" y1="218" x2="540" y2="218" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="100" y1="130" x2="140" y2="130" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="605" y="258" text-anchor="middle" font-size="11" font-weight="normal" fill="#555" font-style="italic"><tspan x="605" dy="0">one database per service</tspan></text></svg><figcaption>Diagram: a typical microservices system. Each service owns its own database.</figcaption></figure>
+  <ol>
+    <li>A large application is divided into smaller, independent services based on business functionality.</li>
+    <li>Each service handles a specific business responsibility.</li>
+    <li>Each service can use a different technology, programming language or database.</li>
+    <li>Each service can be developed, deployed and scaled independently.</li>
+    <li>Every service should have a well-defined API or communication contract.</li>
+    <li>Microservices are suitable for complex applications where individual business modules require independent scaling.</li>
+    <li>For simple applications, a monolithic architecture is generally easier and cheaper to manage.</li>
+  </ol>
+
+  <h2 id="team-and-development">2. Team and Development<a class="anchor" href="#team-and-development" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Each microservice can have a dedicated development team.</li>
+    <li>Teams can work independently without affecting other services.</li>
+    <li>Independent development can improve delivery speed.</li>
+    <li>Changes in one service should require minimal changes in other services.</li>
+    <li>Each team is responsible for developing, testing, deploying and maintaining its service.</li>
+    <li>Microservices require strong coordination between teams to maintain overall system consistency.</li>
+  </ol>
+
+  <h2 id="containerization-and-docker">3. Containerization and Docker<a class="anchor" href="#containerization-and-docker" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Each microservice can be packaged into a <a class="xref" href="docker_containers.html#about-containers">container</a> image.</li>
+    <li>A container image contains application code, runtime and required dependencies.</li>
+    <li><strong>Docker</strong> is a popular tool used to build and run containers.</li>
+    <li>Containers provide a consistent environment across development, testing and production.</li>
+    <li>Multiple containers can run independently on the same server.</li>
+    <li><a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a> is used to orchestrate containers, manage scaling, deployment and recovery.</li>
+  </ol>
+
+  <h2 id="communication-between-microservices">4. Communication Between Microservices<a class="anchor" href="#communication-between-microservices" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="Synchronous vs asynchronous communication"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-label="Synchronous vs asynchronous communication" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="20" y="25" text-anchor="start" font-size="13" font-weight="bold" fill="#222"><tspan x="20" dy="0">Synchronous (REST / gRPC)</tspan></text><rect x="20" y="40" width="130" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="85.0" y="59.7" font-weight="bold">Order</tspan><tspan x="85.0" y="74.7" font-weight="normal">Service</tspan></text><rect x="320" y="40" width="130" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="385.0" y="59.7" font-weight="bold">Payment</tspan><tspan x="385.0" y="74.7" font-weight="normal">Service</tspan></text><line x1="150" y1="52" x2="320" y2="52" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="235.0" y="46.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="235.0" dy="0">request</tspan></text><line x1="320" y1="76" x2="150" y2="76" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="235.0" y="92.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="235.0" dy="0">response (sender waits)</tspan></text><text x="20" y="140" text-anchor="start" font-size="13" font-weight="bold" fill="#222"><tspan x="20" dy="0">Asynchronous (Kafka / RabbitMQ / Service Bus)</tspan></text><rect x="20" y="160" width="130" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="85.0" y="179.7" font-weight="bold">Order</tspan><tspan x="85.0" y="194.7" font-weight="normal">Service</tspan></text><rect x="260" y="160" width="150" height="46" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="335.0" y="187.2" font-weight="normal">Queue / Topic</tspan></text><rect x="520" y="160" width="130" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="585.0" y="179.7" font-weight="bold">Payment</tspan><tspan x="585.0" y="194.7" font-weight="normal">Service</tspan></text><line x1="150" y1="183" x2="260" y2="183" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="205.0" y="177.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="205.0" dy="0">publish</tspan></text><line x1="410" y1="183" x2="520" y2="183" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="465.0" y="177.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="465.0" dy="0">consume</tspan></text><text x="20" y="240" text-anchor="start" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="20" dy="0">Sender continues its work immediately. Receiver processes when it is ready.</tspan></text></svg><figcaption>Diagram: synchronous calls wait for a reply; asynchronous calls go through a queue or topic.</figcaption></figure>
+  <ol>
+    <li>Microservices communicate with each other to exchange information.</li>
+    <li>Synchronous communication:
+      <ul>
+        <li>REST API (HTTP/HTTPS).</li>
+        <li><a class="xref" href="api_design.html#rest-vs-grpc-vs-graphql">gRPC</a>.</li>
+      </ul>
+    </li>
+    <li>Asynchronous communication:
+      <ul>
+        <li>Apache <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a>.</li>
+        <li><a class="xref" href="message_queues_and_events.html#about-message-queue">RabbitMQ</a>.</li>
+        <li>Azure <a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>.</li>
+      </ul>
+    </li>
+    <li>Synchronous communication waits for a response.</li>
+    <li>Asynchronous communication does not require the sender to wait for the receiver.</li>
+    <li><a class="xref" href="securing_microservices.html#api-gateway-security">API Gateway</a> can act as a single entry point for external client requests.</li>
+  </ol>
+
+  <h2 id="database-management">5. Database Management<a class="anchor" href="#database-management" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Each microservice should own its business data.</li>
+    <li>Ideally, each service manages its own database.</li>
+    <li>One service should not directly access another service's database.</li>
+    <li>Services exchange data through APIs or messaging.</li>
+    <li>Different services can use different databases (SQL Server, PostgreSQL, MongoDB).</li>
+    <li>Database-per-service reduces coupling between services.</li>
+    <li>Data consistency across multiple services can be managed using the <a class="xref" href="distributed_transactions.html#saga-pattern">Saga</a> pattern and events.</li>
+  </ol>
+
+  <h2 id="scalability-and-performance">6. Scalability and Performance<a class="anchor" href="#scalability-and-performance" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Each service can be scaled independently.</li>
+    <li>If the payment service receives more traffic, we can scale only the payment service.</li>
+    <li>We don't need to scale the entire application.</li>
+    <li><a class="xref" href="load_balancing.html#about-load-balancer">Load balancers</a> distribute incoming traffic across service instances.</li>
+    <li><a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a> <a class="xref" href="caching.html#about-caching">caching</a> can reduce repeated database calls.</li>
+    <li><a class="xref" href="scalability.html#horizontal-scaling-scale-out">Horizontal scaling</a> means adding more instances of a service.</li>
+    <li>Service-level monitoring helps identify performance bottlenecks.</li>
+  </ol>
+
+  <h2 id="fault-tolerance-and-resilience">7. Fault Tolerance and Resilience<a class="anchor" href="#fault-tolerance-and-resilience" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Failure in one service should not bring down the entire application.</li>
+    <li><a class="xref" href="high_availability_and_fault_tolerance.html#fault-tolerance-patterns">Circuit Breaker</a> prevents repeated calls to an unhealthy service.</li>
+    <li>Retry Mechanism retries failed operations where appropriate.</li>
+    <li>Timeout prevents requests from waiting indefinitely.</li>
+    <li>Bulkhead isolates failures and limits resource exhaustion.</li>
+    <li>Fallback provides an alternative response when a dependent service is unavailable.</li>
+    <li><a class="xref" href="load_balancing.html#health-checks">Health checks</a> identify unhealthy service instances.</li>
+  </ol>
+
+  <h2 id="security">8. Security<a class="anchor" href="#security" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Authenticate users using <a class="xref" href="securing_microservices.html#authentication">OAuth 2.0</a> / OpenID Connect.</li>
+    <li>Use <a class="xref" href="securing_microservices.html#jwt-json-web-token">JWT</a> tokens for secure communication where appropriate.</li>
+    <li>Apply authorization at the individual service level.</li>
+    <li>Use <a class="xref" href="securing_microservices.html#secure-communication-https-tls">HTTPS</a> for communication.</li>
+    <li>Secure service-to-service communication using managed identities, certificates or other service credentials.</li>
+    <li>Store secrets in Azure <a class="xref" href="securing_microservices.html#secrets-management">Key Vault</a> or another secrets manager.</li>
+    <li>Apply <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limiting</a> to prevent excessive API requests.</li>
+  </ol>
+
+  <h2 id="deployment-and-devops">9. Deployment and DevOps<a class="anchor" href="#deployment-and-devops" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Each service can have its own <a class="xref" href="dotnet_devops_and_tooling.html#ci-cd-github-actions-azure-devops">CI/CD</a> pipeline.</li>
+    <li>Build and deploy services independently.</li>
+    <li>Docker images can be stored in container registries.</li>
+    <li>Kubernetes can manage container deployments.</li>
+    <li>Rolling deployments help minimize downtime.</li>
+    <li><a class="xref" href="interview_qa_deployment_and_terraform.html#q1-how-do-you-implement-blue-green-deployment">Blue-Green</a> and <a class="xref" href="interview_qa_deployment_and_terraform.html#q2-how-do-you-implement-canary-deployment">Canary</a> deployments help release new versions safely.</li>
+    <li>Automated testing should run before deployment.</li>
+  </ol>
+
+  <h2 id="monitoring-and-logging">10. Monitoring and Logging<a class="anchor" href="#monitoring-and-logging" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Each service should maintain proper application logs.</li>
+    <li><a class="xref" href="observability_and_monitoring.html#logging">Centralized logging</a> helps investigate issues across services.</li>
+    <li><a class="xref" href="observability_and_monitoring.html#distributed-tracing">Distributed tracing</a> tracks a request across multiple services.</li>
+    <li>Correlation IDs help identify all logs related to a single request.</li>
+    <li>Monitor CPU, memory, response time and error rates.</li>
+    <li>Tools: ELK Stack, Grafana, Prometheus and OpenTelemetry.</li>
+    <li>Configure alerts for service failures and performance degradation.</li>
+  </ol>
+
+  <h2 id="important-microservices-design-patterns">11. Important Microservices Design Patterns<a class="anchor" href="#important-microservices-design-patterns" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead>
+      <tr><th>Pattern</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>API Gateway</td><td>Single entry point for clients</td></tr>
+      <tr><td><a class="xref" href="service_discovery_and_service_mesh.html#the-service-discovery-problem">Service Discovery</a></td><td>Finds available service instances</td></tr>
+      <tr><td>Circuit Breaker</td><td>Prevents repeated calls to failed services</td></tr>
+      <tr><td>Saga</td><td>Manages distributed transactions</td></tr>
+      <tr><td><a class="xref" href="message_queues_and_events.html#event-sourcing-and-cqrs-short-note">CQRS</a></td><td>Separates read and write operations</td></tr>
+      <tr><td><a class="xref" href="message_queues_and_events.html#event-driven-architecture">Event-Driven</a> Architecture</td><td>Communicates through events</td></tr>
+      <tr><td>Database per Service</td><td>Maintains independent data ownership</td></tr>
+      <tr><td>Strangler Pattern</td><td>Gradually migrates monolith to microservices</td></tr>
+      <tr><td><a class="xref" href="distributed_transactions.html#outbox-pattern">Outbox</a> Pattern</td><td>Reliably publishes database changes as events</td></tr>
+      <tr><td><a class="xref" href="service_discovery_and_service_mesh.html#what-is-a-service-mesh">Sidecar</a> Pattern</td><td>Runs supporting functionality alongside a service</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="challenges-of-microservices">12. Challenges of Microservices<a class="anchor" href="#challenges-of-microservices" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Difficult to manage compared to monolithic architecture.</li>
+    <li>Network latency because services communicate over networks.</li>
+    <li>Distributed debugging is more complex.</li>
+    <li>Data consistency across services is challenging.</li>
+    <li>Requires proper monitoring and distributed tracing.</li>
+    <li>Deployment and infrastructure management become more complex.</li>
+    <li>More infrastructure and operational costs.</li>
+    <li>API versioning and backward compatibility need careful management.</li>
+    <li>Network failures and message delivery failures must be handled.</li>
+  </ol>
+
+  <h2 id="monolithic-vs-microservices">13. Monolithic vs Microservices<a class="anchor" href="#monolithic-vs-microservices" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead>
+      <tr><th>Monolithic</th><th>Microservices</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Single application</td><td>Multiple independent services</td></tr>
+      <tr><td>Usually one deployment unit</td><td>Independent deployments</td></tr>
+      <tr><td>Usually one technology stack</td><td>Different technology stacks possible</td></tr>
+      <tr><td>Easier to develop initially</td><td>More complex to develop</td></tr>
+      <tr><td>Scaling usually affects the whole application</td><td>Individual services can scale</td></tr>
+      <tr><td>Simpler debugging initially</td><td>Distributed debugging</td></tr>
+      <tr><td>Often simpler infrastructure</td><td>Requires more infrastructure</td></tr>
+      <tr><td>Suitable for simple applications</td><td>Suitable for complex applications</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="when-should-we-choose-microservices">14. When Should We Choose Microservices?<a class="anchor" href="#when-should-we-choose-microservices" aria-label="Link to this section">#</a></h2>
+  <p><strong>Choose Monolithic when:</strong></p>
+  <ul>
+    <li>Application is small or simple.</li>
+    <li>Business requirements are not very complex.</li>
+    <li>Development team is small.</li>
+    <li>Independent scaling is not required.</li>
+    <li>Faster initial development is important.</li>
+  </ul>
+
+  <p><strong>Choose Microservices when:</strong></p>
+  <ul>
+    <li>Application has multiple complex business domains.</li>
+    <li>Different modules require independent scaling.</li>
+    <li>Multiple teams work independently.</li>
+    <li>Independent deployment is required.</li>
+    <li>Different services have different technology or performance requirements.</li>
+    <li>System needs independent fault isolation.</li>
+  </ul>
+
+<!--examples-start-->
+  <h2 id="example-1-food-delivery-app-swiggy-zomato-style">15. Example 1 – Food Delivery App (Swiggy / Zomato Style)<a class="anchor" href="#example-1-food-delivery-app-swiggy-zomato-style" aria-label="Link to this section">#</a></h2>
+  <p>One business is split by business function, not by technical layer.</p>
+  <table>
+    <thead><tr><th>Service</th><th>Responsibility</th><th>Own database</th></tr></thead>
+    <tbody>
+      <tr><td>User Service</td><td>Registration, login, profile, addresses</td><td>SQL</td></tr>
+      <tr><td>Restaurant / Menu Service</td><td>Restaurants, menus, prices, availability</td><td>Document DB</td></tr>
+      <tr><td>Order Service</td><td>Cart, place order, order status</td><td>SQL</td></tr>
+      <tr><td>Payment Service</td><td>Payments, refunds, wallet</td><td>SQL</td></tr>
+      <tr><td>Delivery Service</td><td>Find delivery partner, route, live location</td><td>Redis + <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a></td></tr>
+      <tr><td>Notification Service</td><td>SMS, push, email</td><td>Queue + log store</td></tr>
+    </tbody>
+  </table>
+  <p><strong>What happens when the payment service becomes slow:</strong></p>
+  <ol>
+    <li>Order Service calls Payment Service with a 3-second timeout.</li>
+    <li>After five slow or failed calls, the <strong>circuit breaker</strong> opens. Order Service stops calling Payment Service for 30 seconds and shows "Payment is busy, please try again".</li>
+    <li>Browsing restaurants, menus and login still work, because those services are separate. Only checkout is affected.</li>
+    <li>On the lunch rush, only the Order and Restaurant Services are scaled out. The Notification and User Services stay small.</li>
+  </ol>
+
+  <h2 id="example-2-netflix">16. Example 2 – Netflix<a class="anchor" href="#example-2-netflix" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>Netflix moved from one large monolith to hundreds of microservices, after a database failure stopped DVD shipping for days in 2008.</li>
+    <li>Separate services handle sign-up, recommendations, video playback, billing, search, and so on.</li>
+    <li>If the recommendation service fails, Netflix shows a simple default list of popular titles and you can still play videos (fallback + graceful degradation).</li>
+    <li>Different teams own different services and deploy many times per day without waiting for each other.</li>
+  </ul>
+
+  <h2 id="example-3-moving-a-bank-insurance-monolith-step-by-step-strangler-pattern">17. Example 3 – Moving a Bank / Insurance Monolith Step by Step (Strangler Pattern)<a class="anchor" href="#example-3-moving-a-bank-insurance-monolith-step-by-step-strangler-pattern" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Today: one big .NET application with customer, policy, claim and payment modules and one SQL database.</li>
+    <li>Put an API Gateway in front of the monolith. All requests now pass through it.</li>
+    <li>Take one module that changes often and needs scaling, for example "Claims". Build it as a new Claims microservice with its own database.</li>
+    <li>Change the gateway rule: <code>/claims/*</code> now goes to the new service. Everything else still goes to the monolith.</li>
+    <li>Repeat for the next module. After some months or years, the monolith is small and can be switched off.</li>
+    <li>At every step the system works and a rollback is easy. This is much safer than a big-bang rewrite.</li>
+  </ol>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Microservices are not automatically better than monolithic architecture. They solve problems related to independent development, deployment and scaling, but introduce distributed-system complexity. Always choose architecture based on business requirements.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="message_queues_and_events.html">&larr; Message Queues and Event-Driven Design</a> &nbsp;|&nbsp; <a href="securing_microservices.html">Securing Microservices &rarr;</a></nav>
+</body>
+</html>

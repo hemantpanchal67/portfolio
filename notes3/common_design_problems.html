@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Common System Design Problems – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css">
+  <script src="notes-theme.js"></script>
+</head>
+<body>
+  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_devops_and_tooling.html">&larr; DevOps and Tooling</a> &nbsp;|&nbsp; <a href="interview_qa_data_and_performance.html">Interview Q&amp;A: Data and Performance &rarr;</a></nav>
+  <h1>Common System Design Problems – Notes</h1>
+  <p>Short design outlines of popular interview questions. Each one uses the same building blocks from the other notes.</p>
+
+  <h2 id="url-shortener">1. URL Shortener<a class="anchor" href="#url-shortener" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="URL shortener flow"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" role="img" aria-label="URL shortener flow" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="15" y="78" width="100" height="46" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="65.0" y="105.2" font-weight="normal">Client</tspan></text><rect x="175" y="70" width="130" height="62" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="240.0" y="90.2" font-weight="bold">API servers</tspan><tspan x="240.0" y="105.2" font-weight="normal">(behind load</tspan><tspan x="240.0" y="120.2" font-weight="normal">balancer)</tspan></text><rect x="430" y="15" width="150" height="46" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="505.0" y="42.2" font-weight="normal">Redis cache</tspan></text><rect x="430" y="140" width="150" height="46" rx="6" fill="#e2f5e6" stroke="#4aa564" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="505.0" y="159.7" font-weight="bold">Key-value DB</tspan><tspan x="505.0" y="174.7" font-weight="normal">code to long URL</tspan></text><line x1="115" y1="101" x2="175" y2="101" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="145.0" y="75.0" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="145.0" dy="0">GET</tspan><tspan x="145.0" dy="14">/aB3xY9</tspan></text><line x1="305" y1="85" x2="430" y2="40" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="357.5" y="54.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="357.5" dy="0">1. lookup</tspan></text><line x1="305" y1="118" x2="430" y2="163" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="357.5" y="156.5" text-anchor="middle" font-size="11.5" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><tspan x="357.5" dy="0">2. on miss</tspan></text><text x="640" y="90" text-anchor="start" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="640" dy="0">Reply: 302 redirect</tspan><tspan x="640" dy="15">to the long URL</tspan></text></svg><figcaption>Diagram: URL shortener read path. Check the cache first, then the key-value store.</figcaption></figure>
+  <ol>
+    <li>Requirement: convert a long URL into a short one, and redirect the short URL to the long one.</li>
+    <li>It is a read-heavy system (reads are about 100 times more than writes).</li>
+    <li>API: <code>POST /urls</code> (create), <code>GET /{code}</code> (redirect with 301 or 302).</li>
+    <li>Short code generation:
+      <ul>
+        <li>Base62 encoding of a unique id (a-z, A-Z, 0-9). 7 characters give about 3.5 trillion codes.</li>
+        <li>Unique id from a counter service or distributed id generator (Snowflake style).</li>
+        <li>Hash of the URL (MD5/SHA) and take the first 7 characters. Needs collision handling.</li>
+      </ul>
+    </li>
+    <li>Data store: key-value or <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a> table (code, long URL, created time, expiry).</li>
+    <li>Use <a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a> <a class="xref" href="caching.html#about-caching">cache</a> for hot codes, and a <a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a> or edge for popular links.</li>
+    <li>Use 302 if we want to count every click. 301 is cached by the browser, so clicks are not counted.</li>
+    <li>Add <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limiting</a>, expiry, and analytics through a queue.</li>
+  </ol>
+
+  <h2 id="rate-limiter">2. Rate Limiter<a class="anchor" href="#rate-limiter" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Requirement: limit requests per user, IP or API key.</li>
+    <li>Algorithm: <a class="xref" href="rate_limiting.html#rate-limiting-algorithms">token bucket</a> or sliding window counter.</li>
+    <li>Place at <a class="xref" href="securing_microservices.html#api-gateway-security">API Gateway</a>. Keep counters in Redis for all servers.</li>
+    <li>Return 429 with Retry-After.</li>
+    <li>See the Rate Limiting note for details.</li>
+  </ol>
+
+  <h2 id="notification-system">3. Notification System<a class="anchor" href="#notification-system" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Requirement: send email, SMS and push notifications to users.</li>
+    <li>Flow: services send an event to the Notification Service, which validates it and puts it in a queue.</li>
+    <li>Separate queues and workers for each channel (email, SMS, push), so one slow channel does not block others.</li>
+    <li>Workers call providers (SendGrid, Twilio, FCM, APNs).</li>
+    <li>Store user preferences (opt-in / opt-out, quiet hours) and templates in a database.</li>
+    <li>Retries with backoff, <a class="xref" href="message_queues_and_events.html#failure-handling">DLQ</a> for failures, <a class="xref" href="message_queues_and_events.html#idempotency">idempotency</a> key to avoid duplicates.</li>
+    <li>Rate limit per user to avoid spam.</li>
+    <li>Track the status: queued, sent, delivered, failed.</li>
+  </ol>
+
+  <h2 id="chat-application">4. Chat Application<a class="anchor" href="#chat-application" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Requirement: one-to-one and group chat, online status, message history, delivery status.</li>
+    <li>Use <a class="xref" href="realtime_communication.html#websockets">WebSocket</a> connections to chat servers for real-time messages.</li>
+    <li>A <a class="xref" href="message_queues_and_events.html#queue-vs-topic-pub-sub">Pub/Sub</a> backplane (Redis, <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a>) shares messages between chat servers.</li>
+    <li>Messages are saved in a <a class="xref" href="scalability.html#about-scalability">scalable</a> store such as Cassandra or Cosmos DB, partitioned by chat id and sorted by time.</li>
+    <li>If the receiver is offline, store the message and send a push notification.</li>
+    <li>Message states: sent, delivered, read.</li>
+    <li>Presence (online/offline) uses heartbeats stored in Redis with expiry.</li>
+    <li>Media files go to <a class="xref" href="storage_systems.html#object-storage-basics">object storage</a> and CDN.</li>
+  </ol>
+
+  <h2 id="news-feed-social-timeline">5. News Feed / Social Timeline<a class="anchor" href="#news-feed-social-timeline" aria-label="Link to this section">#</a></h2>
+  <figure class="diagram" data-diagram="News feed fan out on write"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" role="img" aria-label="News feed fan out on write" font-family="Arial, Helvetica, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><rect x="10" y="90" width="80" height="46" rx="6" fill="#f0f0f0" stroke="#888888" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="50.0" y="109.7" font-weight="bold">User</tspan><tspan x="50.0" y="124.7" font-weight="normal">posts</tspan></text><rect x="120" y="90" width="100" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="170.0" y="109.7" font-weight="bold">Post</tspan><tspan x="170.0" y="124.7" font-weight="normal">Service</tspan></text><rect x="250" y="90" width="90" height="46" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="295.0" y="117.2" font-weight="normal">Queue</tspan></text><rect x="370" y="90" width="120" height="46" rx="6" fill="#e3efff" stroke="#5b8fd9" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="430.0" y="109.7" font-weight="bold">Fan-out</tspan><tspan x="430.0" y="124.7" font-weight="normal">workers</tspan></text><rect x="560" y="20" width="180" height="44" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="650.0" y="46.2" font-weight="normal">Feed of follower A</tspan></text><line x1="490" y1="113" x2="560" y2="42" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="560" y="90" width="180" height="44" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="650.0" y="116.2" font-weight="normal">Feed of follower B</tspan></text><line x1="490" y1="113" x2="560" y2="112" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><rect x="560" y="160" width="180" height="44" rx="6" fill="#fff4d6" stroke="#d9a93a" stroke-width="1.5"/><text text-anchor="middle" font-size="12" fill="#222"><tspan x="650.0" y="186.2" font-weight="normal">Feed of follower C</tspan></text><line x1="490" y1="113" x2="560" y2="182" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="90" y1="113" x2="120" y2="113" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="220" y1="113" x2="250" y2="113" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><line x1="340" y1="113" x2="370" y2="113" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/><text x="380" y="225" text-anchor="middle" font-size="12" font-weight="normal" fill="#555" font-style="italic"><tspan x="380" dy="0">Feeds are Redis lists of post ids. Celebrity accounts use pull (hybrid).</tspan></text></svg><figcaption>Diagram: fan-out on write. A new post is pushed into the feed cache of every follower.</figcaption></figure>
+  <ol>
+    <li>Requirement: user posts, follows others and sees a feed of posts from the people they follow.</li>
+    <li><strong>Fan-out on write (push):</strong> when a user posts, the post id is added to each follower's feed cache. Reads are very fast. Writes are heavy for users with millions of followers.</li>
+    <li><strong>Fan-out on read (pull):</strong> the feed is built when the user opens it, by collecting posts from followed users. Writes are cheap, reads are slow.</li>
+    <li><strong>Hybrid:</strong> push for normal users, pull for celebrities. Most common answer.</li>
+    <li>Feed is kept in Redis as a list of post ids. Post data is fetched from cache or database.</li>
+    <li>Feed ranking can use recency, popularity and relevance.</li>
+  </ol>
+
+  <h2 id="file-storage-drive-dropbox">6. File Storage (Drive / Dropbox)<a class="anchor" href="#file-storage-drive-dropbox" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Requirement: upload, download, share and sync files across devices.</li>
+    <li>Split big files into chunks. Upload chunks in parallel and resume if broken.</li>
+    <li>Store chunks in object storage. Store metadata (file name, owner, chunk list, version) in a database.</li>
+    <li>Deduplicate using chunk hashes. Sync only the changed chunks.</li>
+    <li>Notify other devices of changes through a <a class="xref" href="message_queues_and_events.html#about-message-queue">message queue</a> and WebSocket.</li>
+    <li>Support versioning, sharing permissions and virus scanning.</li>
+  </ol>
+
+  <h2 id="video-streaming-youtube-netflix">7. Video Streaming (YouTube / Netflix)<a class="anchor" href="#video-streaming-youtube-netflix" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Upload goes to object storage. A queue triggers workers that convert the video into many resolutions and formats (transcoding).</li>
+    <li>Video is cut into small segments. Adaptive bitrate streaming (HLS / DASH) switches quality based on the user's network.</li>
+    <li>Segments are served from a CDN, which is the most important part to reduce cost and delay.</li>
+    <li>Metadata (title, views, comments) is kept in a database, with cache for popular videos.</li>
+    <li>Recommendation and search are separate services.</li>
+  </ol>
+
+  <h2 id="ride-booking-uber">8. Ride Booking (Uber)<a class="anchor" href="#ride-booking-uber" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Drivers send their location every few seconds. Store the latest location in Redis (geo index).</li>
+    <li>Find nearby drivers using geospatial indexing: Geohash, QuadTree or Redis GEO commands.</li>
+    <li>Matching service picks the best driver and sends the request.</li>
+    <li>Use WebSocket or push to update trip status and driver position in real time.</li>
+    <li>Trip and payment data goes to a transactional SQL database. Use <a class="xref" href="distributed_transactions.html#saga-pattern">Saga</a> for the booking and payment flow.</li>
+  </ol>
+
+  <h2 id="e-commerce-order-system">9. E-commerce Order System<a class="anchor" href="#e-commerce-order-system" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Services: Catalog, Cart, Order, Payment, Inventory, Notification.</li>
+    <li>Catalog is read-heavy: use cache, <a class="xref" href="search_and_indexing.html#about-search">search engine</a> and CDN.</li>
+    <li>Cart can be stored in Redis or a document database.</li>
+    <li>Order, payment and inventory use Saga with events and compensation.</li>
+    <li>To avoid overselling during a flash sale, reserve stock with an expiry and use atomic updates.</li>
+    <li>Use idempotency keys for payment APIs and the <a class="xref" href="distributed_transactions.html#outbox-pattern">Outbox</a> pattern for events.</li>
+  </ol>
+
+  <h2 id="quick-summary-table">10. Quick Summary Table<a class="anchor" href="#quick-summary-table" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Problem</th><th>Key idea</th></tr></thead>
+    <tbody>
+      <tr><td>URL Shortener</td><td>Base62 id, key-value store, cache, 302 redirect</td></tr>
+      <tr><td>Rate Limiter</td><td>Token bucket + Redis counters</td></tr>
+      <tr><td>Notification</td><td>Queue per channel, retries, DLQ, preferences</td></tr>
+      <tr><td>Chat</td><td>WebSocket + Pub/Sub + partitioned message store</td></tr>
+      <tr><td>News Feed</td><td>Hybrid fan-out, Redis feed cache</td></tr>
+      <tr><td>File Storage</td><td>Chunking, object storage, metadata DB, dedupe</td></tr>
+      <tr><td>Video Streaming</td><td>Transcoding queue, adaptive bitrate, CDN</td></tr>
+      <tr><td>Ride Booking</td><td>Geospatial index, matching service, real-time updates</td></tr>
+      <tr><td>E-commerce</td><td>Saga, stock reservation, idempotent payments</td></tr>
+    </tbody>
+  </table>
+
+<!--examples-start-->
+  <h2 id="example-1-url-shortener-how-the-short-code-is-made-base62">11. Example 1 – URL Shortener: How the Short Code Is Made (Base62)<a class="anchor" href="#example-1-url-shortener-how-the-short-code-is-made-base62" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>Base62 uses 62 symbols: 0–9 (10), A–Z (26) and a–z (26). So A is 10, B is 11, C is 12, and so on.</li>
+    <li>The service gives each new URL a unique number from an id generator, such as 1,000,000. We convert this number to Base62 by dividing by 62 again and again:</li>
+    <li>1,000,000 = 4 x 62<sup>3</sup> (238,328) + 12 x 62<sup>2</sup> (3,844) + 9 x 62 + 2. The digits are 4, 12, 9, 2. In Base62 this is <code>4C92</code>.</li>
+    <li>The short link is <code>sho.rt/4C92</code>. Anyone can convert it back to 1,000,000 and find the record.</li>
+    <li>With 7 characters, the service can create 62<sup>7</sup> = about 3.5 trillion links, which is enough for centuries.</li>
+    <li>Numbers are never repeated, so there are no collisions. The trade-off is that codes are guessable in order. If this matters, we shuffle the number before encoding.</li>
+  </ul>
+
+  <h2 id="example-2-chat-journey-of-one-message">12. Example 2 – Chat: Journey of One Message<a class="anchor" href="#example-2-chat-journey-of-one-message" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Asha types "Hello" in a group of 3 (Asha, Ravi, Meena). The app sends the message with a client-generated id (for duplicate protection).</li>
+    <li>The chat server stores the message in the message store (partition key = chat id, sort key = time), and acknowledges: one tick.</li>
+    <li>The server publishes the message to the Pub/Sub topic of this group.</li>
+    <li>Ravi is online: his chat server pushes it through his WebSocket. Meena is offline: a push notification is sent, and the message waits.</li>
+    <li>Meena opens the app 2 hours later. The app asks "give me all messages after id 5521" and gets everything she missed, in order.</li>
+  </ol>
+
+  <h2 id="example-3-ride-booking-finding-the-nearest-driver">13. Example 3 – Ride Booking: Finding the Nearest Driver<a class="anchor" href="#example-3-ride-booking-finding-the-nearest-driver" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Every driver sends a location update every 4 seconds. The latest location is stored in Redis using a geospatial index, which divides the city into small cells (geohash).</li>
+    <li>Rider requests a ride at Pune Station. The system finds the cell for that point and the 8 cells around it.</li>
+    <li>It gets the drivers in those cells, removes busy ones, and sorts them by distance and rating.</li>
+    <li>The request is sent to the best driver with a 15-second timeout. If the driver does not accept, it goes to the next one.</li>
+    <li>When a driver accepts, the trip is created in the SQL database, and both phones receive live updates by WebSocket.</li>
+    <li>Payment after the trip runs as a Saga, so a failed payment does not leave the trip in a strange state.</li>
+  </ol>
+
+  <h2 id="example-4-flash-sale-avoid-selling-the-same-item-twice">14. Example 4 – Flash Sale: Avoid Selling the Same Item Twice<a class="anchor" href="#example-4-flash-sale-avoid-selling-the-same-item-twice" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li>Stock = 100 phones. 50,000 users click Buy in the same second.</li>
+    <li>Wrong way: read stock (100), then write stock (99). Two users can both read 100 and both buy, so we oversell.</li>
+    <li>Right way: one atomic update: <code>UPDATE Stock SET Qty = Qty - 1 WHERE ProductId = 7 AND Qty &gt; 0</code>. If 1 row is changed, the user got the item. If 0 rows are changed, it is sold out.</li>
+    <li>The stock is reserved for 10 minutes when the user reaches checkout. If payment does not complete, a timer returns the item to stock.</li>
+    <li>A waiting room and rate limiting stop the extra 49,900 requests from damaging the database.</li>
+  </ul>
+<!--examples-end-->
+  <hr>
+  <p><strong>Important interview point:</strong> Most problems reuse the same building blocks: <a class="xref" href="load_balancing.html#about-load-balancer">load balancer</a>, cache, queue, object storage, <a class="xref" href="sharding_and_replication.html#sharding">sharded</a> database and CDN. Identify whether the system is read-heavy or write-heavy first, and the design follows from it.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_devops_and_tooling.html">&larr; DevOps and Tooling</a> &nbsp;|&nbsp; <a href="interview_qa_data_and_performance.html">Interview Q&amp;A: Data and Performance &rarr;</a></nav>
+</body>
+</html>
