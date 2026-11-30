@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Entity Framework Core – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_aspnet_core.html">&larr; ASP.NET Core</a> &nbsp;|&nbsp; <a href="dotnet_sql_and_data.html">SQL and Data &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_aspnet_core.html">&larr; ASP.NET Core</a> &nbsp;|&nbsp; <a href="dotnet_sql_and_data.html">SQL and Data &rarr;</a></nav>
   <h1>Entity Framework Core – Notes</h1>
   <p>Entity Framework Core (EF Core) is the object-relational mapper (ORM) of .NET. It maps C# classes to database tables and turns LINQ queries into SQL.</p>
 
@@ -112,10 +114,10 @@ var rows = await db.Orders.Take(100).Select(o =&gt; new { o.Id, CustomerName = o
   <table>
     <thead><tr><th>Strategy</th><th>Queries</th><th>Use when</th></tr></thead>
     <tbody>
-      <tr><td>Eager (<code>Include</code>)</td><td>1 (or a few with split query)</td><td>You always need the related data</td></tr>
-      <tr><td>Explicit (<code>Load</code>)</td><td>1 extra when you call it</td><td>Related data is needed only sometimes</td></tr>
-      <tr><td>Lazy</td><td>1 per access (N+1 risk)</td><td>Rarely. Small tools or prototypes</td></tr>
-      <tr><td>Projection (<code>Select</code>)</td><td>1</td><td>Read endpoints, lists, reports</td></tr>
+      <tr><td data-label="Strategy">Eager (<code>Include</code>)</td><td data-label="Queries">1 (or a few with split query)</td><td data-label="Use when">You always need the related data</td></tr>
+      <tr><td data-label="Strategy">Explicit (<code>Load</code>)</td><td data-label="Queries">1 extra when you call it</td><td data-label="Use when">Related data is needed only sometimes</td></tr>
+      <tr><td data-label="Strategy">Lazy</td><td data-label="Queries">1 per access (N+1 risk)</td><td data-label="Use when">Rarely. Small tools or prototypes</td></tr>
+      <tr><td data-label="Strategy">Projection (<code>Select</code>)</td><td data-label="Queries">1</td><td data-label="Use when">Read endpoints, lists, reports</td></tr>
     </tbody>
   </table>
 
@@ -173,10 +175,10 @@ await tx.CommitAsync();</code></pre>
   <table>
     <thead><tr><th>Optimistic</th><th>Pessimistic</th></tr></thead>
     <tbody>
-      <tr><td>No lock. Check version when saving</td><td>Lock the row when reading</td></tr>
-      <tr><td>Scales well, no blocking</td><td>Blocks others, deadlock risk</td></tr>
-      <tr><td>Conflict is detected late and must be handled</td><td>Conflict is prevented</td></tr>
-      <tr><td>Good when conflicts are rare (product edit, profile edit)</td><td>Good when conflicts are frequent and costly (last item in stock, seat booking)</td></tr>
+      <tr><td data-label="Optimistic">No lock. Check version when saving</td><td data-label="Pessimistic">Lock the row when reading</td></tr>
+      <tr><td data-label="Optimistic">Scales well, no blocking</td><td data-label="Pessimistic">Blocks others, deadlock risk</td></tr>
+      <tr><td data-label="Optimistic">Conflict is detected late and must be handled</td><td data-label="Pessimistic">Conflict is prevented</td></tr>
+      <tr><td data-label="Optimistic">Good when conflicts are rare (product edit, profile edit)</td><td data-label="Pessimistic">Good when conflicts are frequent and costly (last item in stock, seat booking)</td></tr>
     </tbody>
   </table>
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Rate Limiting – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="distributed_transactions.html">&larr; Distributed Transactions</a> &nbsp;|&nbsp; <a href="high_availability_and_fault_tolerance.html">High Availability and Fault Tolerance &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="distributed_transactions.html">&larr; Distributed Transactions</a> &nbsp;|&nbsp; <a href="high_availability_and_fault_tolerance.html">High Availability and Fault Tolerance &rarr;</a></nav>
   <h1>Rate Limiting – Notes</h1>
 
   <h2 id="about-rate-limiting">1. About Rate Limiting<a class="anchor" href="#about-rate-limiting" aria-label="Link to this section">#</a></h2>
@@ -61,11 +63,11 @@
   <table>
     <thead><tr><th>Algorithm</th><th>How it works</th><th>Good / Bad</th></tr></thead>
     <tbody>
-      <tr><td>Fixed Window</td><td>Count requests in a fixed time window (for example each minute). Reset counter at the start of the next window.</td><td>Simple. But a burst at the edge of two windows can pass double the limit.</td></tr>
-      <tr><td>Sliding Window Log</td><td>Store the time of every request and count those in the last N seconds.</td><td>Accurate. Uses more memory.</td></tr>
-      <tr><td>Sliding Window Counter</td><td>Combine the current and the previous window counts with a weight.</td><td>Good accuracy with low memory.</td></tr>
-      <tr><td>Token Bucket</td><td>A bucket gets tokens at a fixed speed. Each request takes one token. No token means rejected.</td><td>Allows short bursts. Very popular.</td></tr>
-      <tr><td>Leaky Bucket</td><td>Requests enter a bucket and leave at a fixed speed.</td><td>Smooth, steady output. Does not allow bursts.</td></tr>
+      <tr><td data-label="Algorithm">Fixed Window</td><td data-label="How it works">Count requests in a fixed time window (for example each minute). Reset counter at the start of the next window.</td><td data-label="Good / Bad">Simple. But a burst at the edge of two windows can pass double the limit.</td></tr>
+      <tr><td data-label="Algorithm">Sliding Window Log</td><td data-label="How it works">Store the time of every request and count those in the last N seconds.</td><td data-label="Good / Bad">Accurate. Uses more memory.</td></tr>
+      <tr><td data-label="Algorithm">Sliding Window Counter</td><td data-label="How it works">Combine the current and the previous window counts with a weight.</td><td data-label="Good / Bad">Good accuracy with low memory.</td></tr>
+      <tr><td data-label="Algorithm">Token Bucket</td><td data-label="How it works">A bucket gets tokens at a fixed speed. Each request takes one token. No token means rejected.</td><td data-label="Good / Bad">Allows short bursts. Very popular.</td></tr>
+      <tr><td data-label="Algorithm">Leaky Bucket</td><td data-label="How it works">Requests enter a bucket and leave at a fixed speed.</td><td data-label="Good / Bad">Smooth, steady output. Does not allow bursts.</td></tr>
     </tbody>
   </table>
 
@@ -99,9 +101,9 @@
   <table>
     <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td>Rate limiting</td><td>Reject requests above the allowed speed</td></tr>
-      <tr><td>Throttling</td><td>Slow down or delay requests instead of rejecting</td></tr>
-      <tr><td>Quota</td><td>Total allowed usage in a long period, like 1 million calls per month</td></tr>
+      <tr><td data-label="Term">Rate limiting</td><td data-label="Meaning">Reject requests above the allowed speed</td></tr>
+      <tr><td data-label="Term">Throttling</td><td data-label="Meaning">Slow down or delay requests instead of rejecting</td></tr>
+      <tr><td data-label="Term">Quota</td><td data-label="Meaning">Total allowed usage in a long period, like 1 million calls per month</td></tr>
     </tbody>
   </table>
 
@@ -120,10 +122,10 @@
   <table>
     <thead><tr><th>Endpoint</th><th>Limit</th><th>Why</th></tr></thead>
     <tbody>
-      <tr><td><code>POST /otp/send</code></td><td>3 per phone number per hour</td><td>SMS costs money and OTP spam annoys users.</td></tr>
-      <tr><td><code>POST /otp/verify</code></td><td>3 attempts per OTP</td><td>Stops OTP guessing.</td></tr>
-      <tr><td><code>POST /login</code></td><td>5 per minute per IP and per account</td><td>Stops brute-force password guessing.</td></tr>
-      <tr><td><code>GET /products</code></td><td>100 per minute per user</td><td>Stops scraping bots.</td></tr>
+      <tr><td data-label="Endpoint"><code>POST /otp/send</code></td><td data-label="Limit">3 per phone number per hour</td><td data-label="Why">SMS costs money and OTP spam annoys users.</td></tr>
+      <tr><td data-label="Endpoint"><code>POST /otp/verify</code></td><td data-label="Limit">3 attempts per OTP</td><td data-label="Why">Stops OTP guessing.</td></tr>
+      <tr><td data-label="Endpoint"><code>POST /login</code></td><td data-label="Limit">5 per minute per IP and per account</td><td data-label="Why">Stops brute-force password guessing.</td></tr>
+      <tr><td data-label="Endpoint"><code>GET /products</code></td><td data-label="Limit">100 per minute per user</td><td data-label="Why">Stops scraping bots.</td></tr>
     </tbody>
   </table>
 
@@ -139,11 +141,11 @@
   <table>
     <thead><tr><th>Time</th><th>Event</th><th>Tokens left</th><th>Result</th></tr></thead>
     <tbody>
-      <tr><td>0 s</td><td>Bucket is full</td><td>5</td><td>-</td></tr>
-      <tr><td>0 s</td><td>5 requests arrive together</td><td>0</td><td>All 5 allowed (burst)</td></tr>
-      <tr><td>0 s</td><td>6th request</td><td>0</td><td>Rejected, 429</td></tr>
-      <tr><td>1 s</td><td>1 token is added, 1 request arrives</td><td>0</td><td>Allowed</td></tr>
-      <tr><td>5 s</td><td>No requests for 4 seconds</td><td>4</td><td>Bucket refills</td></tr>
+      <tr><td data-label="Time">0 s</td><td data-label="Event">Bucket is full</td><td data-label="Tokens left">5</td><td data-label="Result">-</td></tr>
+      <tr><td data-label="Time">0 s</td><td data-label="Event">5 requests arrive together</td><td data-label="Tokens left">0</td><td data-label="Result">All 5 allowed (burst)</td></tr>
+      <tr><td data-label="Time">0 s</td><td data-label="Event">6th request</td><td data-label="Tokens left">0</td><td data-label="Result">Rejected, 429</td></tr>
+      <tr><td data-label="Time">1 s</td><td data-label="Event">1 token is added, 1 request arrives</td><td data-label="Tokens left">0</td><td data-label="Result">Allowed</td></tr>
+      <tr><td data-label="Time">5 s</td><td data-label="Event">No requests for 4 seconds</td><td data-label="Tokens left">4</td><td data-label="Result">Bucket refills</td></tr>
     </tbody>
   </table>
 

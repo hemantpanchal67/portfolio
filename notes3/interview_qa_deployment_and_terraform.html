@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Interview Q&amp;A – Deployment and Terraform – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="interview_qa_data_and_performance.html">&larr; Interview Q&amp;A: Data and Performance</a> &nbsp;|&nbsp; <a href="interview_qa_troubleshooting_and_architecture.html">Interview Q&amp;A: Troubleshooting and Architecture &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="interview_qa_data_and_performance.html">&larr; Interview Q&amp;A: Data and Performance</a> &nbsp;|&nbsp; <a href="interview_qa_troubleshooting_and_architecture.html">Interview Q&amp;A: Troubleshooting and Architecture &rarr;</a></nav>
   <h1>Interview Q&amp;A – Deployment and Terraform</h1>
   <p>Scenario-based questions about release strategies and infrastructure as code, answered with the lending platform as the example. Terraform code uses the <code>azurerm</code> provider.</p>
 

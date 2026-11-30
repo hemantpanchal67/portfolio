@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Consistent Hashing – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="sharding_and_replication.html">&larr; Replication, Sharding and Partitioning</a> &nbsp;|&nbsp; <a href="cap_theorem_and_consistency.html">CAP Theorem and Consistency &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="sharding_and_replication.html">&larr; Replication, Sharding and Partitioning</a> &nbsp;|&nbsp; <a href="cap_theorem_and_consistency.html">CAP Theorem and Consistency &rarr;</a></nav>
   <h1>Consistent Hashing – Notes</h1>
 
   <h2 id="the-problem-with-normal-hashing">1. The Problem with Normal Hashing<a class="anchor" href="#the-problem-with-normal-hashing" aria-label="Link to this section">#</a></h2>
@@ -78,9 +80,9 @@
   <table>
     <thead><tr><th>Event</th><th>What happens</th></tr></thead>
     <tbody>
-      <tr><td>Add server D at position 65</td><td>Only keys between B (50) and D (65) move from C to D. All other keys stay.</td></tr>
-      <tr><td>Remove server B</td><td>Only the keys of B move to the next server clockwise, which is C. Others stay.</td></tr>
-      <tr><td>Server crashes</td><td>Same as removing it. Its keys go to the next server.</td></tr>
+      <tr><td data-label="Event">Add server D at position 65</td><td data-label="What happens">Only keys between B (50) and D (65) move from C to D. All other keys stay.</td></tr>
+      <tr><td data-label="Event">Remove server B</td><td data-label="What happens">Only the keys of B move to the next server clockwise, which is C. Others stay.</td></tr>
+      <tr><td data-label="Event">Server crashes</td><td data-label="What happens">Same as removing it. Its keys go to the next server.</td></tr>
     </tbody>
   </table>
 
@@ -98,9 +100,9 @@
   <table>
     <thead><tr><th>Normal (hash % N)</th><th>Consistent Hashing</th></tr></thead>
     <tbody>
-      <tr><td>Changing N moves almost all keys</td><td>Changing servers moves only about K/N keys</td></tr>
-      <tr><td>Very simple</td><td>Slightly more complex</td></tr>
-      <tr><td>Bad for dynamic clusters</td><td>Designed for dynamic clusters</td></tr>
+      <tr><td data-label="Normal (hash % N)">Changing N moves almost all keys</td><td data-label="Consistent Hashing">Changing servers moves only about K/N keys</td></tr>
+      <tr><td data-label="Normal (hash % N)">Very simple</td><td data-label="Consistent Hashing">Slightly more complex</td></tr>
+      <tr><td data-label="Normal (hash % N)">Bad for dynamic clusters</td><td data-label="Consistent Hashing">Designed for dynamic clusters</td></tr>
     </tbody>
   </table>
 
@@ -129,8 +131,8 @@ GetServer(key):
   <table>
     <thead><tr><th>Method</th><th>Keys that must move</th><th>Result</th></tr></thead>
     <tbody>
-      <tr><td>hash(key) % N</td><td>About 800,000 (80%). A key stays only if <code>h % 4 == h % 5</code>, which happens for about 20% of keys.</td><td>Almost the whole cache is lost. The database gets 800,000 extra reads. Very dangerous during a sale.</td></tr>
-      <tr><td>Consistent hashing</td><td>About 200,000 (K / N = 1,000,000 / 5 = 20%)</td><td>Only the keys taken by the new server move. 80% of the cache stays valid.</td></tr>
+      <tr><td data-label="Method">hash(key) % N</td><td data-label="Keys that must move">About 800,000 (80%). A key stays only if <code>h % 4 == h % 5</code>, which happens for about 20% of keys.</td><td data-label="Result">Almost the whole cache is lost. The database gets 800,000 extra reads. Very dangerous during a sale.</td></tr>
+      <tr><td data-label="Method">Consistent hashing</td><td data-label="Keys that must move">About 200,000 (K / N = 1,000,000 / 5 = 20%)</td><td data-label="Result">Only the keys taken by the new server move. 80% of the cache stays valid.</td></tr>
     </tbody>
   </table>
 

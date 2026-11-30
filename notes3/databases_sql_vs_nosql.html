@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Databases – SQL vs NoSQL – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="caching.html">&larr; Caching</a> &nbsp;|&nbsp; <a href="sharding_and_replication.html">Replication, Sharding and Partitioning &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="caching.html">&larr; Caching</a> &nbsp;|&nbsp; <a href="sharding_and_replication.html">Replication, Sharding and Partitioning &rarr;</a></nav>
   <h1>Databases – SQL vs NoSQL – Notes</h1>
 
   <h2 id="about-databases">1. About Databases<a class="anchor" href="#about-databases" aria-label="Link to this section">#</a></h2>
@@ -61,10 +63,10 @@
   <table>
     <thead><tr><th>Property</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td>Atomicity</td><td>All steps of a transaction happen, or none happen</td></tr>
-      <tr><td>Consistency</td><td>Data always follows the rules (constraints) after the transaction</td></tr>
-      <tr><td>Isolation</td><td>Parallel transactions do not disturb each other</td></tr>
-      <tr><td>Durability</td><td>Once committed, data is not lost even if the server crashes</td></tr>
+      <tr><td data-label="Property">Atomicity</td><td data-label="Meaning">All steps of a transaction happen, or none happen</td></tr>
+      <tr><td data-label="Property">Consistency</td><td data-label="Meaning">Data always follows the rules (constraints) after the transaction</td></tr>
+      <tr><td data-label="Property">Isolation</td><td data-label="Meaning">Parallel transactions do not disturb each other</td></tr>
+      <tr><td data-label="Property">Durability</td><td data-label="Meaning">Once committed, data is not lost even if the server crashes</td></tr>
     </tbody>
   </table>
   <p><strong>Example:</strong> Transfer 500 from Account A to Account B. Debit and credit must both succeed or both fail.</p>
@@ -73,11 +75,11 @@
   <table>
     <thead><tr><th>Type</th><th>How data is stored</th><th>Examples</th><th>Good for</th></tr></thead>
     <tbody>
-      <tr><td>Key-Value</td><td>Simple key and value</td><td><a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a>, DynamoDB</td><td><a class="xref" href="caching.html#about-caching">Cache</a>, session, shopping cart</td></tr>
-      <tr><td>Document</td><td>JSON-like documents</td><td>MongoDB, Cosmos DB</td><td>Product catalog, user profile, flexible data</td></tr>
-      <tr><td>Wide-Column</td><td>Rows with flexible columns grouped in families</td><td>Cassandra, HBase</td><td>Huge write volume, time-series, logs</td></tr>
-      <tr><td>Graph</td><td>Nodes and relationships</td><td>Neo4j, Cosmos DB Gremlin</td><td>Social network, recommendation, fraud detection</td></tr>
-      <tr><td>Search</td><td><a class="xref" href="search_and_indexing.html#inverted-index">Inverted index</a></td><td><a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a></td><td>Full-text search</td></tr>
+      <tr><td data-label="Type">Key-Value</td><td data-label="How data is stored">Simple key and value</td><td data-label="Examples"><a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a>, DynamoDB</td><td data-label="Good for"><a class="xref" href="caching.html#about-caching">Cache</a>, session, shopping cart</td></tr>
+      <tr><td data-label="Type">Document</td><td data-label="How data is stored">JSON-like documents</td><td data-label="Examples">MongoDB, Cosmos DB</td><td data-label="Good for">Product catalog, user profile, flexible data</td></tr>
+      <tr><td data-label="Type">Wide-Column</td><td data-label="How data is stored">Rows with flexible columns grouped in families</td><td data-label="Examples">Cassandra, HBase</td><td data-label="Good for">Huge write volume, time-series, logs</td></tr>
+      <tr><td data-label="Type">Graph</td><td data-label="How data is stored">Nodes and relationships</td><td data-label="Examples">Neo4j, Cosmos DB Gremlin</td><td data-label="Good for">Social network, recommendation, fraud detection</td></tr>
+      <tr><td data-label="Type">Search</td><td data-label="How data is stored"><a class="xref" href="search_and_indexing.html#inverted-index">Inverted index</a></td><td data-label="Examples"><a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a></td><td data-label="Good for">Full-text search</td></tr>
     </tbody>
   </table>
 
@@ -85,11 +87,11 @@
   <table>
     <thead><tr><th>SQL</th><th>NoSQL</th></tr></thead>
     <tbody>
-      <tr><td>Fixed schema</td><td>Flexible schema</td></tr>
-      <tr><td>Strong relationships and JOINs</td><td>Usually no JOINs; data is denormalized</td></tr>
-      <tr><td>Strong ACID support</td><td>Often <a class="xref" href="cap_theorem_and_consistency.html#consistency-models">eventual consistency</a> (varies by product)</td></tr>
-      <tr><td>Mainly scales vertically; <a class="xref" href="scalability.html#horizontal-scaling-scale-out">horizontal scaling</a> is harder</td><td>Designed to scale horizontally</td></tr>
-      <tr><td>Best for structured, relational data</td><td>Best for huge scale, flexible or fast-changing data</td></tr>
+      <tr><td data-label="SQL">Fixed schema</td><td data-label="NoSQL">Flexible schema</td></tr>
+      <tr><td data-label="SQL">Strong relationships and JOINs</td><td data-label="NoSQL">Usually no JOINs; data is denormalized</td></tr>
+      <tr><td data-label="SQL">Strong ACID support</td><td data-label="NoSQL">Often <a class="xref" href="cap_theorem_and_consistency.html#consistency-models">eventual consistency</a> (varies by product)</td></tr>
+      <tr><td data-label="SQL">Mainly scales vertically; <a class="xref" href="scalability.html#horizontal-scaling-scale-out">horizontal scaling</a> is harder</td><td data-label="NoSQL">Designed to scale horizontally</td></tr>
+      <tr><td data-label="SQL">Best for structured, relational data</td><td data-label="NoSQL">Best for huge scale, flexible or fast-changing data</td></tr>
     </tbody>
   </table>
 
@@ -123,9 +125,9 @@
   <table>
     <thead><tr><th>Normalization</th><th>Denormalization</th></tr></thead>
     <tbody>
-      <tr><td>Split data into many tables to avoid duplication</td><td>Keep duplicate data together to avoid JOINs</td></tr>
-      <tr><td>Saves storage, easy to update</td><td>Faster reads, harder to keep data in sync</td></tr>
-      <tr><td>Used in SQL transactional systems</td><td>Used in NoSQL and reporting systems</td></tr>
+      <tr><td data-label="Normalization">Split data into many tables to avoid duplication</td><td data-label="Denormalization">Keep duplicate data together to avoid JOINs</td></tr>
+      <tr><td data-label="Normalization">Saves storage, easy to update</td><td data-label="Denormalization">Faster reads, harder to keep data in sync</td></tr>
+      <tr><td data-label="Normalization">Used in SQL transactional systems</td><td data-label="Denormalization">Used in NoSQL and reporting systems</td></tr>
     </tbody>
   </table>
 
@@ -143,12 +145,12 @@
   <table>
     <thead><tr><th>Part of the system</th><th>Database</th><th>Why</th></tr></thead>
     <tbody>
-      <tr><td>Orders, payments, invoices</td><td>SQL (SQL Server / PostgreSQL)</td><td>Needs ACID transactions and strong relations (order has items, payment, customer).</td></tr>
-      <tr><td>Product catalog</td><td>Document DB (MongoDB / Cosmos DB)</td><td>Each product has different attributes: a phone has RAM, a shirt has size. Flexible schema fits.</td></tr>
-      <tr><td>Shopping cart and sessions</td><td>Key-value (Redis)</td><td>Very fast reads and writes by user id. Data is temporary.</td></tr>
-      <tr><td>Product search</td><td>Elasticsearch</td><td>Full-text search, spelling mistakes, filters.</td></tr>
-      <tr><td>Click-stream, activity logs</td><td>Wide-column (Cassandra)</td><td>Huge number of writes, rarely updated.</td></tr>
-      <tr><td>Recommendations ("people also bought")</td><td>Graph DB</td><td>Relationships between users and products.</td></tr>
+      <tr><td data-label="Part of the system">Orders, payments, invoices</td><td data-label="Database">SQL (SQL Server / PostgreSQL)</td><td data-label="Why">Needs ACID transactions and strong relations (order has items, payment, customer).</td></tr>
+      <tr><td data-label="Part of the system">Product catalog</td><td data-label="Database">Document DB (MongoDB / Cosmos DB)</td><td data-label="Why">Each product has different attributes: a phone has RAM, a shirt has size. Flexible schema fits.</td></tr>
+      <tr><td data-label="Part of the system">Shopping cart and sessions</td><td data-label="Database">Key-value (Redis)</td><td data-label="Why">Very fast reads and writes by user id. Data is temporary.</td></tr>
+      <tr><td data-label="Part of the system">Product search</td><td data-label="Database">Elasticsearch</td><td data-label="Why">Full-text search, spelling mistakes, filters.</td></tr>
+      <tr><td data-label="Part of the system">Click-stream, activity logs</td><td data-label="Database">Wide-column (Cassandra)</td><td data-label="Why">Huge number of writes, rarely updated.</td></tr>
+      <tr><td data-label="Part of the system">Recommendations ("people also bought")</td><td data-label="Database">Graph DB</td><td data-label="Why">Relationships between users and products.</td></tr>
     </tbody>
   </table>
   <p>One system, many databases. This is called polyglot persistence.</p>

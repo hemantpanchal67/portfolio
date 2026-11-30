@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Request Flow, Tracing and Troubleshooting – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">&larr; Observability and Monitoring</a> &nbsp;|&nbsp; <a href="storage_systems.html">Storage Systems &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">&larr; Observability and Monitoring</a> &nbsp;|&nbsp; <a href="storage_systems.html">Storage Systems &rarr;</a></nav>
   <h1>Request Flow, Tracing and Troubleshooting – Notes</h1>
   <p>Follow one request from the user's phone to the database and back, see it with <a class="xref" href="observability_and_monitoring.html#distributed-tracing">distributed tracing</a>, and find the cause when something goes wrong.</p>
 
@@ -45,14 +47,14 @@
   <table>
     <thead><tr><th>#</th><th>Hop</th><th>What happens</th><th>Typical problems</th></tr></thead>
     <tbody>
-      <tr><td>1</td><td>Client (browser, mobile app)</td><td>Builds the request, adds the token, starts a trace id (or the first server does)</td><td>Old app version, bad network, client timeout, CORS error</td></tr>
-      <tr><td>2</td><td><a class="xref" href="cdn_and_networking.html#dns">DNS</a></td><td>Name to IP address, <a class="xref" href="caching.html#about-caching">cached</a> by the browser, OS and resolvers</td><td>Wrong or stale record, slow DNS, expired TTL change not yet visible</td></tr>
-      <tr><td>3</td><td><a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a> and edge (<a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a>, <a class="xref" href="azure_cloud.html#networking">Front Door</a>, WAF)</td><td>TLS handshake, WAF rules, static content from cache, routes to the nearest healthy region</td><td>Expired certificate, WAF false positive (403), cache serving old content</td></tr>
-      <tr><td>4</td><td><a class="xref" href="load_balancing.html#about-load-balancer">Load balancer</a> / <a class="xref" href="securing_microservices.html#api-gateway-security">API gateway</a></td><td>Authentication, <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limit</a>, routing, request size limit, picks a backend</td><td>429 rate limit, 401 invalid token, 502/504 backend not reachable or too slow, wrong route</td></tr>
-      <tr><td>5</td><td>Ingress and Service (<a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a>)</td><td>Host and path rules, Service picks a ready Pod (<a class="xref" href="service_discovery_and_service_mesh.html#the-service-discovery-problem">service discovery</a>)</td><td>No ready Pods (503), selector mismatch, NetworkPolicy block</td></tr>
-      <tr><td>6</td><td>Application (<a class="xref" href="dotnet_aspnet_core.html#middleware-pipeline-and-order">middleware</a>, then controller)</td><td>Exception handler, authentication, authorization, <a class="xref" href="dotnet_aspnet_core.html#routing-and-model-binding">model binding</a>, business logic</td><td>Unhandled exception (500), validation (400), thread pool starvation, slow code</td></tr>
-      <tr><td>7</td><td>Downstream calls (services, cache, database, queue, external APIs)</td><td>Often the largest part of the time. Each call uses discovery, <a class="xref" href="securing_microservices.html#service-to-service-authentication">mTLS</a>, timeouts and retries</td><td>Slow query, lock waits, connection pool exhaustion, cache miss storm, third-party outage, retry storm</td></tr>
-      <tr><td>8</td><td>Response</td><td>Travels back through every hop. Compression and caching headers applied</td><td>Large payload, missing compression, response buffering, client closed the connection</td></tr>
+      <tr><td data-label="#">1</td><td data-label="Hop">Client (browser, mobile app)</td><td data-label="What happens">Builds the request, adds the token, starts a trace id (or the first server does)</td><td data-label="Typical problems">Old app version, bad network, client timeout, CORS error</td></tr>
+      <tr><td data-label="#">2</td><td data-label="Hop"><a class="xref" href="cdn_and_networking.html#dns">DNS</a></td><td data-label="What happens">Name to IP address, <a class="xref" href="caching.html#about-caching">cached</a> by the browser, OS and resolvers</td><td data-label="Typical problems">Wrong or stale record, slow DNS, expired TTL change not yet visible</td></tr>
+      <tr><td data-label="#">3</td><td data-label="Hop"><a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a> and edge (<a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a>, <a class="xref" href="azure_cloud.html#networking">Front Door</a>, WAF)</td><td data-label="What happens">TLS handshake, WAF rules, static content from cache, routes to the nearest healthy region</td><td data-label="Typical problems">Expired certificate, WAF false positive (403), cache serving old content</td></tr>
+      <tr><td data-label="#">4</td><td data-label="Hop"><a class="xref" href="load_balancing.html#about-load-balancer">Load balancer</a> / <a class="xref" href="securing_microservices.html#api-gateway-security">API gateway</a></td><td data-label="What happens">Authentication, <a class="xref" href="rate_limiting.html#about-rate-limiting">rate limit</a>, routing, request size limit, picks a backend</td><td data-label="Typical problems">429 rate limit, 401 invalid token, 502/504 backend not reachable or too slow, wrong route</td></tr>
+      <tr><td data-label="#">5</td><td data-label="Hop">Ingress and Service (<a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a>)</td><td data-label="What happens">Host and path rules, Service picks a ready Pod (<a class="xref" href="service_discovery_and_service_mesh.html#the-service-discovery-problem">service discovery</a>)</td><td data-label="Typical problems">No ready Pods (503), selector mismatch, NetworkPolicy block</td></tr>
+      <tr><td data-label="#">6</td><td data-label="Hop">Application (<a class="xref" href="dotnet_aspnet_core.html#middleware-pipeline-and-order">middleware</a>, then controller)</td><td data-label="What happens">Exception handler, authentication, authorization, <a class="xref" href="dotnet_aspnet_core.html#routing-and-model-binding">model binding</a>, business logic</td><td data-label="Typical problems">Unhandled exception (500), validation (400), thread pool starvation, slow code</td></tr>
+      <tr><td data-label="#">7</td><td data-label="Hop">Downstream calls (services, cache, database, queue, external APIs)</td><td data-label="What happens">Often the largest part of the time. Each call uses discovery, <a class="xref" href="securing_microservices.html#service-to-service-authentication">mTLS</a>, timeouts and retries</td><td data-label="Typical problems">Slow query, lock waits, connection pool exhaustion, cache miss storm, third-party outage, retry storm</td></tr>
+      <tr><td data-label="#">8</td><td data-label="Hop">Response</td><td data-label="What happens">Travels back through every hop. Compression and caching headers applied</td><td data-label="Typical problems">Large payload, missing compression, response buffering, client closed the connection</td></tr>
     </tbody>
   </table>
 
@@ -85,13 +87,13 @@ public async Task&lt;Score&gt; GetCreditScoreAsync(Applicant a)
   <table>
     <thead><tr><th>Span</th><th>Start (ms)</th><th>Duration (ms)</th><th>Notes</th></tr></thead>
     <tbody>
-      <tr><td>api-gateway: POST /loan-applications</td><td>0</td><td>780</td><td>Whole request</td></tr>
-      <tr><td>loan-api: handle request</td><td>5</td><td>765</td><td>Parent of the spans below</td></tr>
-      <tr><td>&nbsp;&nbsp;<a class="xref" href="caching.html#local-cache-vs-distributed-cache">redis</a>: get product rules</td><td>8</td><td>2</td><td>Cache hit</td></tr>
-      <tr><td>&nbsp;&nbsp;kyc-service: verify</td><td>12</td><td>140</td><td>Called in sequence</td></tr>
-      <tr><td>&nbsp;&nbsp;credit-bureau (external HTTP)</td><td>155</td><td>520</td><td><strong>Slowest span: the critical path</strong></td></tr>
-      <tr><td>&nbsp;&nbsp;sql: INSERT LoanApplications</td><td>680</td><td>25</td><td>Fast</td></tr>
-      <tr><td>&nbsp;&nbsp;servicebus: publish ApplicationSubmitted</td><td>710</td><td>8</td><td>Fast</td></tr>
+      <tr><td data-label="Span">api-gateway: POST /loan-applications</td><td data-label="Start (ms)">0</td><td data-label="Duration (ms)">780</td><td data-label="Notes">Whole request</td></tr>
+      <tr><td data-label="Span">loan-api: handle request</td><td data-label="Start (ms)">5</td><td data-label="Duration (ms)">765</td><td data-label="Notes">Parent of the spans below</td></tr>
+      <tr><td data-label="Span">&nbsp;&nbsp;<a class="xref" href="caching.html#local-cache-vs-distributed-cache">redis</a>: get product rules</td><td data-label="Start (ms)">8</td><td data-label="Duration (ms)">2</td><td data-label="Notes">Cache hit</td></tr>
+      <tr><td data-label="Span">&nbsp;&nbsp;kyc-service: verify</td><td data-label="Start (ms)">12</td><td data-label="Duration (ms)">140</td><td data-label="Notes">Called in sequence</td></tr>
+      <tr><td data-label="Span">&nbsp;&nbsp;credit-bureau (external HTTP)</td><td data-label="Start (ms)">155</td><td data-label="Duration (ms)">520</td><td data-label="Notes"><strong>Slowest span: the critical path</strong></td></tr>
+      <tr><td data-label="Span">&nbsp;&nbsp;sql: INSERT LoanApplications</td><td data-label="Start (ms)">680</td><td data-label="Duration (ms)">25</td><td data-label="Notes">Fast</td></tr>
+      <tr><td data-label="Span">&nbsp;&nbsp;servicebus: publish ApplicationSubmitted</td><td data-label="Start (ms)">710</td><td data-label="Duration (ms)">8</td><td data-label="Notes">Fast</td></tr>
     </tbody>
   </table>
   <ol>
@@ -105,9 +107,9 @@ public async Task&lt;Score&gt; GetCreditScoreAsync(Applicant a)
   <table>
     <thead><tr><th>Signal</th><th>Question it answers</th><th>Use it to</th></tr></thead>
     <tbody>
-      <tr><td><strong>Metrics</strong></td><td>Is something wrong? How big, since when?</td><td>Detect and alert: error rate, p95 latency, queue length, CPU, memory</td></tr>
-      <tr><td><strong>Traces</strong></td><td>Where is the problem in the chain?</td><td>Locate the slow or failing service or dependency</td></tr>
-      <tr><td><strong>Logs</strong></td><td>Why did it happen?</td><td>Read the exception, the input and the decision inside that component</td></tr>
+      <tr><td data-label="Signal"><strong>Metrics</strong></td><td data-label="Question it answers">Is something wrong? How big, since when?</td><td data-label="Use it to">Detect and alert: error rate, p95 latency, queue length, CPU, memory</td></tr>
+      <tr><td data-label="Signal"><strong>Traces</strong></td><td data-label="Question it answers">Where is the problem in the chain?</td><td data-label="Use it to">Locate the slow or failing service or dependency</td></tr>
+      <tr><td data-label="Signal"><strong>Logs</strong></td><td data-label="Question it answers">Why did it happen?</td><td data-label="Use it to">Read the exception, the input and the decision inside that component</td></tr>
     </tbody>
   </table>
   <p>The usual path is: an alert from <strong>metrics</strong> → open a failing <strong>trace</strong> → read the <strong>logs</strong> with the same trace id.</p>
@@ -129,18 +131,18 @@ public async Task&lt;Score&gt; GetCreditScoreAsync(Applicant a)
   <table>
     <thead><tr><th>Symptom</th><th>Likely causes</th><th>What to check</th></tr></thead>
     <tbody>
-      <tr><td>Sudden spike of 5xx</td><td>Bad release, dependency down, config or secret change</td><td>Deployment time vs error time, exception logs, dependency spans. Roll back if it matches a release</td></tr>
-      <tr><td>Timeouts (client timeout, 504)</td><td>Slow dependency, thread pool starvation, DB lock, timeout settings that do not match along the chain</td><td>Trace waterfall, DB waits and blocking, thread count and queue, timeout values at each hop (inner should be shorter than outer)</td></tr>
-      <tr><td>502 / 503 from gateway or ingress</td><td>No healthy backend, Pods restarting, readiness failing, wrong port</td><td><code>kubectl get pods,endpoints</code>, probes, Pod events, backend health in the gateway</td></tr>
-      <tr><td>429 Too Many Requests</td><td>Rate limit reached, a retry storm, or a bot</td><td>Gateway analytics by client or IP, retry settings on callers</td></tr>
-      <tr><td>Slow only for some users or one region</td><td>Large data for those users, missing index for a query shape, a cold cache, a regional problem, a bad node</td><td>Compare traces of slow and fast users, split metrics by region and by node</td></tr>
-      <tr><td>Only p99 is bad</td><td>GC pauses, lock contention, cold starts, a rare slow query</td><td>GC counters, wait stats, slow query log</td></tr>
-      <tr><td>"Timeout expired. The timeout period elapsed prior to obtaining a connection from the pool"</td><td>Connection pool exhausted: connections not disposed, slow queries holding connections, pool too small, too many instances</td><td>Pool counters, long-running queries, missing <code>using</code> or <code>await</code>, total connections vs database limit</td></tr>
-      <tr><td>Everything is slow, CPU low, many requests waiting</td><td>Thread pool starvation from blocking calls (<code>.Result</code>, <code>.Wait()</code>, sync I/O)</td><td><code>dotnet-counters</code>: thread pool queue length; stack dump of threads</td></tr>
-      <tr><td>Memory grows, then Pod restarts</td><td>Memory leak, limit too low</td><td>GC counters, <code>OOMKilled</code>, heap dumps (see the <a class="xref" href="dotnet_garbage_collection.html#how-allocation-and-collection-work">Garbage Collection</a> note)</td></tr>
-      <tr><td>Queue backlog grows</td><td>Consumers slow or down, poison message loop, too few consumers</td><td>Consumer logs and <a class="xref" href="message_queues_and_events.html#failure-handling">DLQ</a>, message age, scale rules (KEDA)</td></tr>
-      <tr><td>Certificate or TLS errors</td><td>Expired certificate, wrong chain, wrong hostname, TLS version mismatch</td><td><code>openssl s_client -connect host:443</code>, certificate expiry dates, <a class="xref" href="securing_microservices.html#secrets-management">Key Vault</a> renewals</td></tr>
-      <tr><td>Works in test, fails in production</td><td>Config or secret difference, network rules and private endpoints, data volume, different identity permissions</td><td>Compare configuration, firewall and NSG rules, <a class="xref" href="securing_microservices.html#authorization">RBAC</a> and <a class="xref" href="azure_cloud.html#identity-and-security">Managed Identity</a> permissions</td></tr>
+      <tr><td data-label="Symptom">Sudden spike of 5xx</td><td data-label="Likely causes">Bad release, dependency down, config or secret change</td><td data-label="What to check">Deployment time vs error time, exception logs, dependency spans. Roll back if it matches a release</td></tr>
+      <tr><td data-label="Symptom">Timeouts (client timeout, 504)</td><td data-label="Likely causes">Slow dependency, thread pool starvation, DB lock, timeout settings that do not match along the chain</td><td data-label="What to check">Trace waterfall, DB waits and blocking, thread count and queue, timeout values at each hop (inner should be shorter than outer)</td></tr>
+      <tr><td data-label="Symptom">502 / 503 from gateway or ingress</td><td data-label="Likely causes">No healthy backend, Pods restarting, readiness failing, wrong port</td><td data-label="What to check"><code>kubectl get pods,endpoints</code>, probes, Pod events, backend health in the gateway</td></tr>
+      <tr><td data-label="Symptom">429 Too Many Requests</td><td data-label="Likely causes">Rate limit reached, a retry storm, or a bot</td><td data-label="What to check">Gateway analytics by client or IP, retry settings on callers</td></tr>
+      <tr><td data-label="Symptom">Slow only for some users or one region</td><td data-label="Likely causes">Large data for those users, missing index for a query shape, a cold cache, a regional problem, a bad node</td><td data-label="What to check">Compare traces of slow and fast users, split metrics by region and by node</td></tr>
+      <tr><td data-label="Symptom">Only p99 is bad</td><td data-label="Likely causes">GC pauses, lock contention, cold starts, a rare slow query</td><td data-label="What to check">GC counters, wait stats, slow query log</td></tr>
+      <tr><td data-label="Symptom">"Timeout expired. The timeout period elapsed prior to obtaining a connection from the pool"</td><td data-label="Likely causes">Connection pool exhausted: connections not disposed, slow queries holding connections, pool too small, too many instances</td><td data-label="What to check">Pool counters, long-running queries, missing <code>using</code> or <code>await</code>, total connections vs database limit</td></tr>
+      <tr><td data-label="Symptom">Everything is slow, CPU low, many requests waiting</td><td data-label="Likely causes">Thread pool starvation from blocking calls (<code>.Result</code>, <code>.Wait()</code>, sync I/O)</td><td data-label="What to check"><code>dotnet-counters</code>: thread pool queue length; stack dump of threads</td></tr>
+      <tr><td data-label="Symptom">Memory grows, then Pod restarts</td><td data-label="Likely causes">Memory leak, limit too low</td><td data-label="What to check">GC counters, <code>OOMKilled</code>, heap dumps (see the <a class="xref" href="dotnet_garbage_collection.html#how-allocation-and-collection-work">Garbage Collection</a> note)</td></tr>
+      <tr><td data-label="Symptom">Queue backlog grows</td><td data-label="Likely causes">Consumers slow or down, poison message loop, too few consumers</td><td data-label="What to check">Consumer logs and <a class="xref" href="message_queues_and_events.html#failure-handling">DLQ</a>, message age, scale rules (KEDA)</td></tr>
+      <tr><td data-label="Symptom">Certificate or TLS errors</td><td data-label="Likely causes">Expired certificate, wrong chain, wrong hostname, TLS version mismatch</td><td data-label="What to check"><code>openssl s_client -connect host:443</code>, certificate expiry dates, <a class="xref" href="securing_microservices.html#secrets-management">Key Vault</a> renewals</td></tr>
+      <tr><td data-label="Symptom">Works in test, fails in production</td><td data-label="Likely causes">Config or secret difference, network rules and private endpoints, data volume, different identity permissions</td><td data-label="What to check">Compare configuration, firewall and NSG rules, <a class="xref" href="securing_microservices.html#authorization">RBAC</a> and <a class="xref" href="azure_cloud.html#identity-and-security">Managed Identity</a> permissions</td></tr>
     </tbody>
   </table>
 
@@ -173,15 +175,15 @@ dependencies
   <table>
     <thead><tr><th>Code</th><th>Usual meaning</th><th>Who often returns it</th></tr></thead>
     <tbody>
-      <tr><td>400 / 422</td><td>Bad or invalid request</td><td>Application validation, gateway schema validation</td></tr>
-      <tr><td>401 / 403</td><td>Not authenticated / not allowed</td><td>Gateway, application, or WAF (403)</td></tr>
-      <tr><td>404</td><td>Route or resource not found</td><td>Gateway or ingress (no route), application (no record)</td></tr>
-      <tr><td>408 / 499</td><td>Request timeout / client closed the connection</td><td>Server or proxy (499 is a proxy log code)</td></tr>
-      <tr><td>429</td><td>Rate limit</td><td>Gateway, application, or a third party</td></tr>
-      <tr><td>500</td><td>Unhandled error in the application</td><td>Application</td></tr>
-      <tr><td>502</td><td>Bad gateway: invalid answer or connection refused from the backend</td><td>Proxy, ingress, gateway</td></tr>
-      <tr><td>503</td><td>Service unavailable: no healthy backend, or overloaded</td><td>Proxy, ingress, or the application itself</td></tr>
-      <tr><td>504</td><td>Gateway timeout: backend too slow</td><td>Proxy, ingress, gateway</td></tr>
+      <tr><td data-label="Code">400 / 422</td><td data-label="Usual meaning">Bad or invalid request</td><td data-label="Who often returns it">Application validation, gateway schema validation</td></tr>
+      <tr><td data-label="Code">401 / 403</td><td data-label="Usual meaning">Not authenticated / not allowed</td><td data-label="Who often returns it">Gateway, application, or WAF (403)</td></tr>
+      <tr><td data-label="Code">404</td><td data-label="Usual meaning">Route or resource not found</td><td data-label="Who often returns it">Gateway or ingress (no route), application (no record)</td></tr>
+      <tr><td data-label="Code">408 / 499</td><td data-label="Usual meaning">Request timeout / client closed the connection</td><td data-label="Who often returns it">Server or proxy (499 is a proxy log code)</td></tr>
+      <tr><td data-label="Code">429</td><td data-label="Usual meaning">Rate limit</td><td data-label="Who often returns it">Gateway, application, or a third party</td></tr>
+      <tr><td data-label="Code">500</td><td data-label="Usual meaning">Unhandled error in the application</td><td data-label="Who often returns it">Application</td></tr>
+      <tr><td data-label="Code">502</td><td data-label="Usual meaning">Bad gateway: invalid answer or connection refused from the backend</td><td data-label="Who often returns it">Proxy, ingress, gateway</td></tr>
+      <tr><td data-label="Code">503</td><td data-label="Usual meaning">Service unavailable: no healthy backend, or overloaded</td><td data-label="Who often returns it">Proxy, ingress, or the application itself</td></tr>
+      <tr><td data-label="Code">504</td><td data-label="Usual meaning">Gateway timeout: backend too slow</td><td data-label="Who often returns it">Proxy, ingress, gateway</td></tr>
     </tbody>
   </table>
   <p>Tip: a 5xx with a <strong>very short</strong> duration usually means "could not connect" (a down or unready backend). A 5xx exactly at a round number (30 s, 60 s) usually means a <strong>timeout</strong> somewhere.</p>

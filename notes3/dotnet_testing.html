@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Testing in .NET – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_concurrency_and_performance.html">&larr; Concurrency and Performance</a> &nbsp;|&nbsp; <a href="dotnet_devops_and_tooling.html">DevOps and Tooling &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_concurrency_and_performance.html">&larr; Concurrency and Performance</a> &nbsp;|&nbsp; <a href="dotnet_devops_and_tooling.html">DevOps and Tooling &rarr;</a></nav>
   <h1>Testing in .NET – Notes</h1>
   <p>How to test .NET applications: frameworks, mocking, test types, real databases in <a class="xref" href="docker_containers.html#about-containers">containers</a>, and test-driven development.</p>
 
@@ -50,13 +52,13 @@
   <table>
     <thead><tr><th></th><th>xUnit</th><th>NUnit</th><th>MSTest</th></tr></thead>
     <tbody>
-      <tr><td>Test method</td><td><code>[Fact]</code></td><td><code>[Test]</code></td><td><code>[TestMethod]</code></td></tr>
-      <tr><td>Data-driven test</td><td><code>[Theory]</code> + <code>[InlineData]</code></td><td><code>[TestCase]</code></td><td><code>[DataRow]</code></td></tr>
-      <tr><td>Setup before each test</td><td>Constructor</td><td><code>[SetUp]</code></td><td><code>[TestInitialize]</code></td></tr>
-      <tr><td>Cleanup</td><td><code>IDisposable.Dispose</code></td><td><code>[TearDown]</code></td><td><code>[TestCleanup]</code></td></tr>
-      <tr><td>Shared setup</td><td><code>IClassFixture&lt;T&gt;</code>, collection fixtures</td><td><code>[OneTimeSetUp]</code></td><td><code>[ClassInitialize]</code></td></tr>
-      <tr><td>Instance per test</td><td>New instance for every test (isolation by design)</td><td>One instance per class by default</td><td>New instance per test</td></tr>
-      <tr><td>Notes</td><td>Most popular in new .NET projects, used by Microsoft itself</td><td>Rich features and constraints, long history</td><td>Microsoft's framework, ships with Visual Studio</td></tr>
+      <tr><td data-label="">Test method</td><td data-label="xUnit"><code>[Fact]</code></td><td data-label="NUnit"><code>[Test]</code></td><td data-label="MSTest"><code>[TestMethod]</code></td></tr>
+      <tr><td data-label="">Data-driven test</td><td data-label="xUnit"><code>[Theory]</code> + <code>[InlineData]</code></td><td data-label="NUnit"><code>[TestCase]</code></td><td data-label="MSTest"><code>[DataRow]</code></td></tr>
+      <tr><td data-label="">Setup before each test</td><td data-label="xUnit">Constructor</td><td data-label="NUnit"><code>[SetUp]</code></td><td data-label="MSTest"><code>[TestInitialize]</code></td></tr>
+      <tr><td data-label="">Cleanup</td><td data-label="xUnit"><code>IDisposable.Dispose</code></td><td data-label="NUnit"><code>[TearDown]</code></td><td data-label="MSTest"><code>[TestCleanup]</code></td></tr>
+      <tr><td data-label="">Shared setup</td><td data-label="xUnit"><code>IClassFixture&lt;T&gt;</code>, collection fixtures</td><td data-label="NUnit"><code>[OneTimeSetUp]</code></td><td data-label="MSTest"><code>[ClassInitialize]</code></td></tr>
+      <tr><td data-label="">Instance per test</td><td data-label="xUnit">New instance for every test (isolation by design)</td><td data-label="NUnit">One instance per class by default</td><td data-label="MSTest">New instance per test</td></tr>
+      <tr><td data-label="">Notes</td><td data-label="xUnit">Most popular in new .NET projects, used by Microsoft itself</td><td data-label="NUnit">Rich features and constraints, long history</td><td data-label="MSTest">Microsoft's framework, ships with Visual Studio</td></tr>
     </tbody>
   </table>
   <pre><code>public class DiscountCalculatorTests
@@ -123,11 +125,11 @@ public async Task PlaceOrder_PaymentDeclined_DoesNotSaveOrder()
   <table>
     <thead><tr><th></th><th>Unit test</th><th>Integration test</th><th>End-to-end (E2E) test</th></tr></thead>
     <tbody>
-      <tr><td>Scope</td><td>One class or method</td><td>Several parts together (API + database)</td><td>The whole system through the UI or public API</td></tr>
-      <tr><td>Dependencies</td><td>Replaced with mocks and fakes</td><td>Real (database, queue, HTTP pipeline)</td><td>All real</td></tr>
-      <tr><td>Speed</td><td>Milliseconds</td><td>Seconds</td><td>Slowest</td></tr>
-      <tr><td>Finds</td><td>Logic errors</td><td>Wiring, configuration, SQL, serialization, auth problems</td><td>Real user flows</td></tr>
-      <tr><td>How many</td><td>Many (base of the pyramid)</td><td>Some</td><td>Few (top of the pyramid)</td></tr>
+      <tr><td data-label="">Scope</td><td data-label="Unit test">One class or method</td><td data-label="Integration test">Several parts together (API + database)</td><td data-label="End-to-end (E2E) test">The whole system through the UI or public API</td></tr>
+      <tr><td data-label="">Dependencies</td><td data-label="Unit test">Replaced with mocks and fakes</td><td data-label="Integration test">Real (database, queue, HTTP pipeline)</td><td data-label="End-to-end (E2E) test">All real</td></tr>
+      <tr><td data-label="">Speed</td><td data-label="Unit test">Milliseconds</td><td data-label="Integration test">Seconds</td><td data-label="End-to-end (E2E) test">Slowest</td></tr>
+      <tr><td data-label="">Finds</td><td data-label="Unit test">Logic errors</td><td data-label="Integration test">Wiring, configuration, SQL, serialization, auth problems</td><td data-label="End-to-end (E2E) test">Real user flows</td></tr>
+      <tr><td data-label="">How many</td><td data-label="Unit test">Many (base of the pyramid)</td><td data-label="Integration test">Some</td><td data-label="End-to-end (E2E) test">Few (top of the pyramid)</td></tr>
     </tbody>
   </table>
   <ol>

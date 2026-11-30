@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>System Design Interview Approach – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="back_of_envelope_estimation.html">Back-of-the-Envelope Estimation &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="back_of_envelope_estimation.html">Back-of-the-Envelope Estimation &rarr;</a></nav>
   <h1>System Design Interview Approach – Notes</h1>
 
   <h2 id="about-the-interview">1. About the Interview<a class="anchor" href="#about-the-interview" aria-label="Link to this section">#</a></h2>
@@ -51,13 +53,13 @@
   <table>
     <thead><tr><th>Step</th><th>What to do</th><th>Time</th></tr></thead>
     <tbody>
-      <tr><td>1. Clarify requirements</td><td>Ask questions. Decide what is in scope and what is out of scope.</td><td>5 min</td></tr>
-      <tr><td>2. Estimate scale</td><td>Users, requests per second, storage, bandwidth.</td><td>5 min</td></tr>
-      <tr><td>3. Define APIs</td><td>Main endpoints, inputs and outputs.</td><td>5 min</td></tr>
-      <tr><td>4. Data model</td><td>Main entities, relations, and the choice of database.</td><td>5 min</td></tr>
-      <tr><td>5. High-level design</td><td>Draw the main boxes: client, <a class="xref" href="load_balancing.html#about-load-balancer">load balancer</a>, services, database, <a class="xref" href="caching.html#about-caching">cache</a>, queue.</td><td>10 min</td></tr>
-      <tr><td>6. Deep dive</td><td>Go deep into the 1–2 hardest parts that the interviewer chooses.</td><td>10–15 min</td></tr>
-      <tr><td>7. Bottlenecks and trade-offs</td><td>Failures, scaling, security, monitoring, alternatives.</td><td>5 min</td></tr>
+      <tr><td data-label="Step">1. Clarify requirements</td><td data-label="What to do">Ask questions. Decide what is in scope and what is out of scope.</td><td data-label="Time">5 min</td></tr>
+      <tr><td data-label="Step">2. Estimate scale</td><td data-label="What to do">Users, requests per second, storage, bandwidth.</td><td data-label="Time">5 min</td></tr>
+      <tr><td data-label="Step">3. Define APIs</td><td data-label="What to do">Main endpoints, inputs and outputs.</td><td data-label="Time">5 min</td></tr>
+      <tr><td data-label="Step">4. Data model</td><td data-label="What to do">Main entities, relations, and the choice of database.</td><td data-label="Time">5 min</td></tr>
+      <tr><td data-label="Step">5. High-level design</td><td data-label="What to do">Draw the main boxes: client, <a class="xref" href="load_balancing.html#about-load-balancer">load balancer</a>, services, database, <a class="xref" href="caching.html#about-caching">cache</a>, queue.</td><td data-label="Time">10 min</td></tr>
+      <tr><td data-label="Step">6. Deep dive</td><td data-label="What to do">Go deep into the 1–2 hardest parts that the interviewer chooses.</td><td data-label="Time">10–15 min</td></tr>
+      <tr><td data-label="Step">7. Bottlenecks and trade-offs</td><td data-label="What to do">Failures, scaling, security, monitoring, alternatives.</td><td data-label="Time">5 min</td></tr>
     </tbody>
   </table>
 
@@ -83,16 +85,16 @@
   <table>
     <thead><tr><th>Need</th><th>Building block</th></tr></thead>
     <tbody>
-      <tr><td>Spread traffic</td><td>Load balancer, API gateway</td></tr>
-      <tr><td>Fast reads</td><td>Cache (<a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a>), CDN, read replicas</td></tr>
-      <tr><td>Big data or writes</td><td>Sharding, <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a></td></tr>
-      <tr><td>Slow or background work</td><td><a class="xref" href="message_queues_and_events.html#about-message-queue">Message queue</a>, worker services</td></tr>
-      <tr><td>Files and media</td><td><a class="xref" href="storage_systems.html#object-storage-basics">Object storage</a> and CDN</td></tr>
-      <tr><td>Search</td><td><a class="xref" href="search_and_indexing.html#about-search">Search engine</a> (Elasticsearch)</td></tr>
-      <tr><td>Real-time updates</td><td><a class="xref" href="realtime_communication.html#websockets">WebSocket</a> / SSE, <a class="xref" href="message_queues_and_events.html#queue-vs-topic-pub-sub">Pub/Sub</a></td></tr>
-      <tr><td>Protection</td><td>Rate limiting, authentication, encryption</td></tr>
-      <tr><td>Reliability</td><td>Replication, multi-AZ, retries, <a class="xref" href="high_availability_and_fault_tolerance.html#fault-tolerance-patterns">circuit breaker</a>, <a class="xref" href="message_queues_and_events.html#failure-handling">DLQ</a></td></tr>
-      <tr><td>Visibility</td><td>Logs, metrics, traces, alerts</td></tr>
+      <tr><td data-label="Need">Spread traffic</td><td data-label="Building block">Load balancer, API gateway</td></tr>
+      <tr><td data-label="Need">Fast reads</td><td data-label="Building block">Cache (<a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a>), CDN, read replicas</td></tr>
+      <tr><td data-label="Need">Big data or writes</td><td data-label="Building block">Sharding, <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a></td></tr>
+      <tr><td data-label="Need">Slow or background work</td><td data-label="Building block"><a class="xref" href="message_queues_and_events.html#about-message-queue">Message queue</a>, worker services</td></tr>
+      <tr><td data-label="Need">Files and media</td><td data-label="Building block"><a class="xref" href="storage_systems.html#object-storage-basics">Object storage</a> and CDN</td></tr>
+      <tr><td data-label="Need">Search</td><td data-label="Building block"><a class="xref" href="search_and_indexing.html#about-search">Search engine</a> (Elasticsearch)</td></tr>
+      <tr><td data-label="Need">Real-time updates</td><td data-label="Building block"><a class="xref" href="realtime_communication.html#websockets">WebSocket</a> / SSE, <a class="xref" href="message_queues_and_events.html#queue-vs-topic-pub-sub">Pub/Sub</a></td></tr>
+      <tr><td data-label="Need">Protection</td><td data-label="Building block">Rate limiting, authentication, encryption</td></tr>
+      <tr><td data-label="Need">Reliability</td><td data-label="Building block">Replication, multi-AZ, retries, <a class="xref" href="high_availability_and_fault_tolerance.html#fault-tolerance-patterns">circuit breaker</a>, <a class="xref" href="message_queues_and_events.html#failure-handling">DLQ</a></td></tr>
+      <tr><td data-label="Need">Visibility</td><td data-label="Building block">Logs, metrics, traces, alerts</td></tr>
     </tbody>
   </table>
 
@@ -151,9 +153,9 @@
   <table>
     <thead><tr><th>Weak answer</th><th>Strong answer</th></tr></thead>
     <tbody>
-      <tr><td>"I will use Redis."</td><td>"I will cache product data in Redis because the page is read 100 times more than it is written. The downside is stale data, so I will use a 5-minute TTL."</td></tr>
-      <tr><td>"I will use Kafka."</td><td>"Email sending is slow and not urgent, so I will put it in a queue. The user gets a fast response, and we accept that the email can arrive a few seconds later."</td></tr>
-      <tr><td>"I will shard the database."</td><td>"One primary can handle 5,000 writes per second, but we need 50,000. So I will shard by UserId. The cost is that cross-user queries become harder."</td></tr>
+      <tr><td data-label="Weak answer">"I will use Redis."</td><td data-label="Strong answer">"I will cache product data in Redis because the page is read 100 times more than it is written. The downside is stale data, so I will use a 5-minute TTL."</td></tr>
+      <tr><td data-label="Weak answer">"I will use Kafka."</td><td data-label="Strong answer">"Email sending is slow and not urgent, so I will put it in a queue. The user gets a fast response, and we accept that the email can arrive a few seconds later."</td></tr>
+      <tr><td data-label="Weak answer">"I will shard the database."</td><td data-label="Strong answer">"One primary can handle 5,000 writes per second, but we need 50,000. So I will shard by UserId. The cost is that cross-user queries become harder."</td></tr>
     </tbody>
   </table>
 <!--examples-end-->

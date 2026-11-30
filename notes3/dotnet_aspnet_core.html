@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ASP.NET Core – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_garbage_collection.html">&larr; Garbage Collection Deep Dive</a> &nbsp;|&nbsp; <a href="dotnet_entity_framework_core.html">Entity Framework Core &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_garbage_collection.html">&larr; Garbage Collection Deep Dive</a> &nbsp;|&nbsp; <a href="dotnet_entity_framework_core.html">Entity Framework Core &rarr;</a></nav>
   <h1>ASP.NET Core – Notes</h1>
   <p>The building blocks of an ASP.NET Core web application, explained with small examples.</p>
 
@@ -49,9 +51,9 @@
   <table>
     <thead><tr><th>Lifetime</th><th>Meaning</th><th>Good for</th></tr></thead>
     <tbody>
-      <tr><td><strong>Transient</strong></td><td>A new instance every time it is requested</td><td>Light, <a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a> services</td></tr>
-      <tr><td><strong>Scoped</strong></td><td>One instance per scope. In a web app, one per HTTP request</td><td><code>DbContext</code>, unit of work, per-request data (current user)</td></tr>
-      <tr><td><strong>Singleton</strong></td><td>One instance for the whole application lifetime</td><td><a class="xref" href="caching.html#about-caching">Caches</a>, configuration, <code>HttpClient</code> factory, stateless helpers (must be <a class="xref" href="dotnet_concurrency_and_performance.html#thread-safety-and-race-conditions">thread-safe</a>)</td></tr>
+      <tr><td data-label="Lifetime"><strong>Transient</strong></td><td data-label="Meaning">A new instance every time it is requested</td><td data-label="Good for">Light, <a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a> services</td></tr>
+      <tr><td data-label="Lifetime"><strong>Scoped</strong></td><td data-label="Meaning">One instance per scope. In a web app, one per HTTP request</td><td data-label="Good for"><code>DbContext</code>, unit of work, per-request data (current user)</td></tr>
+      <tr><td data-label="Lifetime"><strong>Singleton</strong></td><td data-label="Meaning">One instance for the whole application lifetime</td><td data-label="Good for"><a class="xref" href="caching.html#about-caching">Caches</a>, configuration, <code>HttpClient</code> factory, stateless helpers (must be <a class="xref" href="dotnet_concurrency_and_performance.html#thread-safety-and-race-conditions">thread-safe</a>)</td></tr>
     </tbody>
   </table>
   <pre><code>builder.Services.AddTransient&lt;IEmailBuilder, EmailBuilder&gt;();
@@ -186,9 +188,9 @@ public class PaymentClient(IOptions&lt;PaymentOptions&gt; options) { private rea
   <table>
     <thead><tr><th>Interface</th><th>Lifetime</th><th>Sees changes in the file?</th><th>Use when</th></tr></thead>
     <tbody>
-      <tr><td><code>IOptions&lt;T&gt;</code></td><td>Singleton</td><td>No. Read once at startup</td><td>Settings never change while the app runs</td></tr>
-      <tr><td><code>IOptionsSnapshot&lt;T&gt;</code></td><td>Scoped</td><td>Yes. Re-read at the start of each request</td><td>Settings may change, and you want one stable value during a request</td></tr>
-      <tr><td><code>IOptionsMonitor&lt;T&gt;</code></td><td>Singleton</td><td>Yes. Always current value, and an <code>OnChange</code> callback</td><td>Singletons and background services that need live values</td></tr>
+      <tr><td data-label="Interface"><code>IOptions&lt;T&gt;</code></td><td data-label="Lifetime">Singleton</td><td data-label="Sees changes in the file?">No. Read once at startup</td><td data-label="Use when">Settings never change while the app runs</td></tr>
+      <tr><td data-label="Interface"><code>IOptionsSnapshot&lt;T&gt;</code></td><td data-label="Lifetime">Scoped</td><td data-label="Sees changes in the file?">Yes. Re-read at the start of each request</td><td data-label="Use when">Settings may change, and you want one stable value during a request</td></tr>
+      <tr><td data-label="Interface"><code>IOptionsMonitor&lt;T&gt;</code></td><td data-label="Lifetime">Singleton</td><td data-label="Sees changes in the file?">Yes. Always current value, and an <code>OnChange</code> callback</td><td data-label="Use when">Singletons and background services that need live values</td></tr>
     </tbody>
   </table>
   <p>Note: <code>IOptionsSnapshot</code> is scoped, so it cannot be injected into a singleton (captive dependency). Use <code>IOptionsMonitor</code> there.</p>
@@ -241,10 +243,10 @@ app.MapPost("/refunds", (RefundDto dto) =&gt; Results.Ok()).RequireAuthorization
   <table>
     <thead><tr><th>Minimal APIs</th><th>Controllers (MVC)</th></tr></thead>
     <tbody>
-      <tr><td>Endpoints are written as lambdas in <code>Program.cs</code> or in extension methods</td><td>Classes that inherit <code>ControllerBase</code>, with attributes</td></tr>
-      <tr><td>Less code, faster startup, low overhead; works well with <a class="xref" href="dotnet_platform_basics.html#clr-jit-il-and-aot">Native AOT</a></td><td>Rich built-in features: filters, model binding, validation, content negotiation, conventions</td></tr>
-      <tr><td>Group endpoints with <code>MapGroup</code>; filters are <code>IEndpointFilter</code></td><td>Familiar structure for large teams and large APIs</td></tr>
-      <tr><td>Good for <a class="xref" href="microservices.html#about-microservices">microservices</a> and small APIs</td><td>Good for big applications with many endpoints and shared behaviour</td></tr>
+      <tr><td data-label="Minimal APIs">Endpoints are written as lambdas in <code>Program.cs</code> or in extension methods</td><td data-label="Controllers (MVC)">Classes that inherit <code>ControllerBase</code>, with attributes</td></tr>
+      <tr><td data-label="Minimal APIs">Less code, faster startup, low overhead; works well with <a class="xref" href="dotnet_platform_basics.html#clr-jit-il-and-aot">Native AOT</a></td><td data-label="Controllers (MVC)">Rich built-in features: filters, model binding, validation, content negotiation, conventions</td></tr>
+      <tr><td data-label="Minimal APIs">Group endpoints with <code>MapGroup</code>; filters are <code>IEndpointFilter</code></td><td data-label="Controllers (MVC)">Familiar structure for large teams and large APIs</td></tr>
+      <tr><td data-label="Minimal APIs">Good for <a class="xref" href="microservices.html#about-microservices">microservices</a> and small APIs</td><td data-label="Controllers (MVC)">Good for big applications with many endpoints and shared behaviour</td></tr>
     </tbody>
   </table>
   <pre><code>var orders = app.MapGroup("/api/orders").RequireAuthorization();

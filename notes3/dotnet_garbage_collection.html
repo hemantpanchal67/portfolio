@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Garbage Collection Deep Dive – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_csharp_and_runtime.html">&larr; C# and Runtime Fundamentals</a> &nbsp;|&nbsp; <a href="dotnet_aspnet_core.html">ASP.NET Core &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_csharp_and_runtime.html">&larr; C# and Runtime Fundamentals</a> &nbsp;|&nbsp; <a href="dotnet_aspnet_core.html">ASP.NET Core &rarr;</a></nav>
   <h1>Garbage Collection Deep Dive – Notes</h1>
   <p>A deeper look at the .NET garbage collector: how it works, how to tune it, and how to find memory problems. The basics (generations, <a class="xref" href="dotnet_csharp_and_runtime.html#idisposable-and-finalizers">IDisposable</a>) are in the C# note.</p>
 
@@ -78,10 +80,10 @@
   <table>
     <thead><tr><th>Mode</th><th>How it works</th><th>Best for</th></tr></thead>
     <tbody>
-      <tr><td><strong>Workstation GC</strong></td><td>One heap, GC runs on the thread that triggered it (or on a background thread)</td><td>Desktop apps, small <a class="xref" href="docker_containers.html#about-containers">containers</a> (1 core or less), low memory use</td></tr>
-      <tr><td><strong>Server GC</strong></td><td>One heap and one dedicated GC thread <strong>per logical core</strong>, so a collection is done in parallel</td><td>Web APIs and services with many cores. Higher throughput, but uses more memory</td></tr>
-      <tr><td><strong>Concurrent / Background GC</strong> (on by default)</td><td>Gen 2 marking runs on a background thread while the application keeps working. Gen 0 and Gen 1 can still run during it</td><td>Reducing pause times in interactive and request-based apps</td></tr>
-      <tr><td>Non-concurrent</td><td>Gen 2 GC is done in one blocking pause</td><td>Slightly higher throughput for batch jobs, no background thread</td></tr>
+      <tr><td data-label="Mode"><strong>Workstation GC</strong></td><td data-label="How it works">One heap, GC runs on the thread that triggered it (or on a background thread)</td><td data-label="Best for">Desktop apps, small <a class="xref" href="docker_containers.html#about-containers">containers</a> (1 core or less), low memory use</td></tr>
+      <tr><td data-label="Mode"><strong>Server GC</strong></td><td data-label="How it works">One heap and one dedicated GC thread <strong>per logical core</strong>, so a collection is done in parallel</td><td data-label="Best for">Web APIs and services with many cores. Higher throughput, but uses more memory</td></tr>
+      <tr><td data-label="Mode"><strong>Concurrent / Background GC</strong> (on by default)</td><td data-label="How it works">Gen 2 marking runs on a background thread while the application keeps working. Gen 0 and Gen 1 can still run during it</td><td data-label="Best for">Reducing pause times in interactive and request-based apps</td></tr>
+      <tr><td data-label="Mode">Non-concurrent</td><td data-label="How it works">Gen 2 GC is done in one blocking pause</td><td data-label="Best for">Slightly higher throughput for batch jobs, no background thread</td></tr>
     </tbody>
   </table>
   <ol>
@@ -126,12 +128,12 @@
   <table>
     <thead><tr><th>Symptom</th><th>Typical causes</th></tr></thead>
     <tbody>
-      <tr><td>Memory grows steadily and never goes down (leak)</td><td>Static collections or caches without eviction; event handlers never unsubscribed; timers or background tasks that hold objects; objects stored in <code>ThreadLocal</code> or <code>AsyncLocal</code>; sessions or dictionaries keyed by user that are never cleaned</td></tr>
-      <tr><td>High CPU and long pauses, high "% time in GC"</td><td>Very high allocation rate; many Gen 2 GCs because of mid-life objects; many large allocations</td></tr>
-      <tr><td><code>OutOfMemoryException</code> with free memory left</td><td>LOH fragmentation; container memory limit reached (the OS kills the process: <a class="xref" href="kubernetes.html#troubleshooting-common-pod-problems">OOMKilled</a>, exit code 137)</td></tr>
-      <tr><td>Memory grows slowly, finalizers visible in dumps</td><td>Undisposed objects with finalizers; blocked finalizer thread</td></tr>
-      <tr><td>Too many sockets, handles or connections</td><td><code>new HttpClient()</code> in every request (use <code>IHttpClientFactory</code>); undisposed <code>DbConnection</code> or streams</td></tr>
-      <tr><td>Memory is high but stable</td><td>Often normal. The GC keeps memory it may reuse. Server GC uses more. Check the committed vs live size, and <code>ConserveMemory</code> if needed</td></tr>
+      <tr><td data-label="Symptom">Memory grows steadily and never goes down (leak)</td><td data-label="Typical causes">Static collections or caches without eviction; event handlers never unsubscribed; timers or background tasks that hold objects; objects stored in <code>ThreadLocal</code> or <code>AsyncLocal</code>; sessions or dictionaries keyed by user that are never cleaned</td></tr>
+      <tr><td data-label="Symptom">High CPU and long pauses, high "% time in GC"</td><td data-label="Typical causes">Very high allocation rate; many Gen 2 GCs because of mid-life objects; many large allocations</td></tr>
+      <tr><td data-label="Symptom"><code>OutOfMemoryException</code> with free memory left</td><td data-label="Typical causes">LOH fragmentation; container memory limit reached (the OS kills the process: <a class="xref" href="kubernetes.html#troubleshooting-common-pod-problems">OOMKilled</a>, exit code 137)</td></tr>
+      <tr><td data-label="Symptom">Memory grows slowly, finalizers visible in dumps</td><td data-label="Typical causes">Undisposed objects with finalizers; blocked finalizer thread</td></tr>
+      <tr><td data-label="Symptom">Too many sockets, handles or connections</td><td data-label="Typical causes"><code>new HttpClient()</code> in every request (use <code>IHttpClientFactory</code>); undisposed <code>DbConnection</code> or streams</td></tr>
+      <tr><td data-label="Symptom">Memory is high but stable</td><td data-label="Typical causes">Often normal. The GC keeps memory it may reuse. Server GC uses more. Check the committed vs live size, and <code>ConserveMemory</code> if needed</td></tr>
     </tbody>
   </table>
 
@@ -154,12 +156,12 @@
   <table>
     <thead><tr><th>Topic</th><th>Remember</th></tr></thead>
     <tbody>
-      <tr><td>Generations</td><td>Gen 0 and Gen 1 are cheap, Gen 2 is a full and costly GC. Aim for few Gen 2 collections.</td></tr>
-      <tr><td>LOH</td><td>85,000 bytes or more. Collected with Gen 2, not compacted by default. Pool and stream.</td></tr>
-      <tr><td>Server vs Workstation</td><td>Server GC for multi-core services (more memory, more throughput). Workstation for small or desktop apps. Measure.</td></tr>
-      <tr><td>Finalizers</td><td>Delay freeing by one GC. Prefer Dispose and SafeHandle.</td></tr>
-      <tr><td>Leaks</td><td>A managed leak is a live reference you forgot. Use <code>gcroot</code> to find it.</td></tr>
-      <tr><td>Containers</td><td>Heap limit defaults to 75% of the container limit. OOMKilled means the limit was hit.</td></tr>
+      <tr><td data-label="Topic">Generations</td><td data-label="Remember">Gen 0 and Gen 1 are cheap, Gen 2 is a full and costly GC. Aim for few Gen 2 collections.</td></tr>
+      <tr><td data-label="Topic">LOH</td><td data-label="Remember">85,000 bytes or more. Collected with Gen 2, not compacted by default. Pool and stream.</td></tr>
+      <tr><td data-label="Topic">Server vs Workstation</td><td data-label="Remember">Server GC for multi-core services (more memory, more throughput). Workstation for small or desktop apps. Measure.</td></tr>
+      <tr><td data-label="Topic">Finalizers</td><td data-label="Remember">Delay freeing by one GC. Prefer Dispose and SafeHandle.</td></tr>
+      <tr><td data-label="Topic">Leaks</td><td data-label="Remember">A managed leak is a live reference you forgot. Use <code>gcroot</code> to find it.</td></tr>
+      <tr><td data-label="Topic">Containers</td><td data-label="Remember">Heap limit defaults to 75% of the container limit. OOMKilled means the limit was hit.</td></tr>
     </tbody>
   </table>
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Message Queues and Event-Driven Design – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="api_design.html">&larr; API Design</a> &nbsp;|&nbsp; <a href="microservices.html">Microservices Architecture &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="api_design.html">&larr; API Design</a> &nbsp;|&nbsp; <a href="microservices.html">Microservices Architecture &rarr;</a></nav>
   <h1>Message Queues and Event-Driven Design – Notes</h1>
 
   <h2 id="about-message-queue">1. About Message Queue<a class="anchor" href="#about-message-queue" aria-label="Link to this section">#</a></h2>
@@ -67,9 +69,9 @@
   <table>
     <thead><tr><th>Queue (Point-to-Point)</th><th>Topic (Publish/Subscribe)</th></tr></thead>
     <tbody>
-      <tr><td>One message is processed by only one consumer</td><td>One message is delivered to all subscribers</td></tr>
-      <tr><td>Used to share work between workers</td><td>Used to inform many services about an event</td></tr>
-      <tr><td>Example: image resize jobs</td><td>Example: OrderPlaced event for Email, Inventory, Analytics</td></tr>
+      <tr><td data-label="Queue (Point-to-Point)">One message is processed by only one consumer</td><td data-label="Topic (Publish/Subscribe)">One message is delivered to all subscribers</td></tr>
+      <tr><td data-label="Queue (Point-to-Point)">Used to share work between workers</td><td data-label="Topic (Publish/Subscribe)">Used to inform many services about an event</td></tr>
+      <tr><td data-label="Queue (Point-to-Point)">Example: image resize jobs</td><td data-label="Topic (Publish/Subscribe)">Example: OrderPlaced event for Email, Inventory, Analytics</td></tr>
     </tbody>
   </table>
 
@@ -77,9 +79,9 @@
   <table>
     <thead><tr><th>Type</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td>At-most-once</td><td>Message may be lost, but never duplicated</td></tr>
-      <tr><td>At-least-once</td><td>Message is never lost, but may come more than once. Most common.</td></tr>
-      <tr><td>Exactly-once</td><td>Processed exactly one time. Very hard; usually done by at-least-once + idempotent consumer.</td></tr>
+      <tr><td data-label="Type">At-most-once</td><td data-label="Meaning">Message may be lost, but never duplicated</td></tr>
+      <tr><td data-label="Type">At-least-once</td><td data-label="Meaning">Message is never lost, but may come more than once. Most common.</td></tr>
+      <tr><td data-label="Type">Exactly-once</td><td data-label="Meaning">Processed exactly one time. Very hard; usually done by at-least-once + idempotent consumer.</td></tr>
     </tbody>
   </table>
 
@@ -104,11 +106,11 @@
   <table>
     <thead><tr><th>Point</th><th>Kafka</th><th>RabbitMQ</th><th>Azure Service Bus</th></tr></thead>
     <tbody>
-      <tr><td>Model</td><td>Distributed log; messages are kept for some time</td><td>Traditional broker; message removed after ack</td><td>Managed enterprise broker</td></tr>
-      <tr><td>Throughput</td><td>Very high (millions per second)</td><td>Moderate to high</td><td>Moderate</td></tr>
-      <tr><td>Replay old messages</td><td>Yes</td><td>No (normally)</td><td>No (normally)</td></tr>
-      <tr><td>Ordering</td><td>Per partition</td><td>Per queue</td><td>Sessions give ordering</td></tr>
-      <tr><td>Best for</td><td>Event streaming, analytics, logs, big data</td><td>Task queues, routing, simple messaging</td><td>Business messaging in Azure, DLQ, scheduled messages</td></tr>
+      <tr><td data-label="Point">Model</td><td data-label="Kafka">Distributed log; messages are kept for some time</td><td data-label="RabbitMQ">Traditional broker; message removed after ack</td><td data-label="Azure Service Bus">Managed enterprise broker</td></tr>
+      <tr><td data-label="Point">Throughput</td><td data-label="Kafka">Very high (millions per second)</td><td data-label="RabbitMQ">Moderate to high</td><td data-label="Azure Service Bus">Moderate</td></tr>
+      <tr><td data-label="Point">Replay old messages</td><td data-label="Kafka">Yes</td><td data-label="RabbitMQ">No (normally)</td><td data-label="Azure Service Bus">No (normally)</td></tr>
+      <tr><td data-label="Point">Ordering</td><td data-label="Kafka">Per partition</td><td data-label="RabbitMQ">Per queue</td><td data-label="Azure Service Bus">Sessions give ordering</td></tr>
+      <tr><td data-label="Point">Best for</td><td data-label="Kafka">Event streaming, analytics, logs, big data</td><td data-label="RabbitMQ">Task queues, routing, simple messaging</td><td data-label="Azure Service Bus">Business messaging in Azure, DLQ, scheduled messages</td></tr>
     </tbody>
   </table>
 

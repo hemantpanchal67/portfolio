@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Service Discovery and Service Mesh – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="securing_microservices.html">&larr; Securing Microservices</a> &nbsp;|&nbsp; <a href="distributed_transactions.html">Distributed Transactions &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="securing_microservices.html">&larr; Securing Microservices</a> &nbsp;|&nbsp; <a href="distributed_transactions.html">Distributed Transactions &rarr;</a></nav>
   <h1>Service Discovery and Service Mesh – Notes</h1>
   <p>Two <a class="xref" href="microservices.html#about-microservices">microservices</a> topics: how services find each other, and how a dedicated layer can handle service-to-service communication.</p>
 
@@ -64,10 +66,10 @@
   <table>
     <thead><tr><th>Client-side discovery</th><th>Server-side discovery</th></tr></thead>
     <tbody>
-      <tr><td>The <strong>caller</strong> queries the registry and chooses an instance itself</td><td>The caller sends the request to a <strong><a class="xref" href="load_balancing.html#about-load-balancer">load balancer</a> or router</strong>, which queries the registry and forwards the request</td></tr>
-      <tr><td>Fewer network hops, flexible load balancing</td><td>Callers stay simple. No discovery code in each service</td></tr>
-      <tr><td>Every service needs the discovery library, in every language</td><td>The router is an extra component that must be highly available</td></tr>
-      <tr><td>Examples: Netflix Eureka + Ribbon, Consul with client libraries</td><td>Examples: Kubernetes Service, AWS ELB with target groups, Azure Container Apps</td></tr>
+      <tr><td data-label="Client-side discovery">The <strong>caller</strong> queries the registry and chooses an instance itself</td><td data-label="Server-side discovery">The caller sends the request to a <strong><a class="xref" href="load_balancing.html#about-load-balancer">load balancer</a> or router</strong>, which queries the registry and forwards the request</td></tr>
+      <tr><td data-label="Client-side discovery">Fewer network hops, flexible load balancing</td><td data-label="Server-side discovery">Callers stay simple. No discovery code in each service</td></tr>
+      <tr><td data-label="Client-side discovery">Every service needs the discovery library, in every language</td><td data-label="Server-side discovery">The router is an extra component that must be highly available</td></tr>
+      <tr><td data-label="Client-side discovery">Examples: Netflix Eureka + Ribbon, Consul with client libraries</td><td data-label="Server-side discovery">Examples: Kubernetes Service, AWS ELB with target groups, Azure Container Apps</td></tr>
     </tbody>
   </table>
 
@@ -75,13 +77,13 @@
   <table>
     <thead><tr><th>Option</th><th>Notes</th></tr></thead>
     <tbody>
-      <tr><td><strong>Kubernetes Service + CoreDNS</strong></td><td>The default in Kubernetes. Each Service gets a <a class="xref" href="cdn_and_networking.html#dns">DNS</a> name such as <code>payment-service.lending.svc.cluster.local</code>, and a stable virtual IP that load-balances healthy Pods. Only Pods that pass the <a class="xref" href="kubernetes.html#probes-requests-and-limits">readiness probe</a> are included. No extra tool is needed.</td></tr>
-      <tr><td><strong>Consul</strong></td><td>Service registry with health checks, key-value store and DNS interface. Works on VMs and on Kubernetes. Can also provide a mesh.</td></tr>
-      <tr><td>Eureka</td><td>Registry from Netflix, common in the Java Spring Cloud world.</td></tr>
-      <tr><td>etcd / ZooKeeper</td><td>Consistent stores used to build registries. Used inside Kubernetes (etcd) and <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a> (older versions).</td></tr>
-      <tr><td><strong>.NET Aspire / Steeltoe / YARP</strong></td><td>.NET options. Aspire gives service discovery for local development and cloud deployment. YARP is a <a class="xref" href="load_balancing.html#forward-proxy-vs-reverse-proxy">reverse proxy</a> that can use dynamic destinations.</td></tr>
-      <tr><td>Azure Container Apps, App Service</td><td>The platform provides internal names and load balancing.</td></tr>
-      <tr><td>DNS only</td><td>Simple, but DNS records are <a class="xref" href="caching.html#about-caching">cached</a>, so changes spread slowly. Use a short TTL.</td></tr>
+      <tr><td data-label="Option"><strong>Kubernetes Service + CoreDNS</strong></td><td data-label="Notes">The default in Kubernetes. Each Service gets a <a class="xref" href="cdn_and_networking.html#dns">DNS</a> name such as <code>payment-service.lending.svc.cluster.local</code>, and a stable virtual IP that load-balances healthy Pods. Only Pods that pass the <a class="xref" href="kubernetes.html#probes-requests-and-limits">readiness probe</a> are included. No extra tool is needed.</td></tr>
+      <tr><td data-label="Option"><strong>Consul</strong></td><td data-label="Notes">Service registry with health checks, key-value store and DNS interface. Works on VMs and on Kubernetes. Can also provide a mesh.</td></tr>
+      <tr><td data-label="Option">Eureka</td><td data-label="Notes">Registry from Netflix, common in the Java Spring Cloud world.</td></tr>
+      <tr><td data-label="Option">etcd / ZooKeeper</td><td data-label="Notes">Consistent stores used to build registries. Used inside Kubernetes (etcd) and <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a> (older versions).</td></tr>
+      <tr><td data-label="Option"><strong>.NET Aspire / Steeltoe / YARP</strong></td><td data-label="Notes">.NET options. Aspire gives service discovery for local development and cloud deployment. YARP is a <a class="xref" href="load_balancing.html#forward-proxy-vs-reverse-proxy">reverse proxy</a> that can use dynamic destinations.</td></tr>
+      <tr><td data-label="Option">Azure Container Apps, App Service</td><td data-label="Notes">The platform provides internal names and load balancing.</td></tr>
+      <tr><td data-label="Option">DNS only</td><td data-label="Notes">Simple, but DNS records are <a class="xref" href="caching.html#about-caching">cached</a>, so changes spread slowly. Use a short TTL.</td></tr>
     </tbody>
   </table>
   <pre><code>// In Kubernetes, the caller just uses the Service name
@@ -114,11 +116,11 @@ builder.Services.AddHttpClient("payments", c =&gt; c.BaseAddress = new Uri("http
   <table>
     <thead><tr><th>Feature</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td><strong>mTLS</strong> between services</td><td>Automatic encryption and identity for every call, with certificates rotated for you. Basis of <a class="xref" href="securing_microservices.html#about-microservices-security">Zero Trust</a> inside the cluster.</td></tr>
-      <tr><td>Traffic management</td><td>Retries, timeouts, circuit breaking, rate limits, fault injection for testing.</td></tr>
-      <tr><td>Traffic splitting</td><td>Send 5% of traffic to version 2. This gives <a class="xref" href="interview_qa_deployment_and_terraform.html#q2-how-do-you-implement-canary-deployment">canary</a> and <a class="xref" href="interview_qa_deployment_and_terraform.html#q1-how-do-you-implement-blue-green-deployment">blue-green</a> releases without changing the application.</td></tr>
-      <tr><td>Authorization policy</td><td>"Only Order Service may call Payment Service on POST /charge."</td></tr>
-      <tr><td>Observability</td><td>Metrics (request rate, errors, latency), traces and a service map for every service, with no code change.</td></tr>
+      <tr><td data-label="Feature"><strong>mTLS</strong> between services</td><td data-label="Meaning">Automatic encryption and identity for every call, with certificates rotated for you. Basis of <a class="xref" href="securing_microservices.html#about-microservices-security">Zero Trust</a> inside the cluster.</td></tr>
+      <tr><td data-label="Feature">Traffic management</td><td data-label="Meaning">Retries, timeouts, circuit breaking, rate limits, fault injection for testing.</td></tr>
+      <tr><td data-label="Feature">Traffic splitting</td><td data-label="Meaning">Send 5% of traffic to version 2. This gives <a class="xref" href="interview_qa_deployment_and_terraform.html#q2-how-do-you-implement-canary-deployment">canary</a> and <a class="xref" href="interview_qa_deployment_and_terraform.html#q1-how-do-you-implement-blue-green-deployment">blue-green</a> releases without changing the application.</td></tr>
+      <tr><td data-label="Feature">Authorization policy</td><td data-label="Meaning">"Only Order Service may call Payment Service on POST /charge."</td></tr>
+      <tr><td data-label="Feature">Observability</td><td data-label="Meaning">Metrics (request rate, errors, latency), traces and a service map for every service, with no code change.</td></tr>
     </tbody>
   </table>
   <p>An example of traffic splitting in Istio:</p>
@@ -157,9 +159,9 @@ spec:
   <table>
     <thead><tr><th></th><th>API Gateway</th><th>Ingress controller</th><th>Service mesh</th></tr></thead>
     <tbody>
-      <tr><td>Traffic direction</td><td>North-south (clients to the system)</td><td>North-south (into the cluster)</td><td>East-west (service to service)</td></tr>
-      <tr><td>Main job</td><td>Authentication, rate limits, API versioning, developer portal, request shaping</td><td>HTTP routing and <a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a> into the cluster</td><td>mTLS, retries, traffic splitting, telemetry between services</td></tr>
-      <tr><td>Examples</td><td>Azure <a class="xref" href="azure_cloud.html#messaging-and-integration">API Management</a>, Kong, YARP</td><td>NGINX Ingress, Application Gateway for <a class="xref" href="docker_containers.html#about-containers">Containers</a></td><td>Istio, Linkerd</td></tr>
+      <tr><td data-label="">Traffic direction</td><td data-label="API Gateway">North-south (clients to the system)</td><td data-label="Ingress controller">North-south (into the cluster)</td><td data-label="Service mesh">East-west (service to service)</td></tr>
+      <tr><td data-label="">Main job</td><td data-label="API Gateway">Authentication, rate limits, API versioning, developer portal, request shaping</td><td data-label="Ingress controller">HTTP routing and <a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a> into the cluster</td><td data-label="Service mesh">mTLS, retries, traffic splitting, telemetry between services</td></tr>
+      <tr><td data-label="">Examples</td><td data-label="API Gateway">Azure <a class="xref" href="azure_cloud.html#messaging-and-integration">API Management</a>, Kong, YARP</td><td data-label="Ingress controller">NGINX Ingress, Application Gateway for <a class="xref" href="docker_containers.html#about-containers">Containers</a></td><td data-label="Service mesh">Istio, Linkerd</td></tr>
     </tbody>
   </table>
   <p>They are not rivals. A typical system uses a gateway or ingress at the edge, Kubernetes Services for discovery, and, only when needed, a mesh inside.</p>

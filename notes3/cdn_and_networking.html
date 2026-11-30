@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>CDN and Networking Basics – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="scalability.html">&larr; Scalability</a> &nbsp;|&nbsp; <a href="load_balancing.html">Load Balancing and Proxies &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="scalability.html">&larr; Scalability</a> &nbsp;|&nbsp; <a href="load_balancing.html">Load Balancing and Proxies &rarr;</a></nav>
   <h1>CDN and Networking Basics – Notes</h1>
 
   <h2 id="what-happens-when-user-opens-a-website">1. What Happens When User Opens a Website<a class="anchor" href="#what-happens-when-user-opens-a-website" aria-label="Link to this section">#</a></h2>
@@ -59,10 +61,10 @@
   <table>
     <thead><tr><th>Record</th><th>Purpose</th></tr></thead>
     <tbody>
-      <tr><td>A</td><td>Domain to IPv4 address</td></tr>
-      <tr><td>AAAA</td><td>Domain to IPv6 address</td></tr>
-      <tr><td>CNAME</td><td>Domain to another domain name</td></tr>
-      <tr><td>MX</td><td>Mail server of the domain</td></tr>
+      <tr><td data-label="Record">A</td><td data-label="Purpose">Domain to IPv4 address</td></tr>
+      <tr><td data-label="Record">AAAA</td><td data-label="Purpose">Domain to IPv6 address</td></tr>
+      <tr><td data-label="Record">CNAME</td><td data-label="Purpose">Domain to another domain name</td></tr>
+      <tr><td data-label="Record">MX</td><td data-label="Purpose">Mail server of the domain</td></tr>
     </tbody>
   </table>
 
@@ -87,10 +89,10 @@
   <table>
     <thead><tr><th>Pull CDN</th><th>Push CDN</th></tr></thead>
     <tbody>
-      <tr><td>CDN fetches content from origin when first requested</td><td>We upload content to the CDN ourselves</td></tr>
-      <tr><td>Easy to manage</td><td>More control, more work</td></tr>
-      <tr><td>First user may see slight delay</td><td>No delay, content is already there</td></tr>
-      <tr><td>Good for most websites</td><td>Good for large files that rarely change</td></tr>
+      <tr><td data-label="Pull CDN">CDN fetches content from origin when first requested</td><td data-label="Push CDN">We upload content to the CDN ourselves</td></tr>
+      <tr><td data-label="Pull CDN">Easy to manage</td><td data-label="Push CDN">More control, more work</td></tr>
+      <tr><td data-label="Pull CDN">First user may see slight delay</td><td data-label="Push CDN">No delay, content is already there</td></tr>
+      <tr><td data-label="Pull CDN">Good for most websites</td><td data-label="Push CDN">Good for large files that rarely change</td></tr>
     </tbody>
   </table>
   <ol>
@@ -102,21 +104,21 @@
   <table>
     <thead><tr><th>Method</th><th>Use</th></tr></thead>
     <tbody>
-      <tr><td>GET</td><td>Read data</td></tr>
-      <tr><td>POST</td><td>Create data</td></tr>
-      <tr><td>PUT</td><td>Replace data fully</td></tr>
-      <tr><td>PATCH</td><td>Update part of the data</td></tr>
-      <tr><td>DELETE</td><td>Remove data</td></tr>
+      <tr><td data-label="Method">GET</td><td data-label="Use">Read data</td></tr>
+      <tr><td data-label="Method">POST</td><td data-label="Use">Create data</td></tr>
+      <tr><td data-label="Method">PUT</td><td data-label="Use">Replace data fully</td></tr>
+      <tr><td data-label="Method">PATCH</td><td data-label="Use">Update part of the data</td></tr>
+      <tr><td data-label="Method">DELETE</td><td data-label="Use">Remove data</td></tr>
     </tbody>
   </table>
   <table>
     <thead><tr><th>Status Code</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td>200 / 201 / 204</td><td>Success / Created / No content</td></tr>
-      <tr><td>301 / 302</td><td>Redirect</td></tr>
-      <tr><td>400 / 401 / 403 / 404</td><td>Bad request / Not authenticated / Not allowed / Not found</td></tr>
-      <tr><td>429</td><td>Too many requests</td></tr>
-      <tr><td>500 / 502 / 503 / 504</td><td>Server error / Bad gateway / Unavailable / Gateway timeout</td></tr>
+      <tr><td data-label="Status Code">200 / 201 / 204</td><td data-label="Meaning">Success / Created / No content</td></tr>
+      <tr><td data-label="Status Code">301 / 302</td><td data-label="Meaning">Redirect</td></tr>
+      <tr><td data-label="Status Code">400 / 401 / 403 / 404</td><td data-label="Meaning">Bad request / Not authenticated / Not allowed / Not found</td></tr>
+      <tr><td data-label="Status Code">429</td><td data-label="Meaning">Too many requests</td></tr>
+      <tr><td data-label="Status Code">500 / 502 / 503 / 504</td><td data-label="Meaning">Server error / Bad gateway / Unavailable / Gateway timeout</td></tr>
     </tbody>
   </table>
 
@@ -124,10 +126,10 @@
   <table>
     <thead><tr><th>TCP</th><th>UDP</th></tr></thead>
     <tbody>
-      <tr><td>Connection-based, reliable</td><td>No connection, no guarantee</td></tr>
-      <tr><td>Data arrives in order, lost packets are resent</td><td>Packets may be lost or out of order</td></tr>
-      <tr><td>Slower</td><td>Faster</td></tr>
-      <tr><td>Used for web, email, file transfer, APIs</td><td>Used for video call, live streaming, gaming, DNS</td></tr>
+      <tr><td data-label="TCP">Connection-based, reliable</td><td data-label="UDP">No connection, no guarantee</td></tr>
+      <tr><td data-label="TCP">Data arrives in order, lost packets are resent</td><td data-label="UDP">Packets may be lost or out of order</td></tr>
+      <tr><td data-label="TCP">Slower</td><td data-label="UDP">Faster</td></tr>
+      <tr><td data-label="TCP">Used for web, email, file transfer, APIs</td><td data-label="UDP">Used for video call, live streaming, gaming, DNS</td></tr>
     </tbody>
   </table>
 

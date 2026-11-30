@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Distributed Transactions – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="service_discovery_and_service_mesh.html">&larr; Service Discovery and Service Mesh</a> &nbsp;|&nbsp; <a href="rate_limiting.html">Rate Limiting &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="service_discovery_and_service_mesh.html">&larr; Service Discovery and Service Mesh</a> &nbsp;|&nbsp; <a href="rate_limiting.html">Rate Limiting &rarr;</a></nav>
   <h1>Distributed Transactions – Notes</h1>
 
   <h2 id="the-problem">1. The Problem<a class="anchor" href="#the-problem" aria-label="Link to this section">#</a></h2>
@@ -78,10 +80,10 @@
   <table>
     <thead><tr><th>Choreography</th><th>Orchestration</th></tr></thead>
     <tbody>
-      <tr><td>No central controller. Each service listens to events and publishes the next event.</td><td>A central orchestrator tells each service what to do and when.</td></tr>
-      <tr><td>Simple for 2–3 steps, loosely coupled</td><td>Better for many steps and complex flows</td></tr>
-      <tr><td>Hard to see the whole flow; risk of circular dependency</td><td>Flow is easy to see, track and debug</td></tr>
-      <tr><td>Orchestrator not needed</td><td>Orchestrator can become a complex central piece</td></tr>
+      <tr><td data-label="Choreography">No central controller. Each service listens to events and publishes the next event.</td><td data-label="Orchestration">A central orchestrator tells each service what to do and when.</td></tr>
+      <tr><td data-label="Choreography">Simple for 2–3 steps, loosely coupled</td><td data-label="Orchestration">Better for many steps and complex flows</td></tr>
+      <tr><td data-label="Choreography">Hard to see the whole flow; risk of circular dependency</td><td data-label="Orchestration">Flow is easy to see, track and debug</td></tr>
+      <tr><td data-label="Choreography">Orchestrator not needed</td><td data-label="Orchestration">Orchestrator can become a complex central piece</td></tr>
     </tbody>
   </table>
 
@@ -104,10 +106,10 @@
   <table>
     <thead><tr><th>Technique</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td>TCC (Try-Confirm-Cancel)</td><td>Reserve resources first (Try), then Confirm or Cancel. Used in payment and booking systems.</td></tr>
-      <tr><td>Reservation / Pending state</td><td>Hold stock or seat temporarily with an expiry time. Release it if the order is not completed.</td></tr>
-      <tr><td>Idempotency key</td><td>Retry is safe, because the same request is not processed twice.</td></tr>
-      <tr><td>Reconciliation job</td><td>A scheduled job compares data between services and fixes differences.</td></tr>
+      <tr><td data-label="Technique">TCC (Try-Confirm-Cancel)</td><td data-label="Meaning">Reserve resources first (Try), then Confirm or Cancel. Used in payment and booking systems.</td></tr>
+      <tr><td data-label="Technique">Reservation / Pending state</td><td data-label="Meaning">Hold stock or seat temporarily with an expiry time. Release it if the order is not completed.</td></tr>
+      <tr><td data-label="Technique">Idempotency key</td><td data-label="Meaning">Retry is safe, because the same request is not processed twice.</td></tr>
+      <tr><td data-label="Technique">Reconciliation job</td><td data-label="Meaning">A scheduled job compares data between services and fixes differences.</td></tr>
     </tbody>
   </table>
 
@@ -115,11 +117,11 @@
   <table>
     <thead><tr><th>2PC</th><th>Saga</th></tr></thead>
     <tbody>
-      <tr><td>Strong consistency</td><td>Eventual consistency</td></tr>
-      <tr><td>Locks resources, slower</td><td>No long locks, <a class="xref" href="scalability.html#about-scalability">scalable</a></td></tr>
-      <tr><td>Automatic rollback</td><td>Needs compensating actions written by us</td></tr>
-      <tr><td>Tight coupling</td><td>Loose coupling</td></tr>
-      <tr><td>Rare in microservices</td><td>Common in microservices</td></tr>
+      <tr><td data-label="2PC">Strong consistency</td><td data-label="Saga">Eventual consistency</td></tr>
+      <tr><td data-label="2PC">Locks resources, slower</td><td data-label="Saga">No long locks, <a class="xref" href="scalability.html#about-scalability">scalable</a></td></tr>
+      <tr><td data-label="2PC">Automatic rollback</td><td data-label="Saga">Needs compensating actions written by us</td></tr>
+      <tr><td data-label="2PC">Tight coupling</td><td data-label="Saga">Loose coupling</td></tr>
+      <tr><td data-label="2PC">Rare in microservices</td><td data-label="Saga">Common in microservices</td></tr>
     </tbody>
   </table>
 

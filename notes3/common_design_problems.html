@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Common System Design Problems – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_devops_and_tooling.html">&larr; DevOps and Tooling</a> &nbsp;|&nbsp; <a href="interview_qa_data_and_performance.html">Interview Q&amp;A: Data and Performance &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_devops_and_tooling.html">&larr; DevOps and Tooling</a> &nbsp;|&nbsp; <a href="interview_qa_data_and_performance.html">Interview Q&amp;A: Data and Performance &rarr;</a></nav>
   <h1>Common System Design Problems – Notes</h1>
   <p>Short design outlines of popular interview questions. Each one uses the same building blocks from the other notes.</p>
 
@@ -144,15 +146,15 @@
   <table>
     <thead><tr><th>Problem</th><th>Key idea</th></tr></thead>
     <tbody>
-      <tr><td>URL Shortener</td><td>Base62 id, key-value store, cache, 302 redirect</td></tr>
-      <tr><td>Rate Limiter</td><td>Token bucket + Redis counters</td></tr>
-      <tr><td>Notification</td><td>Queue per channel, retries, DLQ, preferences</td></tr>
-      <tr><td>Chat</td><td>WebSocket + Pub/Sub + partitioned message store</td></tr>
-      <tr><td>News Feed</td><td>Hybrid fan-out, Redis feed cache</td></tr>
-      <tr><td>File Storage</td><td>Chunking, object storage, metadata DB, dedupe</td></tr>
-      <tr><td>Video Streaming</td><td>Transcoding queue, adaptive bitrate, CDN</td></tr>
-      <tr><td>Ride Booking</td><td>Geospatial index, matching service, real-time updates</td></tr>
-      <tr><td>E-commerce</td><td>Saga, stock reservation, idempotent payments</td></tr>
+      <tr><td data-label="Problem">URL Shortener</td><td data-label="Key idea">Base62 id, key-value store, cache, 302 redirect</td></tr>
+      <tr><td data-label="Problem">Rate Limiter</td><td data-label="Key idea">Token bucket + Redis counters</td></tr>
+      <tr><td data-label="Problem">Notification</td><td data-label="Key idea">Queue per channel, retries, DLQ, preferences</td></tr>
+      <tr><td data-label="Problem">Chat</td><td data-label="Key idea">WebSocket + Pub/Sub + partitioned message store</td></tr>
+      <tr><td data-label="Problem">News Feed</td><td data-label="Key idea">Hybrid fan-out, Redis feed cache</td></tr>
+      <tr><td data-label="Problem">File Storage</td><td data-label="Key idea">Chunking, object storage, metadata DB, dedupe</td></tr>
+      <tr><td data-label="Problem">Video Streaming</td><td data-label="Key idea">Transcoding queue, adaptive bitrate, CDN</td></tr>
+      <tr><td data-label="Problem">Ride Booking</td><td data-label="Key idea">Geospatial index, matching service, real-time updates</td></tr>
+      <tr><td data-label="Problem">E-commerce</td><td data-label="Key idea">Saga, stock reservation, idempotent payments</td></tr>
     </tbody>
   </table>
 

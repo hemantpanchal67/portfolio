@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Kubernetes – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="docker_containers.html">&larr; Docker and Containers</a> &nbsp;|&nbsp; <a href="azure_cloud.html">Azure Cloud &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="docker_containers.html">&larr; Docker and Containers</a> &nbsp;|&nbsp; <a href="azure_cloud.html">Azure Cloud &rarr;</a></nav>
   <h1>Kubernetes – Notes</h1>
   <p>Kubernetes (K8s) runs and manages <a class="xref" href="docker_containers.html#about-containers">containers</a> across many machines. These notes cover the architecture, the objects you use every day, scaling, deployment and troubleshooting.</p>
 
@@ -68,17 +70,17 @@
   <table>
     <thead><tr><th>Object</th><th>What it is</th></tr></thead>
     <tbody>
-      <tr><td><strong>Pod</strong></td><td>The smallest unit. One or more containers that share a network (one IP) and storage. Pods are <strong>temporary</strong>: they can be replaced at any time and get a new IP.</td></tr>
-      <tr><td><strong>ReplicaSet</strong></td><td>Keeps N identical Pods running. You rarely create it directly.</td></tr>
-      <tr><td><strong>Deployment</strong></td><td>Manages ReplicaSets for <a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a> apps. Gives rolling updates and rollback. The most common object.</td></tr>
-      <tr><td><strong>StatefulSet</strong></td><td>For stateful apps (databases, <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a>). Stable names (<code>db-0</code>, <code>db-1</code>), stable storage and ordered start.</td></tr>
-      <tr><td><strong>DaemonSet</strong></td><td>One Pod on every node (log collectors, monitoring agents).</td></tr>
-      <tr><td><strong>Job / CronJob</strong></td><td>Run a task to completion / on a schedule (EMI batch, nightly reports).</td></tr>
-      <tr><td><strong>Service</strong></td><td>A stable name and IP in front of a changing set of Pods. Load-balances between them (see the next section).</td></tr>
-      <tr><td><strong>Ingress</strong></td><td>HTTP(S) routing rules from outside the cluster to Services (host and path based, <a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a>). Needs an ingress controller (NGINX, Application Gateway, Traefik).</td></tr>
-      <tr><td><strong>ConfigMap / Secret</strong></td><td>Configuration / sensitive data, given to Pods as environment variables or files.</td></tr>
-      <tr><td><strong>Namespace</strong></td><td>A virtual cluster inside the cluster, to separate teams or environments, with quotas and <a class="xref" href="securing_microservices.html#authorization">RBAC</a>.</td></tr>
-      <tr><td><strong>PersistentVolume (PV) / PersistentVolumeClaim (PVC)</strong></td><td>Storage that outlives Pods. The claim asks, the volume provides.</td></tr>
+      <tr><td data-label="Object"><strong>Pod</strong></td><td data-label="What it is">The smallest unit. One or more containers that share a network (one IP) and storage. Pods are <strong>temporary</strong>: they can be replaced at any time and get a new IP.</td></tr>
+      <tr><td data-label="Object"><strong>ReplicaSet</strong></td><td data-label="What it is">Keeps N identical Pods running. You rarely create it directly.</td></tr>
+      <tr><td data-label="Object"><strong>Deployment</strong></td><td data-label="What it is">Manages ReplicaSets for <a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a> apps. Gives rolling updates and rollback. The most common object.</td></tr>
+      <tr><td data-label="Object"><strong>StatefulSet</strong></td><td data-label="What it is">For stateful apps (databases, <a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a>). Stable names (<code>db-0</code>, <code>db-1</code>), stable storage and ordered start.</td></tr>
+      <tr><td data-label="Object"><strong>DaemonSet</strong></td><td data-label="What it is">One Pod on every node (log collectors, monitoring agents).</td></tr>
+      <tr><td data-label="Object"><strong>Job / CronJob</strong></td><td data-label="What it is">Run a task to completion / on a schedule (EMI batch, nightly reports).</td></tr>
+      <tr><td data-label="Object"><strong>Service</strong></td><td data-label="What it is">A stable name and IP in front of a changing set of Pods. Load-balances between them (see the next section).</td></tr>
+      <tr><td data-label="Object"><strong>Ingress</strong></td><td data-label="What it is">HTTP(S) routing rules from outside the cluster to Services (host and path based, <a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a>). Needs an ingress controller (NGINX, Application Gateway, Traefik).</td></tr>
+      <tr><td data-label="Object"><strong>ConfigMap / Secret</strong></td><td data-label="What it is">Configuration / sensitive data, given to Pods as environment variables or files.</td></tr>
+      <tr><td data-label="Object"><strong>Namespace</strong></td><td data-label="What it is">A virtual cluster inside the cluster, to separate teams or environments, with quotas and <a class="xref" href="securing_microservices.html#authorization">RBAC</a>.</td></tr>
+      <tr><td data-label="Object"><strong>PersistentVolume (PV) / PersistentVolumeClaim (PVC)</strong></td><td data-label="What it is">Storage that outlives Pods. The claim asks, the volume provides.</td></tr>
     </tbody>
   </table>
 
@@ -142,10 +144,10 @@ spec:
   <table>
     <thead><tr><th>Scaler</th><th>What it does</th></tr></thead>
     <tbody>
-      <tr><td><strong>HPA</strong> (Horizontal Pod Autoscaler)</td><td>Changes the number of Pods by CPU, memory or custom metrics.</td></tr>
-      <tr><td><strong>VPA</strong> (Vertical Pod Autoscaler)</td><td>Suggests or sets better CPU and memory requests for Pods.</td></tr>
-      <tr><td><strong>KEDA</strong></td><td>Scales by events, for example the length of a <a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a> queue, even down to zero.</td></tr>
-      <tr><td><strong>Cluster Autoscaler</strong></td><td>Adds or removes nodes when Pods cannot be scheduled or nodes are empty.</td></tr>
+      <tr><td data-label="Scaler"><strong>HPA</strong> (Horizontal Pod Autoscaler)</td><td data-label="What it does">Changes the number of Pods by CPU, memory or custom metrics.</td></tr>
+      <tr><td data-label="Scaler"><strong>VPA</strong> (Vertical Pod Autoscaler)</td><td data-label="What it does">Suggests or sets better CPU and memory requests for Pods.</td></tr>
+      <tr><td data-label="Scaler"><strong>KEDA</strong></td><td data-label="What it does">Scales by events, for example the length of a <a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a> queue, even down to zero.</td></tr>
+      <tr><td data-label="Scaler"><strong>Cluster Autoscaler</strong></td><td data-label="What it does">Adds or removes nodes when Pods cannot be scheduled or nodes are empty.</td></tr>
     </tbody>
   </table>
   <p>HPA needs resource requests set, and the cluster needs spare node capacity (or a cluster autoscaler) to place the new Pods.</p>
@@ -179,15 +181,15 @@ spec:
   <table>
     <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
     <tbody>
-      <tr><td><code>kubectl get pods -n lending -o wide</code></td><td>List Pods with node and IP</td></tr>
-      <tr><td><code>kubectl describe pod &lt;name&gt;</code></td><td>Details and <strong>Events</strong> (the first place to look when something is wrong)</td></tr>
-      <tr><td><code>kubectl logs &lt;pod&gt; [-c container] [--previous]</code></td><td>Logs. <code>--previous</code> shows the logs of the crashed container</td></tr>
-      <tr><td><code>kubectl exec -it &lt;pod&gt; -- sh</code></td><td>Shell inside a Pod</td></tr>
-      <tr><td><code>kubectl apply -f file.yaml</code></td><td>Create or update from a file</td></tr>
-      <tr><td><code>kubectl rollout undo deployment/&lt;name&gt;</code></td><td>Roll back</td></tr>
-      <tr><td><code>kubectl scale deployment/&lt;name&gt; --replicas=5</code></td><td>Change the number of Pods</td></tr>
-      <tr><td><code>kubectl port-forward svc/loan-api 8080:80</code></td><td>Reach a Service from your laptop for debugging</td></tr>
-      <tr><td><code>kubectl top pods</code></td><td>CPU and memory use (needs metrics server)</td></tr>
+      <tr><td data-label="Command"><code>kubectl get pods -n lending -o wide</code></td><td data-label="Purpose">List Pods with node and IP</td></tr>
+      <tr><td data-label="Command"><code>kubectl describe pod &lt;name&gt;</code></td><td data-label="Purpose">Details and <strong>Events</strong> (the first place to look when something is wrong)</td></tr>
+      <tr><td data-label="Command"><code>kubectl logs &lt;pod&gt; [-c container] [--previous]</code></td><td data-label="Purpose">Logs. <code>--previous</code> shows the logs of the crashed container</td></tr>
+      <tr><td data-label="Command"><code>kubectl exec -it &lt;pod&gt; -- sh</code></td><td data-label="Purpose">Shell inside a Pod</td></tr>
+      <tr><td data-label="Command"><code>kubectl apply -f file.yaml</code></td><td data-label="Purpose">Create or update from a file</td></tr>
+      <tr><td data-label="Command"><code>kubectl rollout undo deployment/&lt;name&gt;</code></td><td data-label="Purpose">Roll back</td></tr>
+      <tr><td data-label="Command"><code>kubectl scale deployment/&lt;name&gt; --replicas=5</code></td><td data-label="Purpose">Change the number of Pods</td></tr>
+      <tr><td data-label="Command"><code>kubectl port-forward svc/loan-api 8080:80</code></td><td data-label="Purpose">Reach a Service from your laptop for debugging</td></tr>
+      <tr><td data-label="Command"><code>kubectl top pods</code></td><td data-label="Purpose">CPU and memory use (needs metrics server)</td></tr>
     </tbody>
   </table>
 
@@ -195,12 +197,12 @@ spec:
   <table>
     <thead><tr><th>Status</th><th>Meaning</th><th>What to check</th></tr></thead>
     <tbody>
-      <tr><td><strong>Pending</strong></td><td>Not scheduled to a node</td><td><code>describe pod</code> Events: not enough CPU or memory (requests too high), no node matches taints or affinity, PVC not bound</td></tr>
-      <tr><td><strong>ImagePullBackOff / ErrImagePull</strong></td><td>Cannot download the image</td><td>Wrong image name or tag, no access to the registry (missing imagePullSecret, or AKS not attached to ACR)</td></tr>
-      <tr><td><strong>CrashLoopBackOff</strong></td><td>Container starts and crashes again and again</td><td><code>logs --previous</code>: unhandled exception, missing config or secret, wrong connection string, a failing liveness probe, or OOMKilled</td></tr>
-      <tr><td><strong>OOMKilled</strong></td><td>Container exceeded its memory limit</td><td>Memory leak, or the limit is too low. Check heap and GC settings</td></tr>
-      <tr><td><strong>Running but not Ready</strong></td><td>Readiness probe failing, so no traffic</td><td>Probe path and port, dependencies (database, <a class="xref" href="caching.html#about-caching">cache</a>)</td></tr>
-      <tr><td><strong>Service not reachable</strong></td><td>Traffic does not arrive</td><td>Service selector must match Pod labels (<code>kubectl get endpoints</code> shows empty?), targetPort, NetworkPolicy, ingress rules</td></tr>
+      <tr><td data-label="Status"><strong>Pending</strong></td><td data-label="Meaning">Not scheduled to a node</td><td data-label="What to check"><code>describe pod</code> Events: not enough CPU or memory (requests too high), no node matches taints or affinity, PVC not bound</td></tr>
+      <tr><td data-label="Status"><strong>ImagePullBackOff / ErrImagePull</strong></td><td data-label="Meaning">Cannot download the image</td><td data-label="What to check">Wrong image name or tag, no access to the registry (missing imagePullSecret, or AKS not attached to ACR)</td></tr>
+      <tr><td data-label="Status"><strong>CrashLoopBackOff</strong></td><td data-label="Meaning">Container starts and crashes again and again</td><td data-label="What to check"><code>logs --previous</code>: unhandled exception, missing config or secret, wrong connection string, a failing liveness probe, or OOMKilled</td></tr>
+      <tr><td data-label="Status"><strong>OOMKilled</strong></td><td data-label="Meaning">Container exceeded its memory limit</td><td data-label="What to check">Memory leak, or the limit is too low. Check heap and GC settings</td></tr>
+      <tr><td data-label="Status"><strong>Running but not Ready</strong></td><td data-label="Meaning">Readiness probe failing, so no traffic</td><td data-label="What to check">Probe path and port, dependencies (database, <a class="xref" href="caching.html#about-caching">cache</a>)</td></tr>
+      <tr><td data-label="Status"><strong>Service not reachable</strong></td><td data-label="Meaning">Traffic does not arrive</td><td data-label="What to check">Service selector must match Pod labels (<code>kubectl get endpoints</code> shows empty?), targetPort, NetworkPolicy, ingress rules</td></tr>
     </tbody>
   </table>
 

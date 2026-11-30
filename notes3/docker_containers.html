@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Docker and Containers – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="realtime_communication.html">&larr; Real-Time Communication</a> &nbsp;|&nbsp; <a href="kubernetes.html">Kubernetes &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="realtime_communication.html">&larr; Real-Time Communication</a> &nbsp;|&nbsp; <a href="kubernetes.html">Kubernetes &rarr;</a></nav>
   <h1>Docker and Containers – Notes</h1>
   <p>What containers are, how Docker builds and runs them, and the practical points that interviewers ask about. Examples use a .NET API.</p>
 
@@ -50,10 +52,10 @@
   <table>
     <thead><tr><th>Virtual machine</th><th>Container</th></tr></thead>
     <tbody>
-      <tr><td>Has its own full operating system (guest OS)</td><td>Shares the host OS kernel</td></tr>
-      <tr><td>Size in GBs, starts in minutes</td><td>Size in MBs, starts in seconds</td></tr>
-      <tr><td>Strong isolation (separate kernel)</td><td>Lighter isolation (shared kernel), so security hardening matters</td></tr>
-      <tr><td>Fewer workloads per server</td><td>Many more workloads per server</td></tr>
+      <tr><td data-label="Virtual machine">Has its own full operating system (guest OS)</td><td data-label="Container">Shares the host OS kernel</td></tr>
+      <tr><td data-label="Virtual machine">Size in GBs, starts in minutes</td><td data-label="Container">Size in MBs, starts in seconds</td></tr>
+      <tr><td data-label="Virtual machine">Strong isolation (separate kernel)</td><td data-label="Container">Lighter isolation (shared kernel), so security hardening matters</td></tr>
+      <tr><td data-label="Virtual machine">Fewer workloads per server</td><td data-label="Container">Many more workloads per server</td></tr>
     </tbody>
   </table>
 
@@ -70,15 +72,15 @@
   <table>
     <thead><tr><th>Instruction</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td><code>FROM</code></td><td>Base image to start from. Multi-stage builds use several <code>FROM</code> lines.</td></tr>
-      <tr><td><code>WORKDIR</code></td><td>Set the working directory for the next instructions.</td></tr>
-      <tr><td><code>COPY</code> / <code>ADD</code></td><td>Copy files into the image. Prefer <code>COPY</code>. <code>ADD</code> also unpacks archives and downloads URLs, which can surprise you.</td></tr>
-      <tr><td><code>RUN</code></td><td>Run a command <strong>at build time</strong> (install packages, build the code). Creates a layer.</td></tr>
-      <tr><td><code>ENV</code> / <code>ARG</code></td><td><code>ENV</code> is available at run time. <code>ARG</code> is only for build time. Do not pass secrets with either.</td></tr>
-      <tr><td><code>EXPOSE</code></td><td>Documents the port. It does not publish it. Use <code>-p</code> when running.</td></tr>
-      <tr><td><code>USER</code></td><td>Run as a non-root user.</td></tr>
-      <tr><td><code>ENTRYPOINT</code> / <code>CMD</code></td><td>What runs when the container starts.</td></tr>
-      <tr><td><code>HEALTHCHECK</code></td><td>Command to test if the container is healthy.</td></tr>
+      <tr><td data-label="Instruction"><code>FROM</code></td><td data-label="Meaning">Base image to start from. Multi-stage builds use several <code>FROM</code> lines.</td></tr>
+      <tr><td data-label="Instruction"><code>WORKDIR</code></td><td data-label="Meaning">Set the working directory for the next instructions.</td></tr>
+      <tr><td data-label="Instruction"><code>COPY</code> / <code>ADD</code></td><td data-label="Meaning">Copy files into the image. Prefer <code>COPY</code>. <code>ADD</code> also unpacks archives and downloads URLs, which can surprise you.</td></tr>
+      <tr><td data-label="Instruction"><code>RUN</code></td><td data-label="Meaning">Run a command <strong>at build time</strong> (install packages, build the code). Creates a layer.</td></tr>
+      <tr><td data-label="Instruction"><code>ENV</code> / <code>ARG</code></td><td data-label="Meaning"><code>ENV</code> is available at run time. <code>ARG</code> is only for build time. Do not pass secrets with either.</td></tr>
+      <tr><td data-label="Instruction"><code>EXPOSE</code></td><td data-label="Meaning">Documents the port. It does not publish it. Use <code>-p</code> when running.</td></tr>
+      <tr><td data-label="Instruction"><code>USER</code></td><td data-label="Meaning">Run as a non-root user.</td></tr>
+      <tr><td data-label="Instruction"><code>ENTRYPOINT</code> / <code>CMD</code></td><td data-label="Meaning">What runs when the container starts.</td></tr>
+      <tr><td data-label="Instruction"><code>HEALTHCHECK</code></td><td data-label="Meaning">Command to test if the container is healthy.</td></tr>
     </tbody>
   </table>
   <ol>
@@ -93,16 +95,16 @@
   <table>
     <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
     <tbody>
-      <tr><td><code>docker build -t loan-api:1.0 .</code></td><td>Build an image from the Dockerfile in this folder</td></tr>
-      <tr><td><code>docker run -d -p 8080:8080 --name api loan-api:1.0</code></td><td>Run in the background, host port 8080 to container port 8080</td></tr>
-      <tr><td><code>docker ps</code> / <code>docker ps -a</code></td><td>List running / all containers</td></tr>
-      <tr><td><code>docker logs -f api</code></td><td>Follow the console output (stdout and stderr)</td></tr>
-      <tr><td><code>docker exec -it api sh</code></td><td>Open a shell inside a running container</td></tr>
-      <tr><td><code>docker inspect api</code></td><td>Full details: IP, mounts, environment, health</td></tr>
-      <tr><td><code>docker stop api</code> / <code>docker rm api</code></td><td>Stop (sends SIGTERM, then SIGKILL after 10 seconds) / remove</td></tr>
-      <tr><td><code>docker images</code> / <code>docker rmi</code></td><td>List / remove images</td></tr>
-      <tr><td><code>docker push</code> / <code>docker pull</code></td><td>Upload / download an image to a registry</td></tr>
-      <tr><td><code>docker system prune</code></td><td>Remove unused containers, networks and images (careful)</td></tr>
+      <tr><td data-label="Command"><code>docker build -t loan-api:1.0 .</code></td><td data-label="Purpose">Build an image from the Dockerfile in this folder</td></tr>
+      <tr><td data-label="Command"><code>docker run -d -p 8080:8080 --name api loan-api:1.0</code></td><td data-label="Purpose">Run in the background, host port 8080 to container port 8080</td></tr>
+      <tr><td data-label="Command"><code>docker ps</code> / <code>docker ps -a</code></td><td data-label="Purpose">List running / all containers</td></tr>
+      <tr><td data-label="Command"><code>docker logs -f api</code></td><td data-label="Purpose">Follow the console output (stdout and stderr)</td></tr>
+      <tr><td data-label="Command"><code>docker exec -it api sh</code></td><td data-label="Purpose">Open a shell inside a running container</td></tr>
+      <tr><td data-label="Command"><code>docker inspect api</code></td><td data-label="Purpose">Full details: IP, mounts, environment, health</td></tr>
+      <tr><td data-label="Command"><code>docker stop api</code> / <code>docker rm api</code></td><td data-label="Purpose">Stop (sends SIGTERM, then SIGKILL after 10 seconds) / remove</td></tr>
+      <tr><td data-label="Command"><code>docker images</code> / <code>docker rmi</code></td><td data-label="Purpose">List / remove images</td></tr>
+      <tr><td data-label="Command"><code>docker push</code> / <code>docker pull</code></td><td data-label="Purpose">Upload / download an image to a registry</td></tr>
+      <tr><td data-label="Command"><code>docker system prune</code></td><td data-label="Purpose">Remove unused containers, networks and images (careful)</td></tr>
     </tbody>
   </table>
 
@@ -119,10 +121,10 @@
   <table>
     <thead><tr><th>Network type</th><th>Behaviour</th></tr></thead>
     <tbody>
-      <tr><td><strong>bridge</strong> (default)</td><td>Private network on the host. Containers get their own IP. Publish ports with <code>-p host:container</code>.</td></tr>
-      <tr><td><strong>user-defined bridge</strong></td><td>Like bridge, but containers can reach each other <strong>by name</strong> (built-in <a class="xref" href="cdn_and_networking.html#dns">DNS</a>). Docker Compose creates one automatically.</td></tr>
-      <tr><td>host</td><td>The container uses the host's network directly. No isolation, no port mapping.</td></tr>
-      <tr><td>none</td><td>No network.</td></tr>
+      <tr><td data-label="Network type"><strong>bridge</strong> (default)</td><td data-label="Behaviour">Private network on the host. Containers get their own IP. Publish ports with <code>-p host:container</code>.</td></tr>
+      <tr><td data-label="Network type"><strong>user-defined bridge</strong></td><td data-label="Behaviour">Like bridge, but containers can reach each other <strong>by name</strong> (built-in <a class="xref" href="cdn_and_networking.html#dns">DNS</a>). Docker Compose creates one automatically.</td></tr>
+      <tr><td data-label="Network type">host</td><td data-label="Behaviour">The container uses the host's network directly. No isolation, no port mapping.</td></tr>
+      <tr><td data-label="Network type">none</td><td data-label="Behaviour">No network.</td></tr>
     </tbody>
   </table>
   <ol>

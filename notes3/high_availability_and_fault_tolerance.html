@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>High Availability and Fault Tolerance – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="rate_limiting.html">&larr; Rate Limiting</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">Observability and Monitoring &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="rate_limiting.html">&larr; Rate Limiting</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">Observability and Monitoring &rarr;</a></nav>
   <h1>High Availability and Fault Tolerance – Notes</h1>
 
   <h2 id="about-high-availability">1. About High Availability<a class="anchor" href="#about-high-availability" aria-label="Link to this section">#</a></h2>
@@ -50,10 +52,10 @@
   <table>
     <thead><tr><th>Availability</th><th>Downtime per year</th></tr></thead>
     <tbody>
-      <tr><td>99% (two nines)</td><td>About 3.65 days</td></tr>
-      <tr><td>99.9% (three nines)</td><td>About 8.8 hours</td></tr>
-      <tr><td>99.99% (four nines)</td><td>About 52 minutes</td></tr>
-      <tr><td>99.999% (five nines)</td><td>About 5 minutes</td></tr>
+      <tr><td data-label="Availability">99% (two nines)</td><td data-label="Downtime per year">About 3.65 days</td></tr>
+      <tr><td data-label="Availability">99.9% (three nines)</td><td data-label="Downtime per year">About 8.8 hours</td></tr>
+      <tr><td data-label="Availability">99.99% (four nines)</td><td data-label="Downtime per year">About 52 minutes</td></tr>
+      <tr><td data-label="Availability">99.999% (five nines)</td><td data-label="Downtime per year">About 5 minutes</td></tr>
     </tbody>
   </table>
   <ol>
@@ -66,12 +68,12 @@
   <table>
     <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td>SLA</td><td>Service Level Agreement. A promise to the customer, often with a penalty</td></tr>
-      <tr><td>SLO</td><td>Service Level Objective. Internal target, like 99.9% uptime</td></tr>
-      <tr><td>SLI</td><td>Service Level Indicator. The measured value, like actual uptime</td></tr>
-      <tr><td>RTO</td><td>Recovery Time Objective. How quickly we must be back after a failure</td></tr>
-      <tr><td>RPO</td><td>Recovery Point Objective. How much data loss (in time) is acceptable</td></tr>
-      <tr><td>MTBF / MTTR</td><td>Mean time between failures / mean time to recover</td></tr>
+      <tr><td data-label="Term">SLA</td><td data-label="Meaning">Service Level Agreement. A promise to the customer, often with a penalty</td></tr>
+      <tr><td data-label="Term">SLO</td><td data-label="Meaning">Service Level Objective. Internal target, like 99.9% uptime</td></tr>
+      <tr><td data-label="Term">SLI</td><td data-label="Meaning">Service Level Indicator. The measured value, like actual uptime</td></tr>
+      <tr><td data-label="Term">RTO</td><td data-label="Meaning">Recovery Time Objective. How quickly we must be back after a failure</td></tr>
+      <tr><td data-label="Term">RPO</td><td data-label="Meaning">Recovery Point Objective. How much data loss (in time) is acceptable</td></tr>
+      <tr><td data-label="Term">MTBF / MTTR</td><td data-label="Meaning">Mean time between failures / mean time to recover</td></tr>
     </tbody>
   </table>
 
@@ -91,13 +93,13 @@
   <table>
     <thead><tr><th>Pattern</th><th>Purpose</th></tr></thead>
     <tbody>
-      <tr><td>Timeout</td><td>Do not wait forever for a slow service</td></tr>
-      <tr><td>Retry with backoff</td><td>Try again after increasing delays, for temporary failures</td></tr>
-      <tr><td>Circuit Breaker</td><td>Stop calling a failing service for some time, then test again</td></tr>
-      <tr><td>Bulkhead</td><td>Separate resource pools so one failing part does not take down everything</td></tr>
-      <tr><td>Fallback</td><td>Return default or <a class="xref" href="caching.html#about-caching">cached</a> data when a service fails</td></tr>
-      <tr><td>Graceful degradation</td><td>Turn off non-critical features, keep core features working</td></tr>
-      <tr><td><a class="xref" href="load_balancing.html#health-checks">Health check</a></td><td>Detect unhealthy instances and remove them</td></tr>
+      <tr><td data-label="Pattern">Timeout</td><td data-label="Purpose">Do not wait forever for a slow service</td></tr>
+      <tr><td data-label="Pattern">Retry with backoff</td><td data-label="Purpose">Try again after increasing delays, for temporary failures</td></tr>
+      <tr><td data-label="Pattern">Circuit Breaker</td><td data-label="Purpose">Stop calling a failing service for some time, then test again</td></tr>
+      <tr><td data-label="Pattern">Bulkhead</td><td data-label="Purpose">Separate resource pools so one failing part does not take down everything</td></tr>
+      <tr><td data-label="Pattern">Fallback</td><td data-label="Purpose">Return default or <a class="xref" href="caching.html#about-caching">cached</a> data when a service fails</td></tr>
+      <tr><td data-label="Pattern">Graceful degradation</td><td data-label="Purpose">Turn off non-critical features, keep core features working</td></tr>
+      <tr><td data-label="Pattern"><a class="xref" href="load_balancing.html#health-checks">Health check</a></td><td data-label="Purpose">Detect unhealthy instances and remove them</td></tr>
     </tbody>
   </table>
   <p><strong>Example:</strong> Recommendation service is down. The product page still opens and simply hides the "You may also like" section.</p>
@@ -106,9 +108,9 @@
   <table>
     <thead><tr><th>High Availability</th><th>Fault Tolerance</th></tr></thead>
     <tbody>
-      <tr><td>Very little downtime; a short interruption is possible during failover</td><td>No interruption at all, even when a component fails</td></tr>
-      <tr><td>Less costly</td><td>Costly, needs fully duplicated systems</td></tr>
-      <tr><td>Most business systems use this</td><td>Critical systems like aviation, payments core</td></tr>
+      <tr><td data-label="High Availability">Very little downtime; a short interruption is possible during failover</td><td data-label="Fault Tolerance">No interruption at all, even when a component fails</td></tr>
+      <tr><td data-label="High Availability">Less costly</td><td data-label="Fault Tolerance">Costly, needs fully duplicated systems</td></tr>
+      <tr><td data-label="High Availability">Most business systems use this</td><td data-label="Fault Tolerance">Critical systems like aviation, payments core</td></tr>
     </tbody>
   </table>
 
@@ -121,10 +123,10 @@
   <table>
     <thead><tr><th>DR Strategy</th><th>Meaning</th><th>Cost / Recovery</th></tr></thead>
     <tbody>
-      <tr><td>Backup and Restore</td><td>Restore from backup in another region</td><td>Cheapest, slowest</td></tr>
-      <tr><td>Pilot Light</td><td>Only core parts (like database) run in the DR region</td><td>Low cost, medium recovery</td></tr>
-      <tr><td>Warm Standby</td><td>Smaller copy of the full system always running</td><td>Medium cost, fast recovery</td></tr>
-      <tr><td>Multi-Region Active-Active</td><td>Full system in two or more regions serving traffic</td><td>Highest cost, almost no downtime</td></tr>
+      <tr><td data-label="DR Strategy">Backup and Restore</td><td data-label="Meaning">Restore from backup in another region</td><td data-label="Cost / Recovery">Cheapest, slowest</td></tr>
+      <tr><td data-label="DR Strategy">Pilot Light</td><td data-label="Meaning">Only core parts (like database) run in the DR region</td><td data-label="Cost / Recovery">Low cost, medium recovery</td></tr>
+      <tr><td data-label="DR Strategy">Warm Standby</td><td data-label="Meaning">Smaller copy of the full system always running</td><td data-label="Cost / Recovery">Medium cost, fast recovery</td></tr>
+      <tr><td data-label="DR Strategy">Multi-Region Active-Active</td><td data-label="Meaning">Full system in two or more regions serving traffic</td><td data-label="Cost / Recovery">Highest cost, almost no downtime</td></tr>
     </tbody>
   </table>
 
@@ -143,11 +145,11 @@
   <table>
     <thead><tr><th>Time</th><th>What happens</th></tr></thead>
     <tbody>
-      <tr><td>02:00:00</td><td>Primary database server in Zone 1 crashes.</td></tr>
-      <tr><td>02:00:15</td><td>Health checks fail. The cluster declares the primary dead.</td></tr>
-      <tr><td>02:00:30</td><td>Replica in Zone 2 is promoted to primary automatically.</td></tr>
-      <tr><td>02:00:40</td><td>Applications reconnect. Writes work again. Users saw errors for about 40 seconds (RTO = 1 minute).</td></tr>
-      <tr><td>02:01:00</td><td>Alert wakes up the on-call engineer. Failed server is rebuilt and becomes the new replica.</td></tr>
+      <tr><td data-label="Time">02:00:00</td><td data-label="What happens">Primary database server in Zone 1 crashes.</td></tr>
+      <tr><td data-label="Time">02:00:15</td><td data-label="What happens">Health checks fail. The cluster declares the primary dead.</td></tr>
+      <tr><td data-label="Time">02:00:30</td><td data-label="What happens">Replica in Zone 2 is promoted to primary automatically.</td></tr>
+      <tr><td data-label="Time">02:00:40</td><td data-label="What happens">Applications reconnect. Writes work again. Users saw errors for about 40 seconds (RTO = 1 minute).</td></tr>
+      <tr><td data-label="Time">02:01:00</td><td data-label="What happens">Alert wakes up the on-call engineer. Failed server is rebuilt and becomes the new replica.</td></tr>
     </tbody>
   </table>
   <p>RPO: with synchronous replication, no committed data is lost (RPO = 0). With asynchronous replication, the last 1–2 seconds of data can be lost.</p>
@@ -171,8 +173,8 @@
   <table>
     <thead><tr><th>System</th><th>Target</th><th>Strategy</th></tr></thead>
     <tbody>
-      <tr><td>Core banking</td><td>RTO 15 minutes, RPO 0</td><td>Warm standby or active-active in another region, synchronous replication. Costly, but needed.</td></tr>
-      <tr><td>Company blog</td><td>RTO 1 day, RPO 24 hours</td><td>Daily backup restored to another region. Cheap.</td></tr>
+      <tr><td data-label="System">Core banking</td><td data-label="Target">RTO 15 minutes, RPO 0</td><td data-label="Strategy">Warm standby or active-active in another region, synchronous replication. Costly, but needed.</td></tr>
+      <tr><td data-label="System">Company blog</td><td data-label="Target">RTO 1 day, RPO 24 hours</td><td data-label="Strategy">Daily backup restored to another region. Cheap.</td></tr>
     </tbody>
   </table>
   <p>The DR strategy is selected from the business impact, not from the technology.</p>

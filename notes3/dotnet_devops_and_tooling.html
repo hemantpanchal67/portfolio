@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>DevOps and Tooling for .NET – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_testing.html">&larr; Testing in .NET</a> &nbsp;|&nbsp; <a href="common_design_problems.html">Common System Design Problems &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_testing.html">&larr; Testing in .NET</a> &nbsp;|&nbsp; <a href="common_design_problems.html">Common System Design Problems &rarr;</a></nav>
   <h1>DevOps and Tooling for .NET – Notes</h1>
   <p>How a .NET application goes from a developer's laptop to production: pipelines, <a class="xref" href="docker_containers.html#about-containers">containers</a>, cloud, logging and Git.</p>
 
@@ -53,10 +55,10 @@
   <table>
     <thead><tr><th></th><th>GitHub Actions</th><th>Azure DevOps Pipelines</th></tr></thead>
     <tbody>
-      <tr><td>File</td><td><code>.github/workflows/*.yml</code></td><td><code>azure-pipelines.yml</code></td></tr>
-      <tr><td>Reusable parts</td><td>Marketplace actions, reusable workflows</td><td>Tasks, templates, extensions</td></tr>
-      <tr><td>Strength</td><td>Close to the GitHub repository, large community</td><td>Complete suite: boards, repos, pipelines, test plans, artifacts; strong release approvals</td></tr>
-      <tr><td>Agents</td><td>GitHub-hosted or self-hosted runners</td><td>Microsoft-hosted or self-hosted agents</td></tr>
+      <tr><td data-label="">File</td><td data-label="GitHub Actions"><code>.github/workflows/*.yml</code></td><td data-label="Azure DevOps Pipelines"><code>azure-pipelines.yml</code></td></tr>
+      <tr><td data-label="">Reusable parts</td><td data-label="GitHub Actions">Marketplace actions, reusable workflows</td><td data-label="Azure DevOps Pipelines">Tasks, templates, extensions</td></tr>
+      <tr><td data-label="">Strength</td><td data-label="GitHub Actions">Close to the GitHub repository, large community</td><td data-label="Azure DevOps Pipelines">Complete suite: boards, repos, pipelines, test plans, artifacts; strong release approvals</td></tr>
+      <tr><td data-label="">Agents</td><td data-label="GitHub Actions">GitHub-hosted or self-hosted runners</td><td data-label="Azure DevOps Pipelines">Microsoft-hosted or self-hosted agents</td></tr>
     </tbody>
   </table>
   <pre><code># .github/workflows/ci.yml
@@ -123,14 +125,14 @@ docker run -p 8080:8080 -e ConnectionStrings__Default="Server=db;..." shop-api:1
   <table>
     <thead><tr><th>Need</th><th>Azure</th><th>AWS equivalent</th><th>Key idea</th></tr></thead>
     <tbody>
-      <tr><td>Host a web app or API without managing servers (PaaS)</td><td><strong>App Service</strong></td><td>Elastic Beanstalk, App Runner</td><td>Deploy code or a container. Built-in scaling, deployment slots, <a class="xref" href="securing_microservices.html#secure-communication-https-tls">HTTPS</a>, easy setup.</td></tr>
-      <tr><td>Run small pieces of code on an event (serverless)</td><td><strong>Azure Functions</strong></td><td>Lambda</td><td>Triggers: HTTP, timer, queue, blob. Pay per execution. Scales to zero. Watch for cold start.</td></tr>
-      <tr><td>Run many containers with full control (orchestration)</td><td><strong><a class="xref" href="kubernetes.html#about-kubernetes">AKS</a></strong> (Azure Kubernetes Service)</td><td>EKS</td><td>Managed Kubernetes. Powerful but complex. Good for many <a class="xref" href="microservices.html#about-microservices">microservices</a>.</td></tr>
-      <tr><td>Containers without managing Kubernetes</td><td>Azure Container Apps</td><td>ECS Fargate</td><td>Simple container hosting with autoscaling.</td></tr>
-      <tr><td>Relational database</td><td>Azure SQL Database</td><td>RDS</td><td>Managed backups, patching, <a class="xref" href="high_availability_and_fault_tolerance.html#redundancy-and-failover">failover</a>.</td></tr>
-      <tr><td>Queue / messaging</td><td><a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>, Event Hubs</td><td>SQS / SNS, Kinesis</td><td>Asynchronous messaging.</td></tr>
-      <tr><td>Secrets</td><td>Key Vault</td><td>Secrets Manager</td><td>Store secrets, use <a class="xref" href="azure_cloud.html#identity-and-security">Managed Identity</a> to read them.</td></tr>
-      <tr><td>Monitoring</td><td><a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>, Azure Monitor</td><td>CloudWatch, X-Ray</td><td>Logs, metrics, traces, alerts.</td></tr>
+      <tr><td data-label="Need">Host a web app or API without managing servers (PaaS)</td><td data-label="Azure"><strong>App Service</strong></td><td data-label="AWS equivalent">Elastic Beanstalk, App Runner</td><td data-label="Key idea">Deploy code or a container. Built-in scaling, deployment slots, <a class="xref" href="securing_microservices.html#secure-communication-https-tls">HTTPS</a>, easy setup.</td></tr>
+      <tr><td data-label="Need">Run small pieces of code on an event (serverless)</td><td data-label="Azure"><strong>Azure Functions</strong></td><td data-label="AWS equivalent">Lambda</td><td data-label="Key idea">Triggers: HTTP, timer, queue, blob. Pay per execution. Scales to zero. Watch for cold start.</td></tr>
+      <tr><td data-label="Need">Run many containers with full control (orchestration)</td><td data-label="Azure"><strong><a class="xref" href="kubernetes.html#about-kubernetes">AKS</a></strong> (Azure Kubernetes Service)</td><td data-label="AWS equivalent">EKS</td><td data-label="Key idea">Managed Kubernetes. Powerful but complex. Good for many <a class="xref" href="microservices.html#about-microservices">microservices</a>.</td></tr>
+      <tr><td data-label="Need">Containers without managing Kubernetes</td><td data-label="Azure">Azure Container Apps</td><td data-label="AWS equivalent">ECS Fargate</td><td data-label="Key idea">Simple container hosting with autoscaling.</td></tr>
+      <tr><td data-label="Need">Relational database</td><td data-label="Azure">Azure SQL Database</td><td data-label="AWS equivalent">RDS</td><td data-label="Key idea">Managed backups, patching, <a class="xref" href="high_availability_and_fault_tolerance.html#redundancy-and-failover">failover</a>.</td></tr>
+      <tr><td data-label="Need">Queue / messaging</td><td data-label="Azure"><a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>, Event Hubs</td><td data-label="AWS equivalent">SQS / SNS, Kinesis</td><td data-label="Key idea">Asynchronous messaging.</td></tr>
+      <tr><td data-label="Need">Secrets</td><td data-label="Azure">Key Vault</td><td data-label="AWS equivalent">Secrets Manager</td><td data-label="Key idea">Store secrets, use <a class="xref" href="azure_cloud.html#identity-and-security">Managed Identity</a> to read them.</td></tr>
+      <tr><td data-label="Need">Monitoring</td><td data-label="Azure"><a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>, Azure Monitor</td><td data-label="AWS equivalent">CloudWatch, X-Ray</td><td data-label="Key idea">Logs, metrics, traces, alerts.</td></tr>
     </tbody>
   </table>
   <ol>
@@ -179,15 +181,15 @@ builder.Services.AddOpenTelemetry()
   <table>
     <thead><tr><th>Command</th><th>Use</th></tr></thead>
     <tbody>
-      <tr><td><code>git switch -c feature/order-status</code></td><td>Create and move to a new branch</td></tr>
-      <tr><td><code>git add -p</code> and <code>git commit -m "feat: add order status"</code></td><td>Stage selected changes and commit</td></tr>
-      <tr><td><code>git pull --rebase</code></td><td>Get the latest changes and replay your commits on top</td></tr>
-      <tr><td><code>git stash</code> / <code>git stash pop</code></td><td>Temporarily put away uncommitted work</td></tr>
-      <tr><td><code>git cherry-pick &lt;commit&gt;</code></td><td>Copy one commit to the current branch (for example a hotfix)</td></tr>
-      <tr><td><code>git revert &lt;commit&gt;</code></td><td>Undo a commit safely by adding a new commit</td></tr>
-      <tr><td><code>git reset --hard</code></td><td>Throw away local changes. Dangerous, use carefully.</td></tr>
-      <tr><td><code>git log --oneline --graph</code></td><td>See the history</td></tr>
-      <tr><td><code>git tag v1.4.0</code></td><td>Mark a release</td></tr>
+      <tr><td data-label="Command"><code>git switch -c feature/order-status</code></td><td data-label="Use">Create and move to a new branch</td></tr>
+      <tr><td data-label="Command"><code>git add -p</code> and <code>git commit -m "feat: add order status"</code></td><td data-label="Use">Stage selected changes and commit</td></tr>
+      <tr><td data-label="Command"><code>git pull --rebase</code></td><td data-label="Use">Get the latest changes and replay your commits on top</td></tr>
+      <tr><td data-label="Command"><code>git stash</code> / <code>git stash pop</code></td><td data-label="Use">Temporarily put away uncommitted work</td></tr>
+      <tr><td data-label="Command"><code>git cherry-pick &lt;commit&gt;</code></td><td data-label="Use">Copy one commit to the current branch (for example a hotfix)</td></tr>
+      <tr><td data-label="Command"><code>git revert &lt;commit&gt;</code></td><td data-label="Use">Undo a commit safely by adding a new commit</td></tr>
+      <tr><td data-label="Command"><code>git reset --hard</code></td><td data-label="Use">Throw away local changes. Dangerous, use carefully.</td></tr>
+      <tr><td data-label="Command"><code>git log --oneline --graph</code></td><td data-label="Use">See the history</td></tr>
+      <tr><td data-label="Command"><code>git tag v1.4.0</code></td><td data-label="Use">Mark a release</td></tr>
     </tbody>
   </table>
 

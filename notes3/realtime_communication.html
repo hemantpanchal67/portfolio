@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Real-Time Communication – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="search_and_indexing.html">&larr; Search and Indexing</a> &nbsp;|&nbsp; <a href="docker_containers.html">Docker and Containers &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="search_and_indexing.html">&larr; Search and Indexing</a> &nbsp;|&nbsp; <a href="docker_containers.html">Docker and Containers &rarr;</a></nav>
   <h1>Real-Time Communication – Notes</h1>
 
   <h2 id="about-real-time-communication">1. About Real-Time Communication<a class="anchor" href="#about-real-time-communication" aria-label="Link to this section">#</a></h2>
@@ -83,10 +85,10 @@
   <table>
     <thead><tr><th>Method</th><th>Direction</th><th>Connection</th><th>Best for</th></tr></thead>
     <tbody>
-      <tr><td>Polling</td><td>Client asks</td><td>New request each time</td><td>Simple, rare updates</td></tr>
-      <tr><td>Long Polling</td><td>Client asks, server answers when ready</td><td>Held open, then reopened</td><td>Near real-time without special support</td></tr>
-      <tr><td>SSE</td><td>Server to client</td><td>One long HTTP stream</td><td>Notifications, live feed</td></tr>
-      <tr><td>WebSocket</td><td>Both ways</td><td>One persistent socket</td><td>Chat, games, collaboration</td></tr>
+      <tr><td data-label="Method">Polling</td><td data-label="Direction">Client asks</td><td data-label="Connection">New request each time</td><td data-label="Best for">Simple, rare updates</td></tr>
+      <tr><td data-label="Method">Long Polling</td><td data-label="Direction">Client asks, server answers when ready</td><td data-label="Connection">Held open, then reopened</td><td data-label="Best for">Near real-time without special support</td></tr>
+      <tr><td data-label="Method">SSE</td><td data-label="Direction">Server to client</td><td data-label="Connection">One long HTTP stream</td><td data-label="Best for">Notifications, live feed</td></tr>
+      <tr><td data-label="Method">WebSocket</td><td data-label="Direction">Both ways</td><td data-label="Connection">One persistent socket</td><td data-label="Best for">Chat, games, collaboration</td></tr>
     </tbody>
   </table>
 
@@ -147,11 +149,11 @@
   <table>
     <thead><tr><th>Feature</th><th>Choice</th><th>Reason</th></tr></thead>
     <tbody>
-      <tr><td>Chat, multiplayer game, Google Docs co-editing</td><td>WebSocket</td><td>Both sides send often.</td></tr>
-      <tr><td>Live score, stock ticker, order status page, notifications</td><td>SSE</td><td>Server pushes, client only listens.</td></tr>
-      <tr><td>Environment where WebSocket or SSE is blocked</td><td>Long polling</td><td>Works over plain HTTP.</td></tr>
-      <tr><td>Weather widget updated every 5 minutes</td><td>Simple polling</td><td>Rare updates, easiest.</td></tr>
-      <tr><td>App is closed</td><td>Push notification (FCM / APNs)</td><td>No connection can stay open.</td></tr>
+      <tr><td data-label="Feature">Chat, multiplayer game, Google Docs co-editing</td><td data-label="Choice">WebSocket</td><td data-label="Reason">Both sides send often.</td></tr>
+      <tr><td data-label="Feature">Live score, stock ticker, order status page, notifications</td><td data-label="Choice">SSE</td><td data-label="Reason">Server pushes, client only listens.</td></tr>
+      <tr><td data-label="Feature">Environment where WebSocket or SSE is blocked</td><td data-label="Choice">Long polling</td><td data-label="Reason">Works over plain HTTP.</td></tr>
+      <tr><td data-label="Feature">Weather widget updated every 5 minutes</td><td data-label="Choice">Simple polling</td><td data-label="Reason">Rare updates, easiest.</td></tr>
+      <tr><td data-label="Feature">App is closed</td><td data-label="Choice">Push notification (FCM / APNs)</td><td data-label="Reason">No connection can stay open.</td></tr>
     </tbody>
   </table>
 <!--examples-end-->

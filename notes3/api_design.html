@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>API Design – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="cap_theorem_and_consistency.html">&larr; CAP Theorem and Consistency</a> &nbsp;|&nbsp; <a href="message_queues_and_events.html">Message Queues and Event-Driven Design &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="cap_theorem_and_consistency.html">&larr; CAP Theorem and Consistency</a> &nbsp;|&nbsp; <a href="message_queues_and_events.html">Message Queues and Event-Driven Design &rarr;</a></nav>
   <h1>API Design – Notes</h1>
 
   <h2 id="about-api-design">1. About API Design<a class="anchor" href="#about-api-design" aria-label="Link to this section">#</a></h2>
@@ -67,12 +69,12 @@ GET    /customers/5/orders   orders of customer 5</code></pre>
   <table>
     <thead><tr><th>Point</th><th>REST</th><th>gRPC</th><th>GraphQL</th></tr></thead>
     <tbody>
-      <tr><td>Format</td><td>JSON over HTTP</td><td>Protobuf (binary) over HTTP/2</td><td>JSON, one endpoint with a query</td></tr>
-      <tr><td>Speed</td><td>Good</td><td>Very fast, small messages</td><td>Good</td></tr>
-      <tr><td>Best for</td><td>Public APIs, web and mobile</td><td>Internal service-to-service calls</td><td>Clients that need flexible data in one call</td></tr>
-      <tr><td>Browser support</td><td>Excellent</td><td>Limited (needs gRPC-Web)</td><td>Excellent</td></tr>
-      <tr><td>Problem solved</td><td>Simple standard</td><td>Performance and strict contract</td><td>Over-fetching and under-fetching</td></tr>
-      <tr><td>Weakness</td><td>Over-fetching, many calls</td><td>Harder to debug by hand</td><td>Complex <a class="xref" href="caching.html#about-caching">caching</a> and security</td></tr>
+      <tr><td data-label="Point">Format</td><td data-label="REST">JSON over HTTP</td><td data-label="gRPC">Protobuf (binary) over HTTP/2</td><td data-label="GraphQL">JSON, one endpoint with a query</td></tr>
+      <tr><td data-label="Point">Speed</td><td data-label="REST">Good</td><td data-label="gRPC">Very fast, small messages</td><td data-label="GraphQL">Good</td></tr>
+      <tr><td data-label="Point">Best for</td><td data-label="REST">Public APIs, web and mobile</td><td data-label="gRPC">Internal service-to-service calls</td><td data-label="GraphQL">Clients that need flexible data in one call</td></tr>
+      <tr><td data-label="Point">Browser support</td><td data-label="REST">Excellent</td><td data-label="gRPC">Limited (needs gRPC-Web)</td><td data-label="GraphQL">Excellent</td></tr>
+      <tr><td data-label="Point">Problem solved</td><td data-label="REST">Simple standard</td><td data-label="gRPC">Performance and strict contract</td><td data-label="GraphQL">Over-fetching and under-fetching</td></tr>
+      <tr><td data-label="Point">Weakness</td><td data-label="REST">Over-fetching, many calls</td><td data-label="gRPC">Harder to debug by hand</td><td data-label="GraphQL">Complex <a class="xref" href="caching.html#about-caching">caching</a> and security</td></tr>
     </tbody>
   </table>
 
@@ -96,9 +98,9 @@ GET    /customers/5/orders   orders of customer 5</code></pre>
   <table>
     <thead><tr><th>Type</th><th>Example</th></tr></thead>
     <tbody>
-      <tr><td>URL path</td><td><code>/api/v1/orders</code> (most common and clear)</td></tr>
-      <tr><td>Query string</td><td><code>/api/orders?version=1</code></td></tr>
-      <tr><td>Header</td><td><code>X-Api-Version: 1</code></td></tr>
+      <tr><td data-label="Type">URL path</td><td data-label="Example"><code>/api/v1/orders</code> (most common and clear)</td></tr>
+      <tr><td data-label="Type">Query string</td><td data-label="Example"><code>/api/orders?version=1</code></td></tr>
+      <tr><td data-label="Type">Header</td><td data-label="Example"><code>X-Api-Version: 1</code></td></tr>
     </tbody>
   </table>
   <ol>
@@ -143,8 +145,8 @@ GET    /customers/5/orders   orders of customer 5</code></pre>
   <table>
     <thead><tr><th>Polling</th><th>Webhook</th></tr></thead>
     <tbody>
-      <tr><td>Client asks again and again "any update?"</td><td>Server calls the client's URL when something happens</td></tr>
-      <tr><td>Simple but wastes requests</td><td>Efficient, but client must expose an endpoint and verify the signature</td></tr>
+      <tr><td data-label="Polling">Client asks again and again "any update?"</td><td data-label="Webhook">Server calls the client's URL when something happens</td></tr>
+      <tr><td data-label="Polling">Simple but wastes requests</td><td data-label="Webhook">Efficient, but client must expose an endpoint and verify the signature</td></tr>
     </tbody>
   </table>
   <p><strong>Tools:</strong> ASP.NET Core Web API, Swagger / OpenAPI, Postman, Asp.Versioning, gRPC for .NET, HotChocolate (GraphQL).</p>

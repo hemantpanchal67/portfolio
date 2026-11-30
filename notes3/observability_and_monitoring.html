@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Observability and Monitoring – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="high_availability_and_fault_tolerance.html">&larr; High Availability and Fault Tolerance</a> &nbsp;|&nbsp; <a href="request_flow_and_troubleshooting.html">Request Flow, Tracing and Troubleshooting &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="high_availability_and_fault_tolerance.html">&larr; High Availability and Fault Tolerance</a> &nbsp;|&nbsp; <a href="request_flow_and_troubleshooting.html">Request Flow, Tracing and Troubleshooting &rarr;</a></nav>
   <h1>Observability and Monitoring – Notes</h1>
 
   <h2 id="about-observability">1. About Observability<a class="anchor" href="#about-observability" aria-label="Link to this section">#</a></h2>
@@ -51,9 +53,9 @@
   <table>
     <thead><tr><th>Pillar</th><th>Meaning</th><th>Example</th></tr></thead>
     <tbody>
-      <tr><td>Logs</td><td>Text records of events that happened</td><td>"Payment failed for order 101, reason: timeout"</td></tr>
-      <tr><td>Metrics</td><td>Numbers measured over time</td><td>CPU 70%, 500 requests per second, error rate 2%</td></tr>
-      <tr><td>Traces</td><td>The path of one request across services, with time spent in each step</td><td><a class="xref" href="securing_microservices.html#api-gateway-security">API Gateway</a> 5 ms, Order Service 40 ms, Payment Service 900 ms</td></tr>
+      <tr><td data-label="Pillar">Logs</td><td data-label="Meaning">Text records of events that happened</td><td data-label="Example">"Payment failed for order 101, reason: timeout"</td></tr>
+      <tr><td data-label="Pillar">Metrics</td><td data-label="Meaning">Numbers measured over time</td><td data-label="Example">CPU 70%, 500 requests per second, error rate 2%</td></tr>
+      <tr><td data-label="Pillar">Traces</td><td data-label="Meaning">The path of one request across services, with time spent in each step</td><td data-label="Example"><a class="xref" href="securing_microservices.html#api-gateway-security">API Gateway</a> 5 ms, Order Service 40 ms, Payment Service 900 ms</td></tr>
     </tbody>
   </table>
 
@@ -99,8 +101,8 @@
   <table>
     <thead><tr><th>Check</th><th>Question</th></tr></thead>
     <tbody>
-      <tr><td>Liveness</td><td>Is the application running? If not, restart it.</td></tr>
-      <tr><td>Readiness</td><td>Is it ready to take traffic (database connected, <a class="xref" href="caching.html#about-caching">cache</a> warmed)? If not, do not send traffic.</td></tr>
+      <tr><td data-label="Check">Liveness</td><td data-label="Question">Is the application running? If not, restart it.</td></tr>
+      <tr><td data-label="Check">Readiness</td><td data-label="Question">Is it ready to take traffic (database connected, <a class="xref" href="caching.html#about-caching">cache</a> warmed)? If not, do not send traffic.</td></tr>
     </tbody>
   </table>
 
@@ -117,11 +119,11 @@
   <table>
     <thead><tr><th>Area</th><th>Tools</th></tr></thead>
     <tbody>
-      <tr><td>Standard instrumentation</td><td>OpenTelemetry</td></tr>
-      <tr><td>Logs</td><td>ELK Stack (<a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a>, Logstash, Kibana), <a class="xref" href="dotnet_devops_and_tooling.html#serilog-and-opentelemetry">Serilog</a>, Azure Log Analytics, Seq</td></tr>
-      <tr><td>Metrics</td><td>Prometheus, Grafana, Azure Monitor</td></tr>
-      <tr><td>Tracing and APM</td><td>Jaeger, Zipkin, <a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>, Datadog, New Relic</td></tr>
-      <tr><td>Alerting</td><td>Alertmanager, Azure Monitor Alerts, PagerDuty</td></tr>
+      <tr><td data-label="Area">Standard instrumentation</td><td data-label="Tools">OpenTelemetry</td></tr>
+      <tr><td data-label="Area">Logs</td><td data-label="Tools">ELK Stack (<a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a>, Logstash, Kibana), <a class="xref" href="dotnet_devops_and_tooling.html#serilog-and-opentelemetry">Serilog</a>, Azure Log Analytics, Seq</td></tr>
+      <tr><td data-label="Area">Metrics</td><td data-label="Tools">Prometheus, Grafana, Azure Monitor</td></tr>
+      <tr><td data-label="Area">Tracing and APM</td><td data-label="Tools">Jaeger, Zipkin, <a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>, Datadog, New Relic</td></tr>
+      <tr><td data-label="Area">Alerting</td><td data-label="Tools">Alertmanager, Azure Monitor Alerts, PagerDuty</td></tr>
     </tbody>
   </table>
 
@@ -139,10 +141,10 @@
   <table>
     <thead><tr><th>Alert</th><th>Condition</th><th>Severity</th></tr></thead>
     <tbody>
-      <tr><td>Payment error rate high</td><td>More than 2% failures for 5 minutes</td><td>Critical, page the on-call engineer</td></tr>
-      <tr><td>Payment latency high</td><td>p95 above 2 seconds for 10 minutes</td><td>Warning</td></tr>
-      <tr><td><a class="xref" href="message_queues_and_events.html#failure-handling">Dead letter queue</a> not empty</td><td>More than 0 messages for 15 minutes</td><td>Warning, create a ticket</td></tr>
-      <tr><td>No payments at all</td><td>0 successful payments in 10 minutes during business hours</td><td>Critical (system may be silently broken)</td></tr>
+      <tr><td data-label="Alert">Payment error rate high</td><td data-label="Condition">More than 2% failures for 5 minutes</td><td data-label="Severity">Critical, page the on-call engineer</td></tr>
+      <tr><td data-label="Alert">Payment latency high</td><td data-label="Condition">p95 above 2 seconds for 10 minutes</td><td data-label="Severity">Warning</td></tr>
+      <tr><td data-label="Alert"><a class="xref" href="message_queues_and_events.html#failure-handling">Dead letter queue</a> not empty</td><td data-label="Condition">More than 0 messages for 15 minutes</td><td data-label="Severity">Warning, create a ticket</td></tr>
+      <tr><td data-label="Alert">No payments at all</td><td data-label="Condition">0 successful payments in 10 minutes during business hours</td><td data-label="Severity">Critical (system may be silently broken)</td></tr>
     </tbody>
   </table>
 

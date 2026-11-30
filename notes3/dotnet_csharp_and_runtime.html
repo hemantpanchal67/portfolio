@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>C# and Runtime Fundamentals – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_platform_basics.html">&larr; .NET Platform Basics</a> &nbsp;|&nbsp; <a href="dotnet_garbage_collection.html">Garbage Collection Deep Dive &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_platform_basics.html">&larr; .NET Platform Basics</a> &nbsp;|&nbsp; <a href="dotnet_garbage_collection.html">Garbage Collection Deep Dive &rarr;</a></nav>
   <h1>C# and Runtime Fundamentals – Notes</h1>
   <p>The most common C# and .NET runtime interview topics, explained in simple language with small examples.</p>
 
@@ -61,9 +63,9 @@
   <table>
     <thead><tr><th>Blocking (sync) call</th><th>async call</th></tr></thead>
     <tbody>
-      <tr><td>Thread waits and does nothing for 200 ms</td><td>Thread goes back to the pool and serves other requests</td></tr>
-      <tr><td>1,000 slow requests need about 1,000 threads</td><td>1,000 slow requests can use a handful of threads</td></tr>
-      <tr><td>Thread-pool starvation under load</td><td>Scales much better</td></tr>
+      <tr><td data-label="Blocking (sync) call">Thread waits and does nothing for 200 ms</td><td data-label="async call">Thread goes back to the pool and serves other requests</td></tr>
+      <tr><td data-label="Blocking (sync) call">1,000 slow requests need about 1,000 threads</td><td data-label="async call">1,000 slow requests can use a handful of threads</td></tr>
+      <tr><td data-label="Blocking (sync) call">Thread-pool starvation under load</td><td data-label="async call">Scales much better</td></tr>
     </tbody>
   </table>
 
@@ -157,10 +159,10 @@ var bad = db.Products.ToList().Where(p =&gt; p.Price &gt; 1000).Take(10).ToList(
   <table>
     <thead><tr><th>IEnumerable</th><th>IQueryable</th></tr></thead>
     <tbody>
-      <tr><td>LINQ to Objects (in memory)</td><td>LINQ to a provider (SQL, OData, Cosmos)</td></tr>
-      <tr><td>Takes <code>Func</code> delegates</td><td>Takes <code>Expression</code> trees</td></tr>
-      <tr><td>Filtering happens in the application</td><td>Filtering happens in the database</td></tr>
-      <tr><td>Good for small in-memory collections</td><td>Good for large database sets</td></tr>
+      <tr><td data-label="IEnumerable">LINQ to Objects (in memory)</td><td data-label="IQueryable">LINQ to a provider (SQL, OData, Cosmos)</td></tr>
+      <tr><td data-label="IEnumerable">Takes <code>Func</code> delegates</td><td data-label="IQueryable">Takes <code>Expression</code> trees</td></tr>
+      <tr><td data-label="IEnumerable">Filtering happens in the application</td><td data-label="IQueryable">Filtering happens in the database</td></tr>
+      <tr><td data-label="IEnumerable">Good for small in-memory collections</td><td data-label="IQueryable">Good for large database sets</td></tr>
     </tbody>
   </table>
 

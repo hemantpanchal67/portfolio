@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Concurrency and Performance in .NET – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_sql_and_data.html">&larr; SQL and Data</a> &nbsp;|&nbsp; <a href="dotnet_testing.html">Testing in .NET &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_sql_and_data.html">&larr; SQL and Data</a> &nbsp;|&nbsp; <a href="dotnet_testing.html">Testing in .NET &rarr;</a></nav>
   <h1>Concurrency and Performance in .NET – Notes</h1>
   <p>How to do many things at the same time safely, and how to make .NET code faster with less memory.</p>
 
@@ -54,10 +56,10 @@
   <table>
     <thead><tr><th></th><th>Thread</th><th>Task</th><th>ValueTask</th></tr></thead>
     <tbody>
-      <tr><td>What it is</td><td>OS thread</td><td>Reference-type promise (class)</td><td>Struct wrapper over a result or a Task</td></tr>
-      <tr><td>Cost</td><td>High</td><td>Low (one object)</td><td>Lowest when it completes synchronously</td></tr>
-      <tr><td>Await-able</td><td>No</td><td>Yes</td><td>Yes (once)</td></tr>
-      <tr><td>Use for</td><td>Special cases (long-running dedicated thread)</td><td>Most async methods</td><td>Hot paths that often finish synchronously</td></tr>
+      <tr><td data-label="">What it is</td><td data-label="Thread">OS thread</td><td data-label="Task">Reference-type promise (class)</td><td data-label="ValueTask">Struct wrapper over a result or a Task</td></tr>
+      <tr><td data-label="">Cost</td><td data-label="Thread">High</td><td data-label="Task">Low (one object)</td><td data-label="ValueTask">Lowest when it completes synchronously</td></tr>
+      <tr><td data-label="">Await-able</td><td data-label="Thread">No</td><td data-label="Task">Yes</td><td data-label="ValueTask">Yes (once)</td></tr>
+      <tr><td data-label="">Use for</td><td data-label="Thread">Special cases (long-running dedicated thread)</td><td data-label="Task">Most async methods</td><td data-label="ValueTask">Hot paths that often finish synchronously</td></tr>
     </tbody>
   </table>
   <pre><code>// run 3 independent calls at the same time: total time = the slowest one, not the sum
@@ -97,12 +99,12 @@ var total = orders.AsParallel().Where(o =&gt; o.IsPaid).Sum(o =&gt; o.Total);</c
   <table>
     <thead><tr><th>Tool</th><th>What it does</th><th>Notes</th></tr></thead>
     <tbody>
-      <tr><td><code>lock</code></td><td>Only one thread at a time can run the protected block</td><td>Shortcut for <code>Monitor.Enter</code> / <code>Exit</code> in a try-finally. Fast. <strong>Cannot contain <code>await</code>.</strong></td></tr>
-      <tr><td><code>Monitor</code></td><td>The class behind <code>lock</code>. Also has <code>Wait</code>, <code>Pulse</code>, <code>TryEnter</code> (with timeout)</td><td>Use when you need a timeout or signalling.</td></tr>
-      <tr><td><code>SemaphoreSlim</code></td><td>Allows up to N threads at once. Has <code>WaitAsync</code></td><td>Use to limit concurrency (for example 5 database calls at a time) and as an async-friendly lock (<code>new SemaphoreSlim(1,1)</code>).</td></tr>
-      <tr><td><code>Interlocked</code></td><td>Atomic operations on one variable: <code>Increment</code>, <code>Add</code>, <code>Exchange</code>, <code>CompareExchange</code></td><td>Lock-free and very fast, for counters and flags.</td></tr>
-      <tr><td><code>ReaderWriterLockSlim</code></td><td>Many readers at once, or one writer</td><td>Good when reads are far more frequent than writes.</td></tr>
-      <tr><td><code>Mutex</code></td><td>Lock across processes</td><td>Slower. Used to allow only one instance of an app on a machine.</td></tr>
+      <tr><td data-label="Tool"><code>lock</code></td><td data-label="What it does">Only one thread at a time can run the protected block</td><td data-label="Notes">Shortcut for <code>Monitor.Enter</code> / <code>Exit</code> in a try-finally. Fast. <strong>Cannot contain <code>await</code>.</strong></td></tr>
+      <tr><td data-label="Tool"><code>Monitor</code></td><td data-label="What it does">The class behind <code>lock</code>. Also has <code>Wait</code>, <code>Pulse</code>, <code>TryEnter</code> (with timeout)</td><td data-label="Notes">Use when you need a timeout or signalling.</td></tr>
+      <tr><td data-label="Tool"><code>SemaphoreSlim</code></td><td data-label="What it does">Allows up to N threads at once. Has <code>WaitAsync</code></td><td data-label="Notes">Use to limit concurrency (for example 5 database calls at a time) and as an async-friendly lock (<code>new SemaphoreSlim(1,1)</code>).</td></tr>
+      <tr><td data-label="Tool"><code>Interlocked</code></td><td data-label="What it does">Atomic operations on one variable: <code>Increment</code>, <code>Add</code>, <code>Exchange</code>, <code>CompareExchange</code></td><td data-label="Notes">Lock-free and very fast, for counters and flags.</td></tr>
+      <tr><td data-label="Tool"><code>ReaderWriterLockSlim</code></td><td data-label="What it does">Many readers at once, or one writer</td><td data-label="Notes">Good when reads are far more frequent than writes.</td></tr>
+      <tr><td data-label="Tool"><code>Mutex</code></td><td data-label="What it does">Lock across processes</td><td data-label="Notes">Slower. Used to allow only one instance of an app on a machine.</td></tr>
     </tbody>
   </table>
   <ol>
@@ -211,8 +213,8 @@ BenchmarkRunner.Run&lt;StringJoinBenchmarks&gt;();</code></pre>
   <table>
     <thead><tr><th>Method</th><th>Mean</th><th>Ratio</th><th>Gen0</th><th>Allocated</th></tr></thead>
     <tbody>
-      <tr><td>Concat</td><td>120 us</td><td>1.00</td><td>940</td><td>1.9 MB</td></tr>
-      <tr><td>Builder</td><td>6 us</td><td>0.05</td><td>3</td><td>22 KB</td></tr>
+      <tr><td data-label="Method">Concat</td><td data-label="Mean">120 us</td><td data-label="Ratio">1.00</td><td data-label="Gen0">940</td><td data-label="Allocated">1.9 MB</td></tr>
+      <tr><td data-label="Method">Builder</td><td data-label="Mean">6 us</td><td data-label="Ratio">0.05</td><td data-label="Gen0">3</td><td data-label="Allocated">22 KB</td></tr>
     </tbody>
   </table>
 

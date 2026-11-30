@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Microservices Architecture – Notes</title>
   <style>
     body {
@@ -47,9 +47,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="message_queues_and_events.html">&larr; Message Queues and Event-Driven Design</a> &nbsp;|&nbsp; <a href="securing_microservices.html">Securing Microservices &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="message_queues_and_events.html">&larr; Message Queues and Event-Driven Design</a> &nbsp;|&nbsp; <a href="securing_microservices.html">Securing Microservices &rarr;</a></nav>
   <h1>Microservices Architecture – Notes</h1>
 
   <h2 id="about-microservices">1. About Microservices<a class="anchor" href="#about-microservices" aria-label="Link to this section">#</a></h2>
@@ -178,16 +180,16 @@
       <tr><th>Pattern</th><th>Purpose</th></tr>
     </thead>
     <tbody>
-      <tr><td>API Gateway</td><td>Single entry point for clients</td></tr>
-      <tr><td><a class="xref" href="service_discovery_and_service_mesh.html#the-service-discovery-problem">Service Discovery</a></td><td>Finds available service instances</td></tr>
-      <tr><td>Circuit Breaker</td><td>Prevents repeated calls to failed services</td></tr>
-      <tr><td>Saga</td><td>Manages distributed transactions</td></tr>
-      <tr><td><a class="xref" href="message_queues_and_events.html#event-sourcing-and-cqrs-short-note">CQRS</a></td><td>Separates read and write operations</td></tr>
-      <tr><td><a class="xref" href="message_queues_and_events.html#event-driven-architecture">Event-Driven</a> Architecture</td><td>Communicates through events</td></tr>
-      <tr><td>Database per Service</td><td>Maintains independent data ownership</td></tr>
-      <tr><td>Strangler Pattern</td><td>Gradually migrates monolith to microservices</td></tr>
-      <tr><td><a class="xref" href="distributed_transactions.html#outbox-pattern">Outbox</a> Pattern</td><td>Reliably publishes database changes as events</td></tr>
-      <tr><td><a class="xref" href="service_discovery_and_service_mesh.html#what-is-a-service-mesh">Sidecar</a> Pattern</td><td>Runs supporting functionality alongside a service</td></tr>
+      <tr><td data-label="Pattern">API Gateway</td><td data-label="Purpose">Single entry point for clients</td></tr>
+      <tr><td data-label="Pattern"><a class="xref" href="service_discovery_and_service_mesh.html#the-service-discovery-problem">Service Discovery</a></td><td data-label="Purpose">Finds available service instances</td></tr>
+      <tr><td data-label="Pattern">Circuit Breaker</td><td data-label="Purpose">Prevents repeated calls to failed services</td></tr>
+      <tr><td data-label="Pattern">Saga</td><td data-label="Purpose">Manages distributed transactions</td></tr>
+      <tr><td data-label="Pattern"><a class="xref" href="message_queues_and_events.html#event-sourcing-and-cqrs-short-note">CQRS</a></td><td data-label="Purpose">Separates read and write operations</td></tr>
+      <tr><td data-label="Pattern"><a class="xref" href="message_queues_and_events.html#event-driven-architecture">Event-Driven</a> Architecture</td><td data-label="Purpose">Communicates through events</td></tr>
+      <tr><td data-label="Pattern">Database per Service</td><td data-label="Purpose">Maintains independent data ownership</td></tr>
+      <tr><td data-label="Pattern">Strangler Pattern</td><td data-label="Purpose">Gradually migrates monolith to microservices</td></tr>
+      <tr><td data-label="Pattern"><a class="xref" href="distributed_transactions.html#outbox-pattern">Outbox</a> Pattern</td><td data-label="Purpose">Reliably publishes database changes as events</td></tr>
+      <tr><td data-label="Pattern"><a class="xref" href="service_discovery_and_service_mesh.html#what-is-a-service-mesh">Sidecar</a> Pattern</td><td data-label="Purpose">Runs supporting functionality alongside a service</td></tr>
     </tbody>
   </table>
 
@@ -210,14 +212,14 @@
       <tr><th>Monolithic</th><th>Microservices</th></tr>
     </thead>
     <tbody>
-      <tr><td>Single application</td><td>Multiple independent services</td></tr>
-      <tr><td>Usually one deployment unit</td><td>Independent deployments</td></tr>
-      <tr><td>Usually one technology stack</td><td>Different technology stacks possible</td></tr>
-      <tr><td>Easier to develop initially</td><td>More complex to develop</td></tr>
-      <tr><td>Scaling usually affects the whole application</td><td>Individual services can scale</td></tr>
-      <tr><td>Simpler debugging initially</td><td>Distributed debugging</td></tr>
-      <tr><td>Often simpler infrastructure</td><td>Requires more infrastructure</td></tr>
-      <tr><td>Suitable for simple applications</td><td>Suitable for complex applications</td></tr>
+      <tr><td data-label="Monolithic">Single application</td><td data-label="Microservices">Multiple independent services</td></tr>
+      <tr><td data-label="Monolithic">Usually one deployment unit</td><td data-label="Microservices">Independent deployments</td></tr>
+      <tr><td data-label="Monolithic">Usually one technology stack</td><td data-label="Microservices">Different technology stacks possible</td></tr>
+      <tr><td data-label="Monolithic">Easier to develop initially</td><td data-label="Microservices">More complex to develop</td></tr>
+      <tr><td data-label="Monolithic">Scaling usually affects the whole application</td><td data-label="Microservices">Individual services can scale</td></tr>
+      <tr><td data-label="Monolithic">Simpler debugging initially</td><td data-label="Microservices">Distributed debugging</td></tr>
+      <tr><td data-label="Monolithic">Often simpler infrastructure</td><td data-label="Microservices">Requires more infrastructure</td></tr>
+      <tr><td data-label="Monolithic">Suitable for simple applications</td><td data-label="Microservices">Suitable for complex applications</td></tr>
     </tbody>
   </table>
 
@@ -247,12 +249,12 @@
   <table>
     <thead><tr><th>Service</th><th>Responsibility</th><th>Own database</th></tr></thead>
     <tbody>
-      <tr><td>User Service</td><td>Registration, login, profile, addresses</td><td>SQL</td></tr>
-      <tr><td>Restaurant / Menu Service</td><td>Restaurants, menus, prices, availability</td><td>Document DB</td></tr>
-      <tr><td>Order Service</td><td>Cart, place order, order status</td><td>SQL</td></tr>
-      <tr><td>Payment Service</td><td>Payments, refunds, wallet</td><td>SQL</td></tr>
-      <tr><td>Delivery Service</td><td>Find delivery partner, route, live location</td><td>Redis + <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a></td></tr>
-      <tr><td>Notification Service</td><td>SMS, push, email</td><td>Queue + log store</td></tr>
+      <tr><td data-label="Service">User Service</td><td data-label="Responsibility">Registration, login, profile, addresses</td><td data-label="Own database">SQL</td></tr>
+      <tr><td data-label="Service">Restaurant / Menu Service</td><td data-label="Responsibility">Restaurants, menus, prices, availability</td><td data-label="Own database">Document DB</td></tr>
+      <tr><td data-label="Service">Order Service</td><td data-label="Responsibility">Cart, place order, order status</td><td data-label="Own database">SQL</td></tr>
+      <tr><td data-label="Service">Payment Service</td><td data-label="Responsibility">Payments, refunds, wallet</td><td data-label="Own database">SQL</td></tr>
+      <tr><td data-label="Service">Delivery Service</td><td data-label="Responsibility">Find delivery partner, route, live location</td><td data-label="Own database">Redis + <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a></td></tr>
+      <tr><td data-label="Service">Notification Service</td><td data-label="Responsibility">SMS, push, email</td><td data-label="Own database">Queue + log store</td></tr>
     </tbody>
   </table>
   <p><strong>What happens when the payment service becomes slow:</strong></p>

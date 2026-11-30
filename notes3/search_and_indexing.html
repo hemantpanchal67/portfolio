@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Search and Indexing – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="storage_systems.html">&larr; Storage Systems</a> &nbsp;|&nbsp; <a href="realtime_communication.html">Real-Time Communication &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="storage_systems.html">&larr; Storage Systems</a> &nbsp;|&nbsp; <a href="realtime_communication.html">Real-Time Communication &rarr;</a></nav>
   <h1>Search and Indexing – Notes</h1>
 
   <h2 id="about-search">1. About Search<a class="anchor" href="#about-search" aria-label="Link to this section">#</a></h2>
@@ -64,11 +66,11 @@
   <table>
     <thead><tr><th>Step</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td>Tokenization</td><td>Split text into words</td></tr>
-      <tr><td>Lowercasing</td><td>"Shoes" and "shoes" become the same</td></tr>
-      <tr><td>Stop words removal</td><td>Remove common words like "the", "is", "and"</td></tr>
-      <tr><td>Stemming / Lemmatization</td><td>"running", "runs", "ran" become "run"</td></tr>
-      <tr><td>Synonyms</td><td>"mobile" and "phone" are treated as related</td></tr>
+      <tr><td data-label="Step">Tokenization</td><td data-label="Meaning">Split text into words</td></tr>
+      <tr><td data-label="Step">Lowercasing</td><td data-label="Meaning">"Shoes" and "shoes" become the same</td></tr>
+      <tr><td data-label="Step">Stop words removal</td><td data-label="Meaning">Remove common words like "the", "is", "and"</td></tr>
+      <tr><td data-label="Step">Stemming / Lemmatization</td><td data-label="Meaning">"running", "runs", "ran" become "run"</td></tr>
+      <tr><td data-label="Step">Synonyms</td><td data-label="Meaning">"mobile" and "phone" are treated as related</td></tr>
     </tbody>
   </table>
   <p>The same processing is applied to both the stored documents and the user's search text.</p>
@@ -120,9 +122,9 @@
   <table>
     <thead><tr><th>SQL LIKE / Full-text</th><th>Search Engine</th></tr></thead>
     <tbody>
-      <tr><td>Fine for small data and simple needs</td><td>Built for large data and rich search</td></tr>
-      <tr><td>No good ranking or fuzzy matching</td><td>Ranking, fuzzy search, facets, suggestions</td></tr>
-      <tr><td>One system to manage</td><td>Extra system to run and keep in sync</td></tr>
+      <tr><td data-label="SQL LIKE / Full-text">Fine for small data and simple needs</td><td data-label="Search Engine">Built for large data and rich search</td></tr>
+      <tr><td data-label="SQL LIKE / Full-text">No good ranking or fuzzy matching</td><td data-label="Search Engine">Ranking, fuzzy search, facets, suggestions</td></tr>
+      <tr><td data-label="SQL LIKE / Full-text">One system to manage</td><td data-label="Search Engine">Extra system to run and keep in sync</td></tr>
     </tbody>
   </table>
   <p><strong>Tools:</strong> Elasticsearch / OpenSearch, Azure AI Search, Apache Solr, SQL Server Full-Text Search, PostgreSQL full-text search, Algolia, NEST / Elastic.Clients.Elasticsearch (.NET).</p>

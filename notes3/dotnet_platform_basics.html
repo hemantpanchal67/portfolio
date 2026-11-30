@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>.NET Platform Basics – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="azure_cloud.html">&larr; Azure Cloud</a> &nbsp;|&nbsp; <a href="dotnet_csharp_and_runtime.html">C# and Runtime Fundamentals &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="azure_cloud.html">&larr; Azure Cloud</a> &nbsp;|&nbsp; <a href="dotnet_csharp_and_runtime.html">C# and Runtime Fundamentals &rarr;</a></nav>
   <h1>.NET Platform Basics – Notes</h1>
   <p>These notes explain the .NET platform itself: versions, how code runs, how assemblies are loaded, and the everyday tools.</p>
 
@@ -50,14 +52,14 @@
   <table>
     <thead><tr><th>Point</th><th>.NET Framework 4.x</th><th>.NET (Core) 6 / 8 / 10</th></tr></thead>
     <tbody>
-      <tr><td>Platform</td><td>Windows only</td><td>Windows, Linux, macOS, <a class="xref" href="docker_containers.html#about-containers">containers</a></td></tr>
-      <tr><td>Open source</td><td>Mostly closed</td><td>Open source on GitHub</td></tr>
-      <tr><td>Performance</td><td>Older runtime</td><td>Much faster, lower memory (every release improves)</td></tr>
-      <tr><td>Side-by-side install</td><td>One shared machine-wide version</td><td>Many versions installed side by side; each app picks its own</td></tr>
-      <tr><td>Web stack</td><td>ASP.NET (Web Forms, MVC 5, Web API 2)</td><td>ASP.NET Core (<a class="xref" href="dotnet_aspnet_core.html#minimal-apis-vs-controllers">Minimal APIs</a>, MVC, Blazor, <a class="xref" href="api_design.html#rest-vs-grpc-vs-graphql">gRPC</a>)</td></tr>
-      <tr><td>Not available</td><td>-</td><td>Web Forms, WCF server (use CoreWCF), Windows Workflow</td></tr>
-      <tr><td>Deployment</td><td>Needs the framework installed on the server</td><td>Framework-dependent, or self-contained, or single-file, or Native AOT</td></tr>
-      <tr><td>Containers</td><td>Heavy Windows containers</td><td>Small Linux containers</td></tr>
+      <tr><td data-label="Point">Platform</td><td data-label=".NET Framework 4.x">Windows only</td><td data-label=".NET (Core) 6 / 8 / 10">Windows, Linux, macOS, <a class="xref" href="docker_containers.html#about-containers">containers</a></td></tr>
+      <tr><td data-label="Point">Open source</td><td data-label=".NET Framework 4.x">Mostly closed</td><td data-label=".NET (Core) 6 / 8 / 10">Open source on GitHub</td></tr>
+      <tr><td data-label="Point">Performance</td><td data-label=".NET Framework 4.x">Older runtime</td><td data-label=".NET (Core) 6 / 8 / 10">Much faster, lower memory (every release improves)</td></tr>
+      <tr><td data-label="Point">Side-by-side install</td><td data-label=".NET Framework 4.x">One shared machine-wide version</td><td data-label=".NET (Core) 6 / 8 / 10">Many versions installed side by side; each app picks its own</td></tr>
+      <tr><td data-label="Point">Web stack</td><td data-label=".NET Framework 4.x">ASP.NET (Web Forms, MVC 5, Web API 2)</td><td data-label=".NET (Core) 6 / 8 / 10">ASP.NET Core (<a class="xref" href="dotnet_aspnet_core.html#minimal-apis-vs-controllers">Minimal APIs</a>, MVC, Blazor, <a class="xref" href="api_design.html#rest-vs-grpc-vs-graphql">gRPC</a>)</td></tr>
+      <tr><td data-label="Point">Not available</td><td data-label=".NET Framework 4.x">-</td><td data-label=".NET (Core) 6 / 8 / 10">Web Forms, WCF server (use CoreWCF), Windows Workflow</td></tr>
+      <tr><td data-label="Point">Deployment</td><td data-label=".NET Framework 4.x">Needs the framework installed on the server</td><td data-label=".NET (Core) 6 / 8 / 10">Framework-dependent, or self-contained, or single-file, or Native AOT</td></tr>
+      <tr><td data-label="Point">Containers</td><td data-label=".NET Framework 4.x">Heavy Windows containers</td><td data-label=".NET (Core) 6 / 8 / 10">Small Linux containers</td></tr>
     </tbody>
   </table>
   <p><strong>.NET Standard</strong> was a "common API contract" that let one library work on both .NET Framework and .NET Core. For new libraries we now simply target <code>net8.0</code> (or multi-target), so .NET Standard is mostly legacy.</p>
@@ -75,12 +77,12 @@
   <table>
     <thead><tr><th>Point</th><th>JIT (normal)</th><th>Native AOT</th></tr></thead>
     <tbody>
-      <tr><td>Startup time</td><td>Slower (needs JIT)</td><td>Very fast</td></tr>
-      <tr><td>Memory use</td><td>Higher</td><td>Lower</td></tr>
-      <tr><td>Peak throughput</td><td>Can be best (re-optimizes hot code)</td><td>Good, but no run-time re-optimization</td></tr>
-      <tr><td><a class="xref" href="dotnet_csharp_and_runtime.html#reflection-and-attributes">Reflection</a>, dynamic code loading</td><td>Fully supported</td><td>Limited. Code is trimmed, so use source generators</td></tr>
-      <tr><td>Output size</td><td>Small DLL, needs runtime</td><td>One native file, no runtime needed</td></tr>
-      <tr><td>Good for</td><td>Large web applications</td><td>Serverless functions, CLI tools, small containers, <a class="xref" href="microservices.html#about-microservices">microservices</a> with fast cold start</td></tr>
+      <tr><td data-label="Point">Startup time</td><td data-label="JIT (normal)">Slower (needs JIT)</td><td data-label="Native AOT">Very fast</td></tr>
+      <tr><td data-label="Point">Memory use</td><td data-label="JIT (normal)">Higher</td><td data-label="Native AOT">Lower</td></tr>
+      <tr><td data-label="Point">Peak throughput</td><td data-label="JIT (normal)">Can be best (re-optimizes hot code)</td><td data-label="Native AOT">Good, but no run-time re-optimization</td></tr>
+      <tr><td data-label="Point"><a class="xref" href="dotnet_csharp_and_runtime.html#reflection-and-attributes">Reflection</a>, dynamic code loading</td><td data-label="JIT (normal)">Fully supported</td><td data-label="Native AOT">Limited. Code is trimmed, so use source generators</td></tr>
+      <tr><td data-label="Point">Output size</td><td data-label="JIT (normal)">Small DLL, needs runtime</td><td data-label="Native AOT">One native file, no runtime needed</td></tr>
+      <tr><td data-label="Point">Good for</td><td data-label="JIT (normal)">Large web applications</td><td data-label="Native AOT">Serverless functions, CLI tools, small containers, <a class="xref" href="microservices.html#about-microservices">microservices</a> with fast cold start</td></tr>
     </tbody>
   </table>
   <pre><code>dotnet publish -c Release -r linux-x64 -p:PublishAot=true</code></pre>
@@ -133,16 +135,16 @@ dotnet list package --vulnerable --include-transitive</code></pre>
   <table>
     <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
     <tbody>
-      <tr><td><code>dotnet new webapi -n Shop.Api</code></td><td>Create a new project from a template</td></tr>
-      <tr><td><code>dotnet restore</code></td><td>Download NuGet packages</td></tr>
-      <tr><td><code>dotnet build -c Release</code></td><td>Compile the project</td></tr>
-      <tr><td><code>dotnet run</code> / <code>dotnet watch</code></td><td>Run the app / run with auto reload on file change</td></tr>
-      <tr><td><code>dotnet test</code></td><td>Run unit tests</td></tr>
-      <tr><td><code>dotnet publish -c Release -o out</code></td><td>Create the files to deploy</td></tr>
-      <tr><td><code>dotnet add package X</code></td><td>Add a NuGet package</td></tr>
-      <tr><td><code>dotnet ef migrations add Init</code></td><td>Entity Framework Core tools</td></tr>
-      <tr><td><code>dotnet tool install -g dotnet-ef</code></td><td>Install a global tool</td></tr>
-      <tr><td><code>dotnet --list-sdks</code> / <code>--list-runtimes</code> / <code>--info</code></td><td>See installed SDKs and runtimes</td></tr>
+      <tr><td data-label="Command"><code>dotnet new webapi -n Shop.Api</code></td><td data-label="Purpose">Create a new project from a template</td></tr>
+      <tr><td data-label="Command"><code>dotnet restore</code></td><td data-label="Purpose">Download NuGet packages</td></tr>
+      <tr><td data-label="Command"><code>dotnet build -c Release</code></td><td data-label="Purpose">Compile the project</td></tr>
+      <tr><td data-label="Command"><code>dotnet run</code> / <code>dotnet watch</code></td><td data-label="Purpose">Run the app / run with auto reload on file change</td></tr>
+      <tr><td data-label="Command"><code>dotnet test</code></td><td data-label="Purpose">Run unit tests</td></tr>
+      <tr><td data-label="Command"><code>dotnet publish -c Release -o out</code></td><td data-label="Purpose">Create the files to deploy</td></tr>
+      <tr><td data-label="Command"><code>dotnet add package X</code></td><td data-label="Purpose">Add a NuGet package</td></tr>
+      <tr><td data-label="Command"><code>dotnet ef migrations add Init</code></td><td data-label="Purpose">Entity Framework Core tools</td></tr>
+      <tr><td data-label="Command"><code>dotnet tool install -g dotnet-ef</code></td><td data-label="Purpose">Install a global tool</td></tr>
+      <tr><td data-label="Command"><code>dotnet --list-sdks</code> / <code>--list-runtimes</code> / <code>--info</code></td><td data-label="Purpose">See installed SDKs and runtimes</td></tr>
     </tbody>
   </table>
   <ol>

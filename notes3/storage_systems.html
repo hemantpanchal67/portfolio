@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Storage Systems – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="request_flow_and_troubleshooting.html">&larr; Request Flow, Tracing and Troubleshooting</a> &nbsp;|&nbsp; <a href="search_and_indexing.html">Search and Indexing &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="request_flow_and_troubleshooting.html">&larr; Request Flow, Tracing and Troubleshooting</a> &nbsp;|&nbsp; <a href="search_and_indexing.html">Search and Indexing &rarr;</a></nav>
   <h1>Storage Systems – Notes</h1>
 
   <h2 id="about-storage">1. About Storage<a class="anchor" href="#about-storage" aria-label="Link to this section">#</a></h2>
@@ -49,9 +51,9 @@
   <table>
     <thead><tr><th>Type</th><th>How data is stored</th><th>Used for</th><th>Examples</th></tr></thead>
     <tbody>
-      <tr><td>Block</td><td>Raw fixed-size blocks, attached to a server like a hard disk</td><td>Databases, virtual machine disks. Very fast.</td><td>Azure Managed Disks, AWS EBS</td></tr>
-      <tr><td>File</td><td>Files in folders, shared over a network</td><td>Shared folders, legacy applications</td><td>Azure Files, NFS, AWS EFS</td></tr>
-      <tr><td>Object</td><td>Each file is an object with a key, data and metadata, in a flat structure</td><td>Images, videos, backups, logs, static files. Huge scale, cheap.</td><td>Azure Blob Storage, AWS S3</td></tr>
+      <tr><td data-label="Type">Block</td><td data-label="How data is stored">Raw fixed-size blocks, attached to a server like a hard disk</td><td data-label="Used for">Databases, virtual machine disks. Very fast.</td><td data-label="Examples">Azure Managed Disks, AWS EBS</td></tr>
+      <tr><td data-label="Type">File</td><td data-label="How data is stored">Files in folders, shared over a network</td><td data-label="Used for">Shared folders, legacy applications</td><td data-label="Examples">Azure Files, NFS, AWS EFS</td></tr>
+      <tr><td data-label="Type">Object</td><td data-label="How data is stored">Each file is an object with a key, data and metadata, in a flat structure</td><td data-label="Used for">Images, videos, backups, logs, static files. Huge scale, cheap.</td><td data-label="Examples">Azure Blob Storage, AWS S3</td></tr>
     </tbody>
   </table>
 
@@ -96,10 +98,10 @@
   <table>
     <thead><tr><th>Data Lake</th><th>Data Warehouse</th></tr></thead>
     <tbody>
-      <tr><td>Stores raw data of any type (files, logs, JSON, images)</td><td>Stores cleaned, structured data in tables</td></tr>
-      <tr><td>Cheap object storage</td><td>Optimized for fast analytical queries (OLAP)</td></tr>
-      <tr><td>Schema applied when reading</td><td>Schema defined when writing</td></tr>
-      <tr><td>Azure <a class="xref" href="azure_cloud.html#azure-data-lake-storage-adls-gen2">Data Lake</a>, S3</td><td>Azure Synapse, Snowflake, BigQuery, Redshift</td></tr>
+      <tr><td data-label="Data Lake">Stores raw data of any type (files, logs, JSON, images)</td><td data-label="Data Warehouse">Stores cleaned, structured data in tables</td></tr>
+      <tr><td data-label="Data Lake">Cheap object storage</td><td data-label="Data Warehouse">Optimized for fast analytical queries (OLAP)</td></tr>
+      <tr><td data-label="Data Lake">Schema applied when reading</td><td data-label="Data Warehouse">Schema defined when writing</td></tr>
+      <tr><td data-label="Data Lake">Azure <a class="xref" href="azure_cloud.html#azure-data-lake-storage-adls-gen2">Data Lake</a>, S3</td><td data-label="Data Warehouse">Azure Synapse, Snowflake, BigQuery, Redshift</td></tr>
     </tbody>
   </table>
 
@@ -143,10 +145,10 @@
   <table>
     <thead><tr><th>Age of the invoice PDF</th><th>Tier</th><th>Why</th></tr></thead>
     <tbody>
-      <tr><td>0 – 30 days</td><td>Hot</td><td>Customers download recent invoices often.</td></tr>
-      <tr><td>30 days – 1 year</td><td>Cool</td><td>Rarely opened. Storage is cheaper, access costs a little more.</td></tr>
-      <tr><td>1 – 7 years</td><td>Archive</td><td>Kept only for tax and legal rules. Very cheap, but getting a file back takes hours.</td></tr>
-      <tr><td>After 7 years</td><td>Deleted</td><td>A lifecycle rule deletes it automatically.</td></tr>
+      <tr><td data-label="Age of the invoice PDF">0 – 30 days</td><td data-label="Tier">Hot</td><td data-label="Why">Customers download recent invoices often.</td></tr>
+      <tr><td data-label="Age of the invoice PDF">30 days – 1 year</td><td data-label="Tier">Cool</td><td data-label="Why">Rarely opened. Storage is cheaper, access costs a little more.</td></tr>
+      <tr><td data-label="Age of the invoice PDF">1 – 7 years</td><td data-label="Tier">Archive</td><td data-label="Why">Kept only for tax and legal rules. Very cheap, but getting a file back takes hours.</td></tr>
+      <tr><td data-label="Age of the invoice PDF">After 7 years</td><td data-label="Tier">Deleted</td><td data-label="Why">A lifecycle rule deletes it automatically.</td></tr>
     </tbody>
   </table>
   <p>All of this is done by lifecycle rules. No code is needed.</p>

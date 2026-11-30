@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Caching – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="load_balancing.html">&larr; Load Balancing and Proxies</a> &nbsp;|&nbsp; <a href="databases_sql_vs_nosql.html">Databases – SQL vs NoSQL &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="load_balancing.html">&larr; Load Balancing and Proxies</a> &nbsp;|&nbsp; <a href="databases_sql_vs_nosql.html">Databases – SQL vs NoSQL &rarr;</a></nav>
   <h1>Caching – Notes</h1>
 
   <h2 id="about-caching">1. About Caching<a class="anchor" href="#about-caching" aria-label="Link to this section">#</a></h2>
@@ -52,12 +54,12 @@
   <table>
     <thead><tr><th>Level</th><th>Example</th></tr></thead>
     <tbody>
-      <tr><td>Browser cache</td><td>Images, CSS and JS stored on the user's device</td></tr>
-      <tr><td><a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a> cache</td><td>Static content stored near the user</td></tr>
-      <tr><td><a class="xref" href="securing_microservices.html#api-gateway-security">API Gateway</a> / <a class="xref" href="load_balancing.html#forward-proxy-vs-reverse-proxy">reverse proxy</a> cache</td><td>Responses of common GET APIs</td></tr>
-      <tr><td>In-memory cache (local)</td><td><code>IMemoryCache</code> inside one application instance</td></tr>
-      <tr><td>Distributed cache</td><td>Redis shared by all instances</td></tr>
-      <tr><td>Database cache</td><td>Query result cache, buffer pool</td></tr>
+      <tr><td data-label="Level">Browser cache</td><td data-label="Example">Images, CSS and JS stored on the user's device</td></tr>
+      <tr><td data-label="Level"><a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a> cache</td><td data-label="Example">Static content stored near the user</td></tr>
+      <tr><td data-label="Level"><a class="xref" href="securing_microservices.html#api-gateway-security">API Gateway</a> / <a class="xref" href="load_balancing.html#forward-proxy-vs-reverse-proxy">reverse proxy</a> cache</td><td data-label="Example">Responses of common GET APIs</td></tr>
+      <tr><td data-label="Level">In-memory cache (local)</td><td data-label="Example"><code>IMemoryCache</code> inside one application instance</td></tr>
+      <tr><td data-label="Level">Distributed cache</td><td data-label="Example">Redis shared by all instances</td></tr>
+      <tr><td data-label="Level">Database cache</td><td data-label="Example">Query result cache, buffer pool</td></tr>
     </tbody>
   </table>
 
@@ -65,11 +67,11 @@
   <table>
     <thead><tr><th>Local (In-Memory)</th><th>Distributed (Redis)</th></tr></thead>
     <tbody>
-      <tr><td>Inside the application process</td><td>Separate cache server shared by all instances</td></tr>
-      <tr><td>Fastest, no network call</td><td>Small network delay</td></tr>
-      <tr><td>Each instance has its own copy, so data can differ</td><td>One common copy for all instances</td></tr>
-      <tr><td>Lost when application restarts</td><td>Survives application restart</td></tr>
-      <tr><td>Good for small and rarely changing data</td><td>Good for session, shared data and large scale</td></tr>
+      <tr><td data-label="Local (In-Memory)">Inside the application process</td><td data-label="Distributed (Redis)">Separate cache server shared by all instances</td></tr>
+      <tr><td data-label="Local (In-Memory)">Fastest, no network call</td><td data-label="Distributed (Redis)">Small network delay</td></tr>
+      <tr><td data-label="Local (In-Memory)">Each instance has its own copy, so data can differ</td><td data-label="Distributed (Redis)">One common copy for all instances</td></tr>
+      <tr><td data-label="Local (In-Memory)">Lost when application restarts</td><td data-label="Distributed (Redis)">Survives application restart</td></tr>
+      <tr><td data-label="Local (In-Memory)">Good for small and rarely changing data</td><td data-label="Distributed (Redis)">Good for session, shared data and large scale</td></tr>
     </tbody>
   </table>
 
@@ -78,11 +80,11 @@
   <table>
     <thead><tr><th>Strategy</th><th>How it works</th></tr></thead>
     <tbody>
-      <tr><td>Cache-Aside (Lazy Loading)</td><td>App checks cache first. On miss, reads database and stores result in cache. Most common.</td></tr>
-      <tr><td>Read-Through</td><td>App talks only to cache. Cache itself loads data from database on miss.</td></tr>
-      <tr><td>Write-Through</td><td>Data is written to cache and database together. Cache is always fresh, writes are slower.</td></tr>
-      <tr><td>Write-Behind (Write-Back)</td><td>Data is written to cache first and saved to database later. Fast writes, but data can be lost if cache fails.</td></tr>
-      <tr><td>Refresh-Ahead</td><td>Cache refreshes popular data before it expires.</td></tr>
+      <tr><td data-label="Strategy">Cache-Aside (Lazy Loading)</td><td data-label="How it works">App checks cache first. On miss, reads database and stores result in cache. Most common.</td></tr>
+      <tr><td data-label="Strategy">Read-Through</td><td data-label="How it works">App talks only to cache. Cache itself loads data from database on miss.</td></tr>
+      <tr><td data-label="Strategy">Write-Through</td><td data-label="How it works">Data is written to cache and database together. Cache is always fresh, writes are slower.</td></tr>
+      <tr><td data-label="Strategy">Write-Behind (Write-Back)</td><td data-label="How it works">Data is written to cache first and saved to database later. Fast writes, but data can be lost if cache fails.</td></tr>
+      <tr><td data-label="Strategy">Refresh-Ahead</td><td data-label="How it works">Cache refreshes popular data before it expires.</td></tr>
     </tbody>
   </table>
   <p><strong>Cache-Aside example:</strong></p>
@@ -108,10 +110,10 @@
   <table>
     <thead><tr><th>Policy</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td>LRU</td><td>Remove the Least Recently Used item</td></tr>
-      <tr><td>LFU</td><td>Remove the Least Frequently Used item</td></tr>
-      <tr><td>FIFO</td><td>Remove the oldest item first</td></tr>
-      <tr><td>TTL</td><td>Remove items whose time is over</td></tr>
+      <tr><td data-label="Policy">LRU</td><td data-label="Meaning">Remove the Least Recently Used item</td></tr>
+      <tr><td data-label="Policy">LFU</td><td data-label="Meaning">Remove the Least Frequently Used item</td></tr>
+      <tr><td data-label="Policy">FIFO</td><td data-label="Meaning">Remove the oldest item first</td></tr>
+      <tr><td data-label="Policy">TTL</td><td data-label="Meaning">Remove items whose time is over</td></tr>
     </tbody>
   </table>
 
@@ -119,11 +121,11 @@
   <table>
     <thead><tr><th>Problem</th><th>Meaning</th><th>Solution</th></tr></thead>
     <tbody>
-      <tr><td>Cache Stampede</td><td>A popular key expires and thousands of requests hit the database together</td><td>Locking so only one request reloads; random TTL; refresh-ahead</td></tr>
-      <tr><td>Cache Penetration</td><td>Requests for data that does not exist always miss the cache and hit the database</td><td>Cache the "not found" result; Bloom filter</td></tr>
-      <tr><td>Cache Avalanche</td><td>Many keys expire at the same time</td><td>Add random value to TTL</td></tr>
-      <tr><td>Stale Data</td><td>Cache has old value</td><td>Proper TTL and invalidation</td></tr>
-      <tr><td>Hot Key</td><td>One key gets extremely high traffic</td><td>Local cache copy, replicate the key</td></tr>
+      <tr><td data-label="Problem">Cache Stampede</td><td data-label="Meaning">A popular key expires and thousands of requests hit the database together</td><td data-label="Solution">Locking so only one request reloads; random TTL; refresh-ahead</td></tr>
+      <tr><td data-label="Problem">Cache Penetration</td><td data-label="Meaning">Requests for data that does not exist always miss the cache and hit the database</td><td data-label="Solution">Cache the "not found" result; Bloom filter</td></tr>
+      <tr><td data-label="Problem">Cache Avalanche</td><td data-label="Meaning">Many keys expire at the same time</td><td data-label="Solution">Add random value to TTL</td></tr>
+      <tr><td data-label="Problem">Stale Data</td><td data-label="Meaning">Cache has old value</td><td data-label="Solution">Proper TTL and invalidation</td></tr>
+      <tr><td data-label="Problem">Hot Key</td><td data-label="Meaning">One key gets extremely high traffic</td><td data-label="Solution">Local cache copy, replicate the key</td></tr>
     </tbody>
   </table>
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>CAP Theorem and Consistency – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="consistent_hashing.html">&larr; Consistent Hashing</a> &nbsp;|&nbsp; <a href="api_design.html">API Design &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="consistent_hashing.html">&larr; Consistent Hashing</a> &nbsp;|&nbsp; <a href="api_design.html">API Design &rarr;</a></nav>
   <h1>CAP Theorem and Consistency – Notes</h1>
 
   <h2 id="about-cap-theorem">1. About CAP Theorem<a class="anchor" href="#about-cap-theorem" aria-label="Link to this section">#</a></h2>
@@ -49,9 +51,9 @@
   <table>
     <thead><tr><th>Letter</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td>C – Consistency</td><td>Every read gets the latest write, or an error. All nodes show the same data.</td></tr>
-      <tr><td>A – Availability</td><td>Every request gets a response, even if some nodes are down. The response may not be the latest data.</td></tr>
-      <tr><td>P – Partition Tolerance</td><td>The system keeps working even if the network between nodes breaks.</td></tr>
+      <tr><td data-label="Letter">C – Consistency</td><td data-label="Meaning">Every read gets the latest write, or an error. All nodes show the same data.</td></tr>
+      <tr><td data-label="Letter">A – Availability</td><td data-label="Meaning">Every request gets a response, even if some nodes are down. The response may not be the latest data.</td></tr>
+      <tr><td data-label="Letter">P – Partition Tolerance</td><td data-label="Meaning">The system keeps working even if the network between nodes breaks.</td></tr>
     </tbody>
   </table>
 
@@ -76,10 +78,10 @@
   <table>
     <thead><tr><th>CP System</th><th>AP System</th></tr></thead>
     <tbody>
-      <tr><td>Correct data is more important</td><td>Always responding is more important</td></tr>
-      <tr><td>May return an error during partition</td><td>May return old data during partition</td></tr>
-      <tr><td>Used for banking, payments, inventory count, booking seats</td><td>Used for social feed, likes count, product catalog, shopping cart</td></tr>
-      <tr><td>Examples: HBase, MongoDB (default settings), <a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a> cluster, SQL with strict <a class="xref" href="sharding_and_replication.html#replication">replication</a></td><td>Examples: Cassandra, DynamoDB, CouchDB</td></tr>
+      <tr><td data-label="CP System">Correct data is more important</td><td data-label="AP System">Always responding is more important</td></tr>
+      <tr><td data-label="CP System">May return an error during partition</td><td data-label="AP System">May return old data during partition</td></tr>
+      <tr><td data-label="CP System">Used for banking, payments, inventory count, booking seats</td><td data-label="AP System">Used for social feed, likes count, product catalog, shopping cart</td></tr>
+      <tr><td data-label="CP System">Examples: HBase, MongoDB (default settings), <a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a> cluster, SQL with strict <a class="xref" href="sharding_and_replication.html#replication">replication</a></td><td data-label="AP System">Examples: Cassandra, DynamoDB, CouchDB</td></tr>
     </tbody>
   </table>
   <p>Note: many databases can be tuned either way using settings, so avoid labelling a product too strictly.</p>
@@ -88,10 +90,10 @@
   <table>
     <thead><tr><th>Model</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td>Strong Consistency</td><td>After a write, every read sees it immediately. Slower and less available.</td></tr>
-      <tr><td>Eventual Consistency</td><td>After a write, all nodes will become the same after some time. Fast and highly available.</td></tr>
-      <tr><td>Read-your-own-writes</td><td>A user always sees their own update, even if others see it later.</td></tr>
-      <tr><td>Causal Consistency</td><td>If B happened because of A, everyone sees A before B.</td></tr>
+      <tr><td data-label="Model">Strong Consistency</td><td data-label="Meaning">After a write, every read sees it immediately. Slower and less available.</td></tr>
+      <tr><td data-label="Model">Eventual Consistency</td><td data-label="Meaning">After a write, all nodes will become the same after some time. Fast and highly available.</td></tr>
+      <tr><td data-label="Model">Read-your-own-writes</td><td data-label="Meaning">A user always sees their own update, even if others see it later.</td></tr>
+      <tr><td data-label="Model">Causal Consistency</td><td data-label="Meaning">If B happened because of A, everyone sees A before B.</td></tr>
     </tbody>
   </table>
   <p><strong>Example of eventual consistency:</strong> You post a photo. Your friend in another country sees it after a few seconds. That is acceptable.</p>
@@ -108,9 +110,9 @@
   <table>
     <thead><tr><th>ACID</th><th>BASE</th></tr></thead>
     <tbody>
-      <tr><td>Atomic, Consistent, Isolated, Durable</td><td>Basically Available, Soft state, Eventually consistent</td></tr>
-      <tr><td>Strong guarantees</td><td>Relaxed guarantees for scale</td></tr>
-      <tr><td>Typical for SQL</td><td>Typical for many <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a> systems</td></tr>
+      <tr><td data-label="ACID">Atomic, Consistent, Isolated, Durable</td><td data-label="BASE">Basically Available, Soft state, Eventually consistent</td></tr>
+      <tr><td data-label="ACID">Strong guarantees</td><td data-label="BASE">Relaxed guarantees for scale</td></tr>
+      <tr><td data-label="ACID">Typical for SQL</td><td data-label="BASE">Typical for many <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a> systems</td></tr>
     </tbody>
   </table>
 
@@ -144,7 +146,7 @@
   <table>
     <thead><tr><th>What the bank sacrifices</th><th>What the bank protects</th></tr></thead>
     <tbody>
-      <tr><td>Availability for some customers during the failure</td><td>Correct balance, no double spending, trust, and legal compliance</td></tr>
+      <tr><td data-label="What the bank sacrifices">Availability for some customers during the failure</td><td data-label="What the bank protects">Correct balance, no double spending, trust, and legal compliance</td></tr>
     </tbody>
   </table>
   <p><strong>How it is built:</strong></p>
@@ -194,13 +196,13 @@
   <table>
     <thead><tr><th>Feature</th><th>Choice</th><th>Reason</th></tr></thead>
     <tbody>
-      <tr><td>Bank balance, money transfer, UPI payment</td><td>CP</td><td>Wrong balance means real money loss.</td></tr>
-      <tr><td>Last seat / last item in stock</td><td>CP</td><td>Two people must not get the same seat or item.</td></tr>
-      <tr><td>Shopping cart, wish list</td><td>AP</td><td>Never lose a sale. Merge later.</td></tr>
-      <tr><td>Product catalog and reviews</td><td>AP</td><td>A review appearing 5 seconds late is fine.</td></tr>
-      <tr><td>Social feed, likes, follower count, views</td><td>AP</td><td>Slightly old numbers are harmless.</td></tr>
-      <tr><td>WhatsApp "last seen" and online status</td><td>AP</td><td>Approximate information is fine.</td></tr>
-      <tr><td>Checkout payment on the same e-commerce site</td><td>CP</td><td>Same website, different feature, different choice.</td></tr>
+      <tr><td data-label="Feature">Bank balance, money transfer, UPI payment</td><td data-label="Choice">CP</td><td data-label="Reason">Wrong balance means real money loss.</td></tr>
+      <tr><td data-label="Feature">Last seat / last item in stock</td><td data-label="Choice">CP</td><td data-label="Reason">Two people must not get the same seat or item.</td></tr>
+      <tr><td data-label="Feature">Shopping cart, wish list</td><td data-label="Choice">AP</td><td data-label="Reason">Never lose a sale. Merge later.</td></tr>
+      <tr><td data-label="Feature">Product catalog and reviews</td><td data-label="Choice">AP</td><td data-label="Reason">A review appearing 5 seconds late is fine.</td></tr>
+      <tr><td data-label="Feature">Social feed, likes, follower count, views</td><td data-label="Choice">AP</td><td data-label="Reason">Slightly old numbers are harmless.</td></tr>
+      <tr><td data-label="Feature">WhatsApp "last seen" and online status</td><td data-label="Choice">AP</td><td data-label="Reason">Approximate information is fine.</td></tr>
+      <tr><td data-label="Feature">Checkout payment on the same e-commerce site</td><td data-label="Choice">CP</td><td data-label="Reason">Same website, different feature, different choice.</td></tr>
     </tbody>
   </table>
   <p>A single application mixes both. The cart is AP, but the payment step is CP.</p>

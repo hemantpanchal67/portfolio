@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SQL and Data – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_entity_framework_core.html">&larr; Entity Framework Core</a> &nbsp;|&nbsp; <a href="dotnet_concurrency_and_performance.html">Concurrency and Performance &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="dotnet_entity_framework_core.html">&larr; Entity Framework Core</a> &nbsp;|&nbsp; <a href="dotnet_concurrency_and_performance.html">Concurrency and Performance &rarr;</a></nav>
   <h1>SQL and Data – Notes</h1>
   <p>Relational database topics that .NET developers are asked about. Examples use SQL Server syntax, and the ideas apply to other databases too.</p>
 
@@ -70,12 +72,12 @@ CREATE NONCLUSTERED INDEX IX_Orders_Customer_Date
   <table>
     <thead><tr><th>Join</th><th>Result</th></tr></thead>
     <tbody>
-      <tr><td><code>INNER JOIN</code></td><td>Only rows that match in both tables. Customers with no orders are not shown.</td></tr>
-      <tr><td><code>LEFT JOIN</code></td><td>All rows of the left table (Customers), and matching rows of the right (Orders). Customers without orders get NULL.</td></tr>
-      <tr><td><code>RIGHT JOIN</code></td><td>The opposite of LEFT JOIN. Rarely used, because we can swap the tables.</td></tr>
-      <tr><td><code>FULL OUTER JOIN</code></td><td>All rows from both tables, matched where possible.</td></tr>
-      <tr><td><code>CROSS JOIN</code></td><td>Every row with every row (cartesian product). Example: all sizes x all colours.</td></tr>
-      <tr><td>Self join</td><td>A table joined to itself, for example Employee and Manager in the same table.</td></tr>
+      <tr><td data-label="Join"><code>INNER JOIN</code></td><td data-label="Result">Only rows that match in both tables. Customers with no orders are not shown.</td></tr>
+      <tr><td data-label="Join"><code>LEFT JOIN</code></td><td data-label="Result">All rows of the left table (Customers), and matching rows of the right (Orders). Customers without orders get NULL.</td></tr>
+      <tr><td data-label="Join"><code>RIGHT JOIN</code></td><td data-label="Result">The opposite of LEFT JOIN. Rarely used, because we can swap the tables.</td></tr>
+      <tr><td data-label="Join"><code>FULL OUTER JOIN</code></td><td data-label="Result">All rows from both tables, matched where possible.</td></tr>
+      <tr><td data-label="Join"><code>CROSS JOIN</code></td><td data-label="Result">Every row with every row (cartesian product). Example: all sizes x all colours.</td></tr>
+      <tr><td data-label="Join">Self join</td><td data-label="Result">A table joined to itself, for example Employee and Manager in the same table.</td></tr>
     </tbody>
   </table>
   <pre><code>-- customers who have never ordered
@@ -96,10 +98,10 @@ WHERE o.Id IS NULL;</code></pre>
   <table>
     <thead><tr><th>Normalized</th><th>Denormalized</th></tr></thead>
     <tbody>
-      <tr><td>No duplicate data, easy and consistent updates</td><td>Duplicate data on purpose, for fast reads</td></tr>
-      <tr><td>Reads need JOINs</td><td>Fewer or no JOINs</td></tr>
-      <tr><td>Best for transactional systems (OLTP)</td><td>Best for reporting, data warehouses, read-heavy views, <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a></td></tr>
-      <tr><td>Example: Orders has CustomerId</td><td>Example: Orders also stores CustomerName and a precomputed Total</td></tr>
+      <tr><td data-label="Normalized">No duplicate data, easy and consistent updates</td><td data-label="Denormalized">Duplicate data on purpose, for fast reads</td></tr>
+      <tr><td data-label="Normalized">Reads need JOINs</td><td data-label="Denormalized">Fewer or no JOINs</td></tr>
+      <tr><td data-label="Normalized">Best for transactional systems (OLTP)</td><td data-label="Denormalized">Best for reporting, data warehouses, read-heavy views, <a class="xref" href="databases_sql_vs_nosql.html#nosql-database-types">NoSQL</a></td></tr>
+      <tr><td data-label="Normalized">Example: Orders has CustomerId</td><td data-label="Denormalized">Example: Orders also stores CustomerName and a precomputed Total</td></tr>
     </tbody>
   </table>
   <p>Start normalized. Denormalize only a proven slow read, and keep the copies in sync (trigger, application code or a scheduled job).</p>
@@ -108,12 +110,12 @@ WHERE o.Id IS NULL;</code></pre>
   <table>
     <thead><tr><th>Stored Procedure</th><th>ORM (EF Core)</th></tr></thead>
     <tbody>
-      <tr><td>SQL code stored and run in the database</td><td>LINQ in C#, translated to SQL at run time</td></tr>
-      <tr><td>Full control of the SQL, easy to tune; good for complex reports and bulk work</td><td>Very productive for normal CRUD; strongly typed; migrations; fewer lines of code</td></tr>
-      <tr><td>Execution plan is <a class="xref" href="caching.html#about-caching">cached</a> and reused (ORMs with parameterized queries also get plan caching)</td><td>Generated SQL may be less efficient in complex cases</td></tr>
-      <tr><td>Permission can be given only to the procedure, not to tables</td><td>Needs table permissions</td></tr>
-      <tr><td>Business logic splits between app and database; harder to test, debug and version</td><td>Logic stays in C#, so it is easy to unit-test and version in Git</td></tr>
-      <tr><td>Changing a procedure changes behaviour without redeploying the app, but may break it silently</td><td>Schema and code are checked together at compile time and by migrations</td></tr>
+      <tr><td data-label="Stored Procedure">SQL code stored and run in the database</td><td data-label="ORM (EF Core)">LINQ in C#, translated to SQL at run time</td></tr>
+      <tr><td data-label="Stored Procedure">Full control of the SQL, easy to tune; good for complex reports and bulk work</td><td data-label="ORM (EF Core)">Very productive for normal CRUD; strongly typed; migrations; fewer lines of code</td></tr>
+      <tr><td data-label="Stored Procedure">Execution plan is <a class="xref" href="caching.html#about-caching">cached</a> and reused (ORMs with parameterized queries also get plan caching)</td><td data-label="ORM (EF Core)">Generated SQL may be less efficient in complex cases</td></tr>
+      <tr><td data-label="Stored Procedure">Permission can be given only to the procedure, not to tables</td><td data-label="ORM (EF Core)">Needs table permissions</td></tr>
+      <tr><td data-label="Stored Procedure">Business logic splits between app and database; harder to test, debug and version</td><td data-label="ORM (EF Core)">Logic stays in C#, so it is easy to unit-test and version in Git</td></tr>
+      <tr><td data-label="Stored Procedure">Changing a procedure changes behaviour without redeploying the app, but may break it silently</td><td data-label="ORM (EF Core)">Schema and code are checked together at compile time and by migrations</td></tr>
     </tbody>
   </table>
   <ol>
@@ -138,11 +140,11 @@ WHERE o.Id IS NULL;</code></pre>
   <table>
     <thead><tr><th>Isolation level</th><th>Dirty read</th><th>Non-repeatable read</th><th>Phantom</th><th>Note</th></tr></thead>
     <tbody>
-      <tr><td>Read Uncommitted</td><td>Possible</td><td>Possible</td><td>Possible</td><td><code>NOLOCK</code> hint behaves like this. Avoid it for important data.</td></tr>
-      <tr><td>Read Committed (SQL Server default)</td><td>No</td><td>Possible</td><td>Possible</td><td>Readers wait for writers (blocking), unless RCSI is enabled.</td></tr>
-      <tr><td>Repeatable Read</td><td>No</td><td>No</td><td>Possible</td><td>Holds read locks until the end of the transaction.</td></tr>
-      <tr><td>Serializable</td><td>No</td><td>No</td><td>No</td><td>Strongest, most blocking. Like running one after another.</td></tr>
-      <tr><td>Snapshot / Read Committed Snapshot (RCSI)</td><td>No</td><td>No (Snapshot)</td><td>No (Snapshot)</td><td>Uses row versions in tempdb. Readers do not block writers and writers do not block readers.</td></tr>
+      <tr><td data-label="Isolation level">Read Uncommitted</td><td data-label="Dirty read">Possible</td><td data-label="Non-repeatable read">Possible</td><td data-label="Phantom">Possible</td><td data-label="Note"><code>NOLOCK</code> hint behaves like this. Avoid it for important data.</td></tr>
+      <tr><td data-label="Isolation level">Read Committed (SQL Server default)</td><td data-label="Dirty read">No</td><td data-label="Non-repeatable read">Possible</td><td data-label="Phantom">Possible</td><td data-label="Note">Readers wait for writers (blocking), unless RCSI is enabled.</td></tr>
+      <tr><td data-label="Isolation level">Repeatable Read</td><td data-label="Dirty read">No</td><td data-label="Non-repeatable read">No</td><td data-label="Phantom">Possible</td><td data-label="Note">Holds read locks until the end of the transaction.</td></tr>
+      <tr><td data-label="Isolation level">Serializable</td><td data-label="Dirty read">No</td><td data-label="Non-repeatable read">No</td><td data-label="Phantom">No</td><td data-label="Note">Strongest, most blocking. Like running one after another.</td></tr>
+      <tr><td data-label="Isolation level">Snapshot / Read Committed Snapshot (RCSI)</td><td data-label="Dirty read">No</td><td data-label="Non-repeatable read">No (Snapshot)</td><td data-label="Phantom">No (Snapshot)</td><td data-label="Note">Uses row versions in tempdb. Readers do not block writers and writers do not block readers.</td></tr>
     </tbody>
   </table>
   <pre><code>SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
@@ -198,10 +200,10 @@ UPDATE Accounts SET ... WHERE Id = 2;  -- waits   UPDATE Accounts SET ... WHERE 
   <table>
     <thead><tr><th>Scenario</th><th>Choice</th><th>Reason</th></tr></thead>
     <tbody>
-      <tr><td>Normal order entry screens</td><td>Read Committed with RCSI</td><td>No dirty reads, little blocking.</td></tr>
-      <tr><td>Month-end report on a busy system</td><td>Snapshot</td><td>Consistent view, does not block writers.</td></tr>
-      <tr><td>Check "seat not booked" then insert booking</td><td>Unique constraint, or Serializable / UPDLOCK</td><td>Prevent two people from taking the same seat (phantom problem).</td></tr>
-      <tr><td>Quick approximate dashboard count</td><td>Read Uncommitted (NOLOCK), knowingly</td><td>Speed is more important than exactness.</td></tr>
+      <tr><td data-label="Scenario">Normal order entry screens</td><td data-label="Choice">Read Committed with RCSI</td><td data-label="Reason">No dirty reads, little blocking.</td></tr>
+      <tr><td data-label="Scenario">Month-end report on a busy system</td><td data-label="Choice">Snapshot</td><td data-label="Reason">Consistent view, does not block writers.</td></tr>
+      <tr><td data-label="Scenario">Check "seat not booked" then insert booking</td><td data-label="Choice">Unique constraint, or Serializable / UPDLOCK</td><td data-label="Reason">Prevent two people from taking the same seat (phantom problem).</td></tr>
+      <tr><td data-label="Scenario">Quick approximate dashboard count</td><td data-label="Choice">Read Uncommitted (NOLOCK), knowingly</td><td data-label="Reason">Speed is more important than exactness.</td></tr>
     </tbody>
   </table>
   <p><strong>Example 4 – Normalize or not?</strong></p>

@@ -3,15 +3,12 @@
    Everything below is inside a (max-width: 820px) query, so desktop stays unchanged.
    Works with all four themes through the --m-* variables. */
 
+/* The colour variables (--m-bg, --m-surface, --m-border, --m-text, --m-muted, --m-accent, --m-on-accent, --m-bar)
+   are defined per theme in notes-themes.css. */
 :root {
-  --m-bg: #ffffff; --m-surface: #f6f8fb; --m-border: #d9dee6; --m-text: #222222;
-  --m-muted: #5b6573; --m-accent: #0b57d0; --m-on-accent: #ffffff; --m-bar: rgba(255, 255, 255, .94);
   --m-pad-l: calc(16px + env(safe-area-inset-left, 0px));
   --m-pad-r: calc(16px + env(safe-area-inset-right, 0px));
 }
-html[data-theme="paper"]    { --m-bg: #faf5ea; --m-surface: #f2e9d4; --m-border: #dccfae; --m-text: #3a3126; --m-muted: #6b5d44; --m-accent: #8a4a0c; --m-bar: rgba(250, 245, 234, .94); }
-html[data-theme="ocean"]    { --m-bg: #f2f8fd; --m-surface: #e6f2fb; --m-border: #c5dbeb; --m-text: #1b2a38; --m-muted: #4a6378; --m-accent: #0a6bb0; --m-bar: rgba(242, 248, 253, .94); }
-html[data-theme="midnight"] { --m-bg: #13161b; --m-surface: #1b2029; --m-border: #323a48; --m-text: #d5dbe4; --m-muted: #9aa6b6; --m-accent: #7fb3ff; --m-on-accent: #0b1220; --m-bar: rgba(19, 22, 27, .94); }
 
 /* ---- elements created by notes-mobile.js: hidden on desktop ---- */
 .m-head, .m-bar, .m-sheet, .m-backdrop, .m-progress, .m-chips, .m-search-wrap, .m-empty, .m-fig-hint, .sec-toggle { display: none; }
@@ -53,8 +50,10 @@ html[data-theme="midnight"] { --m-bg: #13161b; --m-surface: #1b2029; --m-border:
   }
   .m-home { display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 12px; font-size: 22px; text-decoration: none; color: var(--m-accent); }
   .m-title { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--m-text); }
-  .m-head .theme-box { float: none; margin: 0; font-size: 0; }
-  .m-head .theme-box select { font-size: 14px; min-height: 40px; max-width: 158px; padding: 0 6px; border-radius: 10px; }
+  .m-head .theme-box { float: none; margin: 0; }
+  .m-head .settings-btn { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
+  .m-head .settings-btn .gear { font-size: 22px; }
+  .m-head .settings-btn .lbl { display: none; }
 
   /* ---- bottom action bar ---- */
   .m-bar {

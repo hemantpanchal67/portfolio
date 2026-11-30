@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Load Balancing and Proxies – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="cdn_and_networking.html">&larr; CDN and Networking Basics</a> &nbsp;|&nbsp; <a href="caching.html">Caching &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="cdn_and_networking.html">&larr; CDN and Networking Basics</a> &nbsp;|&nbsp; <a href="caching.html">Caching &rarr;</a></nav>
   <h1>Load Balancing and Proxies – Notes</h1>
 
   <h2 id="about-load-balancer">1. About Load Balancer<a class="anchor" href="#about-load-balancer" aria-label="Link to this section">#</a></h2>
@@ -53,12 +55,12 @@
   <table>
     <thead><tr><th>Algorithm</th><th>How it works</th><th>Good for</th></tr></thead>
     <tbody>
-      <tr><td>Round Robin</td><td>Sends requests one by one to each server in order</td><td>Servers with equal power and similar requests</td></tr>
-      <tr><td>Weighted Round Robin</td><td>Stronger server gets more requests</td><td>Servers with different capacity</td></tr>
-      <tr><td>Least Connections</td><td>Sends to the server with the fewest active connections</td><td>Long-running requests</td></tr>
-      <tr><td>Least Response Time</td><td>Sends to the fastest responding server</td><td>Performance-sensitive systems</td></tr>
-      <tr><td>IP Hash</td><td>Same client IP always goes to the same server</td><td>Simple sticky behaviour</td></tr>
-      <tr><td><a class="xref" href="consistent_hashing.html#what-is-consistent-hashing">Consistent Hashing</a></td><td>Hash of key decides the server; few keys move when servers change</td><td><a class="xref" href="caching.html#about-caching">Caches</a> and <a class="xref" href="sharding_and_replication.html#sharding">sharded</a> systems</td></tr>
+      <tr><td data-label="Algorithm">Round Robin</td><td data-label="How it works">Sends requests one by one to each server in order</td><td data-label="Good for">Servers with equal power and similar requests</td></tr>
+      <tr><td data-label="Algorithm">Weighted Round Robin</td><td data-label="How it works">Stronger server gets more requests</td><td data-label="Good for">Servers with different capacity</td></tr>
+      <tr><td data-label="Algorithm">Least Connections</td><td data-label="How it works">Sends to the server with the fewest active connections</td><td data-label="Good for">Long-running requests</td></tr>
+      <tr><td data-label="Algorithm">Least Response Time</td><td data-label="How it works">Sends to the fastest responding server</td><td data-label="Good for">Performance-sensitive systems</td></tr>
+      <tr><td data-label="Algorithm">IP Hash</td><td data-label="How it works">Same client IP always goes to the same server</td><td data-label="Good for">Simple sticky behaviour</td></tr>
+      <tr><td data-label="Algorithm"><a class="xref" href="consistent_hashing.html#what-is-consistent-hashing">Consistent Hashing</a></td><td data-label="How it works">Hash of key decides the server; few keys move when servers change</td><td data-label="Good for"><a class="xref" href="caching.html#about-caching">Caches</a> and <a class="xref" href="sharding_and_replication.html#sharding">sharded</a> systems</td></tr>
     </tbody>
   </table>
 
@@ -92,10 +94,10 @@
   <table>
     <thead><tr><th>Forward Proxy</th><th>Reverse Proxy</th></tr></thead>
     <tbody>
-      <tr><td>Sits in front of clients</td><td>Sits in front of servers</td></tr>
-      <tr><td>Hides client identity from the internet</td><td>Hides server details from the client</td></tr>
-      <tr><td>Example: company proxy to control internet access</td><td>Example: Nginx, YARP, Azure Application Gateway</td></tr>
-      <tr><td>Used for filtering and anonymity</td><td>Used for load balancing, SSL, caching, security</td></tr>
+      <tr><td data-label="Forward Proxy">Sits in front of clients</td><td data-label="Reverse Proxy">Sits in front of servers</td></tr>
+      <tr><td data-label="Forward Proxy">Hides client identity from the internet</td><td data-label="Reverse Proxy">Hides server details from the client</td></tr>
+      <tr><td data-label="Forward Proxy">Example: company proxy to control internet access</td><td data-label="Reverse Proxy">Example: Nginx, YARP, Azure Application Gateway</td></tr>
+      <tr><td data-label="Forward Proxy">Used for filtering and anonymity</td><td data-label="Reverse Proxy">Used for load balancing, SSL, caching, security</td></tr>
     </tbody>
   </table>
   <ol>
@@ -134,10 +136,10 @@
   <table>
     <thead><tr><th>URL path</th><th>Goes to</th></tr></thead>
     <tbody>
-      <tr><td><code>/search/*</code></td><td>Search Service (many instances, read heavy)</td></tr>
-      <tr><td><code>/cart/*</code></td><td>Cart Service</td></tr>
-      <tr><td><code>/checkout/*</code></td><td>Order and Payment Service (few, protected instances)</td></tr>
-      <tr><td><code>/images/*</code></td><td><a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a> / <a class="xref" href="storage_systems.html#object-storage-basics">Blob storage</a>, not our servers</td></tr>
+      <tr><td data-label="URL path"><code>/search/*</code></td><td data-label="Goes to">Search Service (many instances, read heavy)</td></tr>
+      <tr><td data-label="URL path"><code>/cart/*</code></td><td data-label="Goes to">Cart Service</td></tr>
+      <tr><td data-label="URL path"><code>/checkout/*</code></td><td data-label="Goes to">Order and Payment Service (few, protected instances)</td></tr>
+      <tr><td data-label="URL path"><code>/images/*</code></td><td data-label="Goes to"><a class="xref" href="cdn_and_networking.html#cdn-content-delivery-network">CDN</a> / <a class="xref" href="storage_systems.html#object-storage-basics">Blob storage</a>, not our servers</td></tr>
     </tbody>
   </table>
   <p>One public address, but each path goes to a different group of servers that can be scaled separately.</p>

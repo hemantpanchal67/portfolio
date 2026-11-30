@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Back-of-the-Envelope Estimation – Notes</title>
   <style>
     body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
@@ -33,9 +33,11 @@
   </style>
   <link rel="stylesheet" href="notes-themes.css">
   <script src="notes-theme.js"></script>
+  <link rel="stylesheet" href="notes-mobile.css">
+  <script src="notes-mobile.js" defer></script>
 </head>
-<body>
-  <nav class="topnav"><span class="theme-box"><label>Theme: <select id="theme-select" aria-label="Choose theme"><option value="classic">Classic (default)</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></label></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="system_design_interview_approach.html">&larr; Interview Approach</a> &nbsp;|&nbsp; <a href="scalability.html">Scalability &rarr;</a></nav>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style"><span class="gear" aria-hidden="true">&#9881;</span><span class="lbl">Settings</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="system_design_interview_approach.html">&larr; Interview Approach</a> &nbsp;|&nbsp; <a href="scalability.html">Scalability &rarr;</a></nav>
   <h1>Back-of-the-Envelope Estimation – Notes</h1>
 
   <h2 id="about-estimation">1. About Estimation<a class="anchor" href="#about-estimation" aria-label="Link to this section">#</a></h2>
@@ -50,11 +52,11 @@
   <table>
     <thead><tr><th>Unit</th><th>Approx. value</th></tr></thead>
     <tbody>
-      <tr><td>1 KB</td><td>1,000 bytes (10<sup>3</sup>)</td></tr>
-      <tr><td>1 MB</td><td>1 million bytes (10<sup>6</sup>)</td></tr>
-      <tr><td>1 GB</td><td>1 billion bytes (10<sup>9</sup>)</td></tr>
-      <tr><td>1 TB</td><td>10<sup>12</sup> bytes</td></tr>
-      <tr><td>1 PB</td><td>10<sup>15</sup> bytes</td></tr>
+      <tr><td data-label="Unit">1 KB</td><td data-label="Approx. value">1,000 bytes (10<sup>3</sup>)</td></tr>
+      <tr><td data-label="Unit">1 MB</td><td data-label="Approx. value">1 million bytes (10<sup>6</sup>)</td></tr>
+      <tr><td data-label="Unit">1 GB</td><td data-label="Approx. value">1 billion bytes (10<sup>9</sup>)</td></tr>
+      <tr><td data-label="Unit">1 TB</td><td data-label="Approx. value">10<sup>12</sup> bytes</td></tr>
+      <tr><td data-label="Unit">1 PB</td><td data-label="Approx. value">10<sup>15</sup> bytes</td></tr>
     </tbody>
   </table>
 
@@ -62,12 +64,12 @@
   <table>
     <thead><tr><th>Item</th><th>Value</th></tr></thead>
     <tbody>
-      <tr><td>Seconds in a day</td><td>About 86,400 (round to 100,000)</td></tr>
-      <tr><td>Seconds in a month</td><td>About 2.5 million</td></tr>
-      <tr><td>1 million requests per day</td><td>About 12 requests per second</td></tr>
-      <tr><td>1 billion requests per day</td><td>About 12,000 requests per second</td></tr>
-      <tr><td>Peak traffic</td><td>Usually 2x to 5x of average</td></tr>
-      <tr><td>Read : Write ratio</td><td>Often 10:1 or 100:1 for read-heavy apps</td></tr>
+      <tr><td data-label="Item">Seconds in a day</td><td data-label="Value">About 86,400 (round to 100,000)</td></tr>
+      <tr><td data-label="Item">Seconds in a month</td><td data-label="Value">About 2.5 million</td></tr>
+      <tr><td data-label="Item">1 million requests per day</td><td data-label="Value">About 12 requests per second</td></tr>
+      <tr><td data-label="Item">1 billion requests per day</td><td data-label="Value">About 12,000 requests per second</td></tr>
+      <tr><td data-label="Item">Peak traffic</td><td data-label="Value">Usually 2x to 5x of average</td></tr>
+      <tr><td data-label="Item">Read : Write ratio</td><td data-label="Value">Often 10:1 or 100:1 for read-heavy apps</td></tr>
     </tbody>
   </table>
 
@@ -75,12 +77,12 @@
   <table>
     <thead><tr><th>Operation</th><th>Time</th></tr></thead>
     <tbody>
-      <tr><td>Read from memory (RAM)</td><td>About 100 nanoseconds</td></tr>
-      <tr><td>Read 1 MB from memory</td><td>About 0.25 ms</td></tr>
-      <tr><td>Read from SSD</td><td>About 0.1 ms</td></tr>
-      <tr><td>Network round trip in same data center</td><td>About 0.5 ms</td></tr>
-      <tr><td>Disk seek (HDD)</td><td>About 10 ms</td></tr>
-      <tr><td>Round trip between continents</td><td>About 150 ms</td></tr>
+      <tr><td data-label="Operation">Read from memory (RAM)</td><td data-label="Time">About 100 nanoseconds</td></tr>
+      <tr><td data-label="Operation">Read 1 MB from memory</td><td data-label="Time">About 0.25 ms</td></tr>
+      <tr><td data-label="Operation">Read from SSD</td><td data-label="Time">About 0.1 ms</td></tr>
+      <tr><td data-label="Operation">Network round trip in same data center</td><td data-label="Time">About 0.5 ms</td></tr>
+      <tr><td data-label="Operation">Disk seek (HDD)</td><td data-label="Time">About 10 ms</td></tr>
+      <tr><td data-label="Operation">Round trip between continents</td><td data-label="Time">About 150 ms</td></tr>
     </tbody>
   </table>
   <ol>
