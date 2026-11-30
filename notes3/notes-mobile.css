@@ -53,7 +53,6 @@
   .m-head .theme-box { float: none; margin: 0; }
   .m-head .settings-btn { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
   .m-head .settings-btn .gear { font-size: 22px; }
-  .m-head .settings-btn .lbl { display: none; }
 
   /* ---- bottom action bar ---- */
   .m-bar {
@@ -72,7 +71,7 @@
   .m-bar [aria-disabled="true"] { opacity: .4; pointer-events: none; }
 
   /* ---- sections sheet ---- */
-  .m-backdrop { display: block; position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .m-backdrop { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
   .m-backdrop.open { opacity: 1; pointer-events: auto; }
   .m-sheet {
     display: flex; flex-direction: column; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1001; max-height: 80vh;
@@ -119,7 +118,7 @@
   body.m-ui .m-fig-hint { display: block; padding: 4px var(--m-pad-r) 0 var(--m-pad-l); font-size: 12px; color: var(--m-muted); }
 
   /* ---- lightbox for diagrams ---- */
-  .m-lightbox.open { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 1300; background: #0b0d10; }
+  .m-lightbox.open { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1300; background: #0b0d10; }
   .m-lightbox .lb-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; color: #fff; font-size: 14px; }
   .m-lightbox button { min-width: 48px; min-height: 48px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 12px; background: transparent; color: #fff; font-size: 18px; }
   .m-lightbox .lb-scroll { flex: 1; display: flex; overflow: auto; -webkit-overflow-scrolling: touch; padding-bottom: env(safe-area-inset-bottom, 0px); }

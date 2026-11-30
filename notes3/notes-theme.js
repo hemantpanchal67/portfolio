@@ -43,7 +43,8 @@
   }
 
   var root = document.documentElement;
-  var theme = find(THEMES, read(THEME_KEY, 'classic')) ? read(THEME_KEY, 'classic') : 'classic';
+  root.classList.add('js');                 // the CSS shows the Settings button only when this script runs
+  var theme =find(THEMES, read(THEME_KEY, 'classic')) ? read(THEME_KEY, 'classic') : 'classic';
   var font = find(FONTS, read(FONT_KEY, 'default')) ? read(FONT_KEY, 'default') : 'default';
   root.setAttribute('data-theme', theme);
   root.setAttribute('data-font', font);
@@ -88,7 +89,7 @@
     var head = el('div', 'st-head');
     var back = el('button', 'st-back', '&#8249; Settings');
     back.type = 'button';
-    back.hidden = true;
+    back.className += ' is-hidden';        // keeps its place in the header grid (the title stays centred)
     var title = el('div', 'st-title');
     title.id = 'st-title';
     title.textContent = 'Settings';
@@ -196,7 +197,7 @@
       view = v;
       panel.setAttribute('data-view', v);
       title.textContent = titles[v];
-      back.hidden = v === 'root';
+      back.classList.toggle('is-hidden', v === 'root');
       bodyBox.scrollTop = 0;
       if (!noFocus) {
         var target = null;

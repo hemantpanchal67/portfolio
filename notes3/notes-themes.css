@@ -25,15 +25,17 @@ div.followup p { margin: 6px 0; }
 p.closing { margin-top: 10px; }
 
 /* ---- settings button (in the page nav, or in the mobile header) ---- */
-.theme-box { float: right; font-size: 13px; margin-left: 12px; }
+.theme-box { float: right; margin-left: 12px; }
+html:not(.js) .theme-box { display: none; }      /* no script, no settings: do not show a button that cannot work */
 .settings-btn {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; font: inherit; font-size: 13px;
-  color: var(--m-text); background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 10px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; margin: 0;
+  color: var(--m-text); background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 12px; cursor: pointer;
+  -webkit-appearance: none; appearance: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   transition: transform .15s, box-shadow .15s;
 }
-.settings-btn:active { transform: scale(.97); }
+.settings-btn:active { transform: scale(.94); }
 .settings-btn:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
-.settings-btn .gear { font-size: 15px; line-height: 1; }
+.settings-btn .gear { font-size: 20px; line-height: 1; }
 
 /* =====================  PAPER  (warm, easy on the eyes)  ===================== */
 html[data-theme="paper"] {
@@ -173,7 +175,7 @@ html[data-theme="ios"] .settings-btn:hover { box-shadow: var(--ios-shadow); }
 }
 
 /* =====================  SETTINGS FLYOUT  (Settings > Theme, Settings > Font style)  ===================== */
-.st-backdrop { position: fixed; inset: 0; z-index: 2000; background: rgba(0, 0, 0, .35); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.st-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2000; background: rgba(0, 0, 0, .35); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .st-backdrop.open { opacity: 1; pointer-events: auto; }
 .st-panel {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 2001; width: min(390px, 100vw); display: flex; flex-direction: column;
@@ -186,7 +188,7 @@ html[data-theme="ios"] .settings-btn:hover { box-shadow: var(--ios-shadow); }
 .st-head button { min-height: 44px; padding: 0 8px; font: inherit; font-size: 16px; color: var(--m-accent); background: transparent; border: 0; border-radius: 10px; cursor: pointer; }
 .st-head button:focus-visible, .st-row:focus-visible, .st-reset:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
 .st-back { justify-self: start; }
-.st-back[hidden] { visibility: hidden; display: block; }
+.st-back.is-hidden { visibility: hidden; }
 .st-close { justify-self: end; font-weight: 600; }
 .st-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; }
 .st-view { display: none; animation: st-in .18s ease; }

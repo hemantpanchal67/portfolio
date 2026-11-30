@@ -36,9 +36,25 @@
   }
   head.appendChild(el('span', 'm-title'));
   head.lastChild.textContent = pageTitle;
-  var themeBox = document.querySelector('.theme-box');
-  if (themeBox) head.appendChild(themeBox);          // keeps its listeners, only moves
   body.insertBefore(head, body.firstChild);
+
+  // The Settings button lives in the page nav on wide screens and in the sticky header on phones.
+  // Moving the same element keeps its click handler. It follows the screen size (rotate, resize).
+  var themeBox = document.querySelector('.theme-box');
+  var boxParent = themeBox ? themeBox.parentNode : null;
+  var boxNext = themeBox ? themeBox.nextSibling : null;
+  function placeSettings() {
+    if (!themeBox) return;
+    if (mq.matches) {
+      if (themeBox.parentNode !== head) head.appendChild(themeBox);
+    } else if (themeBox.parentNode === head) {
+      if (boxNext && boxNext.parentNode === boxParent) boxParent.insertBefore(themeBox, boxNext);
+      else boxParent.insertBefore(themeBox, boxParent.firstChild);
+    }
+  }
+  placeSettings();
+  if (mq.addEventListener) mq.addEventListener('change', placeSettings);
+  else if (mq.addListener) mq.addListener(placeSettings);
 
   var progress = el('div', 'm-progress');
   body.appendChild(progress);
