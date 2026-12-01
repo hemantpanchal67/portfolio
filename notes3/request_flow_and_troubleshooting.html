@@ -37,7 +37,7 @@
   <script src="notes-mobile.js?v=21493919" defer></script>
 </head>
 <body class="m-ui">
-  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style" title="Settings"><span class="gear" aria-hidden="true">&#9881;</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">&larr; Observability and Monitoring</a> &nbsp;|&nbsp; <a href="storage_systems.html">Storage Systems &rarr;</a></nav>
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style" title="Settings"><span class="gear" aria-hidden="true">&#9881;</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">&larr; Observability and Monitoring</a> &nbsp;|&nbsp; <a href="logging_serilog_elk.html">Logging, Serilog and ELK &rarr;</a></nav>
   <h1>Request Flow, Tracing and Troubleshooting – Notes</h1>
   <p>Follow one request from the user's phone to the database and back, see it with <a class="xref" href="observability_and_monitoring.html#distributed-tracing">distributed tracing</a>, and find the cause when something goes wrong.</p>
 
@@ -201,6 +201,6 @@ dependencies
 
   <hr>
   <p><strong>Important interview point:</strong> use metrics to detect, traces to locate and logs to explain, all joined by one trace id. Troubleshoot in a fixed order: scope, recent changes, dashboards, one failing trace, the failing hop, its logs, its dependency. Mitigate first, then find the root cause.</p>
-  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">&larr; Observability and Monitoring</a> &nbsp;|&nbsp; <a href="storage_systems.html">Storage Systems &rarr;</a></nav>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="observability_and_monitoring.html">&larr; Observability and Monitoring</a> &nbsp;|&nbsp; <a href="logging_serilog_elk.html">Logging, Serilog and ELK &rarr;</a></nav>
 </body>
 </html>

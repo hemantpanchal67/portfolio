@@ -145,7 +145,7 @@ docker run -p 8080:8080 -e ConnectionStrings__Default="Server=db;..." shop-api:1
 
   <h2 id="serilog-and-opentelemetry">4. Serilog and OpenTelemetry<a class="anchor" href="#serilog-and-opentelemetry" aria-label="Link to this section">#</a></h2>
   <ol>
-    <li><strong>Serilog</strong> is a popular structured logging library for .NET. It writes log events with named properties (not just text) to many <strong>sinks</strong>: Console, File, Seq, <a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a>, Application Insights.</li>
+    <li><strong><a class="xref" href="logging_serilog_elk.html#serilog">Serilog</a></strong> is a popular <a class="xref" href="logging_serilog_elk.html#logging-in-net-ilogger">structured logging</a> library for .NET. It writes log events with named properties (not just text) to many <strong>sinks</strong>: Console, File, Seq, <a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a>, Application Insights.</li>
     <li>Use message templates: <code>Log.Information("Order {OrderId} placed for {Total}", id, total)</code>. <code>OrderId</code> and <code>Total</code> become searchable fields.</li>
     <li><strong>Enrichers</strong> add common properties to all logs: machine name, environment, <a class="xref" href="observability_and_monitoring.html#logging">correlation id</a>, user id. <code>LogContext.PushProperty</code> adds temporary properties.</li>
     <li>Configure it in <code>appsettings.json</code> or code, set minimum levels per namespace, and mask or exclude sensitive data.</li>

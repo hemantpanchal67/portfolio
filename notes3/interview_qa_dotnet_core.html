@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Interview Q&amp;A – .NET Core Concepts – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    h3 { margin: 22px 0 8px; font-size: 1.12em; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css?v=b6869365">
+  <script src="notes-theme.js?v=c4b5487d"></script>
+  <link rel="stylesheet" href="notes-mobile.css?v=f0e72df7">
+  <script src="notes-mobile.js?v=21493919" defer></script>
+</head>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style" title="Settings"><span class="gear" aria-hidden="true">&#9881;</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="solution_architectures.html">&larr; Solution Architecture Diagrams</a> &nbsp;|&nbsp; <a href="interview_qa_data_and_performance.html">Interview Q&amp;A: Data and Performance &rarr;</a></nav>
+  <h1>Interview Q&amp;A – .NET Core Concepts</h1>
+  <p>The questions that .NET interviewers ask again and again: <a class="xref" href="dotnet_aspnet_core.html#dependency-injection-lifetimes-and-captive-dependencies">dependency injection</a> lifetimes, <code>Task</code> and <code>ValueTask</code>, <code>ReadOnlySpan&lt;T&gt;</code>, async code, ASP.NET Core and C# language details. Answers are short and architect-style, with a lending platform as the example. Detailed notes are in the .NET notes.</p>
+
+  <h2 id="dependency-injection-scoped-transient-singleton">1. Dependency Injection (Scoped, Transient, Singleton)<a class="anchor" href="#dependency-injection-scoped-transient-singleton" aria-label="Link to this section">#</a></h2>
+
+  <h3>Q1. What is the difference between Transient, Scoped and Singleton services?</h3>
+  <p><strong>Answer:</strong> The lifetime tells the <a class="xref" href="docker_containers.html#about-containers">container</a> how long an instance lives and how often it creates a new one.</p>
+  <ol>
+    <li><strong>Transient:</strong> a new instance every time it is requested. Use it for light, <a class="xref" href="scalability.html#stateless-vs-stateful">stateless</a> helpers.</li>
+    <li><strong>Scoped:</strong> one instance per scope. In a web application a scope is one HTTP request, so everything in that request shares the same instance. Use it for <code>DbContext</code> and per-request data.</li>
+    <li><strong>Singleton:</strong> one instance for the whole application. Use it for <a class="xref" href="caching.html#about-caching">caches</a>, configuration and stateless services. It must be <a class="xref" href="dotnet_concurrency_and_performance.html#thread-safety-and-race-conditions">thread-safe</a>, because all requests share it.</li>
+    <li><strong>Disposal:</strong> the container disposes the disposable instances it created, at the end of their scope (or at application shutdown for singletons).</li>
+    <li><strong>Choosing:</strong> start with Scoped for anything that touches the database, Singleton for stateless and expensive-to-create objects, Transient for tiny objects.</li>
+  </ol>
+  <p><strong>For example:</strong> <code>LoanDbContext</code> is Scoped, <code>InterestRateCache</code> is Singleton (read-only rates, refreshed every 5 minutes), and <code>EmiCalculator</code> is Transient (pure calculation, no state).</p>
+  <pre><code>builder.Services.AddDbContext&lt;LoanDbContext&gt;(o =&gt; o.UseSqlServer(cs));          // Scoped
+builder.Services.AddSingleton&lt;IInterestRateCache, InterestRateCache&gt;();
+builder.Services.AddTransient&lt;IEmiCalculator, EmiCalculator&gt;();
+builder.Services.AddScoped&lt;ILoanService, LoanService&gt;();</code></pre>
+  <p class="closing"><strong>Transient is new each time, Scoped is one per request, Singleton is one per application, and a service may only depend on services with the same or a longer lifetime.</strong></p>
+  <div class="followup">
+    <p><strong>Follow-up:</strong> Two services in the same request both inject a Scoped <code>LoanDbContext</code>. Are they the same instance?</p>
+    <p><strong>Answer:</strong> Yes. Inside one scope the container returns the same Scoped instance to everyone. That is why a unit of work (several repositories sharing one <code>DbContext</code> and one transaction) works naturally with Scoped.</p>
+  </div>
+
+  <h3>Q2. What is a captive dependency and how do you fix it?</h3>
+  <p><strong>Answer:</strong> It is a long-lived service holding a shorter-lived one, so the short-lived one is "captured" and never released.</p>
+  <ol>
+    <li><strong>The problem:</strong> a Singleton that takes a Scoped service (such as a <code>DbContext</code>) in its constructor keeps one instance for the life of the application.</li>
+    <li><strong>The damage:</strong> <code>DbContext</code> is not thread-safe, so parallel requests break it. Its <a class="xref" href="dotnet_entity_framework_core.html#change-tracking">change tracker</a> grows, old data is returned, and the connection stays in use.</li>
+    <li><strong>Detection:</strong> the container validates this when <code>ValidateScopes</code> is on (the default in Development). Keep it on and add <code>ValidateOnBuild</code>.</li>
+    <li><strong>Fix 1:</strong> inject <code>IServiceScopeFactory</code> and create a scope for each unit of work.</li>
+    <li><strong>Fix 2:</strong> inject <code>IDbContextFactory&lt;T&gt;</code> and create short-lived contexts.</li>
+    <li><strong>Fix 3:</strong> change the lifetime, for example make the consumer Scoped if it does not need to be a Singleton.</li>
+  </ol>
+  <p><strong>For example:</strong> a Singleton <code>OverdueLoanScanner</code> needs <code>LoanDbContext</code>. It injects <code>IServiceScopeFactory</code>, creates a scope for each scan, resolves the context inside it, and disposes the scope at the end.</p>
+  <p class="closing"><strong>Never inject a shorter-lived service into a longer-lived one directly. Create a scope or use a factory.</strong></p>
+
+  <h3>Q3. How do you use a Scoped service in a <a class="xref" href="dotnet_aspnet_core.html#background-services-ihostedservice">BackgroundService</a>?</h3>
+  <p><strong>Answer:</strong> A hosted service is a Singleton, so it cannot take Scoped services in its constructor. It creates its own scope.</p>
+  <ol>
+    <li><strong>Inject</strong> <code>IServiceScopeFactory</code> (a Singleton) into the worker.</li>
+    <li><strong>Create a scope</strong> for each iteration or message: <code>using var scope = _scopes.CreateScope();</code>.</li>
+    <li><strong>Resolve</strong> the Scoped services from <code>scope.ServiceProvider</code>.</li>
+    <li><strong>Dispose</strong> the scope at the end, which also disposes the <code>DbContext</code>.</li>
+    <li><strong>Respect the cancellation token</strong> so the host can stop the worker gracefully.</li>
+  </ol>
+  <p><strong>For example:</strong> an EMI reminder worker runs every hour. Each run creates a scope, resolves <code>ILoanRepository</code> and <code>INotificationSender</code>, sends the reminders and leaves the scope.</p>
+  <p class="closing"><strong>One scope per unit of work inside the worker gives it the same safe lifetime that a web request has.</strong></p>
+
+  <h3>Q4. How do you register several implementations of one interface, or choose between them?</h3>
+  <p><strong>Answer:</strong> It depends on whether the consumer needs all of them or one specific one.</p>
+  <ol>
+    <li><strong>All of them:</strong> register each one, and inject <code>IEnumerable&lt;IPaymentGateway&gt;</code>.</li>
+    <li><strong>Last one wins:</strong> if you inject a single <code>IPaymentGateway</code>, you get the last registration. Use <code>TryAdd</code> to register a default only if none exists.</li>
+    <li><strong>Keyed services (.NET 8):</strong> <code>AddKeyedScoped&lt;IPaymentGateway, UpiGateway&gt;("upi")</code>, then <code>[FromKeyedServices("upi")]</code> in the constructor or action.</li>
+    <li><strong>Factory or strategy:</strong> inject a small selector class that returns the right implementation by a runtime value (for example a payment mode).</li>
+    <li><strong>Decorator:</strong> wrap a service to add logging or caching, with a factory registration or a library such as Scrutor.</li>
+    <li><strong>Open generics:</strong> <code>AddScoped(typeof(IRepository&lt;&gt;), typeof(Repository&lt;&gt;))</code> registers a repository for every entity.</li>
+  </ol>
+  <p><strong>For example:</strong> UPI, card and net-banking gateways are registered with keys. The repayment service reads the customer's chosen mode and resolves the gateway with that key.</p>
+  <pre><code>builder.Services.AddKeyedScoped&lt;IPaymentGateway, UpiGateway&gt;("upi");
+builder.Services.AddKeyedScoped&lt;IPaymentGateway, CardGateway&gt;("card");
+
+public class RepaymentService([FromKeyedServices("upi")] IPaymentGateway upi) { /* ... */ }</code></pre>
+  <p class="closing"><strong>Use <a class="xref" href="dotnet_csharp_and_runtime.html#ienumerable-vs-iqueryable">IEnumerable</a> for all, keyed services or a selector for one, and keep the choice out of business code.</strong></p>
+
+  <h3>Q5. Who disposes the services, and what can go wrong?</h3>
+  <p><strong>Answer:</strong> The container disposes what it created, and only that.</p>
+  <ol>
+    <li><strong>Created by the container:</strong> disposed when the scope ends (Scoped and Transient) or when the application stops (Singleton).</li>
+    <li><strong>Registered as an existing instance</strong> (<code>AddSingleton(myInstance)</code>): the container does <em>not</em> dispose it. You own it.</li>
+    <li><strong>Do not call <code>Dispose</code></strong> on injected services yourself.</li>
+    <li><strong>Transient disposables resolved from the root provider</strong> are kept until the application ends, which looks like a memory leak. Resolve them inside a scope.</li>
+    <li><strong>Prefer <code>IAsyncDisposable</code></strong> for resources that close asynchronously. The container supports it.</li>
+  </ol>
+  <p class="closing"><strong>Create services through the container, never dispose them yourself, and resolve disposables inside a scope.</strong></p>
+
+  <h3>Q6. Why avoid the service locator pattern (<code>IServiceProvider.GetService</code>)?</h3>
+  <p><strong>Answer:</strong> It hides the dependencies of a class and breaks easy testing.</p>
+  <ol>
+    <li><strong>Hidden dependencies:</strong> the constructor does not show what the class needs.</li>
+    <li><strong>Runtime failures:</strong> a missing registration fails when the code runs, not at start-up.</li>
+    <li><strong>Hard to test:</strong> tests must build a provider instead of passing simple fakes.</li>
+    <li><strong>Lifetime mistakes:</strong> resolving a Scoped service from the root provider causes captive dependencies.</li>
+    <li><strong>Acceptable uses:</strong> factories, <a class="xref" href="dotnet_aspnet_core.html#middleware-pipeline-and-order">middleware</a> <code>Invoke</code> parameters, and creating scopes in background services.</li>
+  </ol>
+  <p class="closing"><strong>Use constructor injection, so the class tells you what it needs, and keep the provider for infrastructure code only.</strong></p>
+
+  <h2 id="async-task-and-valuetask">2. Async, Task and ValueTask<a class="anchor" href="#async-task-and-valuetask" aria-label="Link to this section">#</a></h2>
+
+  <h3>Q7. What is the difference between <code>Task</code> and <code>ValueTask</code>, and when do you use each?</h3>
+  <p><strong>Answer:</strong> <code>Task</code> is a class, <code>ValueTask</code> is a struct that avoids allocating an object when the result is already available.</p>
+  <ol>
+    <li><strong>Task:</strong> a reference type. Every async method that does not complete synchronously allocates one. It is the safe default.</li>
+    <li><strong><a class="xref" href="dotnet_concurrency_and_performance.html#task-vs-thread-vs-valuetask">ValueTask</a>&lt;T&gt;:</strong> a struct that holds either the result or a <code>Task</code>. If the method often finishes synchronously (a cache hit), no heap allocation happens.</li>
+    <li><strong>Rules for ValueTask:</strong> await it once only, do not await it from several places at the same time, and do not use <code>.Result</code> before it completes. Convert with <code>.AsTask()</code> if you need to share it.</li>
+    <li><strong>When to use it:</strong> on hot paths that often complete synchronously, after measuring that allocation matters.</li>
+    <li><strong>When not to:</strong> for ordinary application code. A <code>ValueTask</code> is larger than a reference and easy to misuse.</li>
+    <li><strong>Public APIs:</strong> returning <code>Task</code> is simpler for callers who want <code>WhenAll</code> or to store the task.</li>
+  </ol>
+  <p><strong>For example:</strong> <code>GetInterestRateAsync(productId)</code> returns from an in-memory cache 99% of the time. Returning <code>ValueTask&lt;decimal&gt;</code> avoids a Task allocation on almost every call, which reduces garbage at 20,000 requests per second.</p>
+  <pre><code>public ValueTask&lt;decimal&gt; GetInterestRateAsync(int productId)
+    =&gt; _cache.TryGetValue(productId, out decimal rate)
+        ? new ValueTask&lt;decimal&gt;(rate)                    // no allocation
+        : new ValueTask&lt;decimal&gt;(LoadFromDbAsync(productId)); // falls back to a Task</code></pre>
+  <p class="closing"><strong>Default to Task. Use ValueTask only on a measured hot path that often completes synchronously, and await it once.</strong></p>
+  <div class="followup">
+    <p><strong>Follow-up:</strong> What happens if you await the same <code>ValueTask</code> twice?</p>
+    <p><strong>Answer:</strong> The behaviour is undefined. A <code>ValueTask</code> may be backed by a pooled object that is reused after the first await, so a second await can return wrong data or throw. Convert it with <code>AsTask()</code> if you must await it more than once.</p>
+  </div>
+
+  <h3>Q8. What really happens at <code>await</code>? Does it create a thread?</h3>
+  <p><strong>Answer:</strong> No. <code>await</code> frees the current thread while the operation is in progress.</p>
+  <ol>
+    <li><strong>State machine:</strong> the compiler turns the async method into a state machine. Each <code>await</code> is a pause point.</li>
+    <li><strong>Not complete yet:</strong> the method returns an incomplete task to the caller, and registers the rest of the method as a continuation.</li>
+    <li><strong>No thread waits:</strong> during I/O (database, HTTP) no thread is used. The operating system signals completion.</li>
+    <li><strong>Resume:</strong> the continuation runs on a thread-pool thread (or the captured context in UI and old ASP.NET).</li>
+    <li><strong>CPU work:</strong> <code>async</code> does not make a calculation faster. Use <code>Task.Run</code> or <code>Parallel</code> for CPU-bound work.</li>
+  </ol>
+  <p class="closing"><strong>Async is about not blocking threads during waiting, not about creating threads.</strong></p>
+
+  <h3>Q9. Why is <code>.Result</code> or <code>.Wait()</code> dangerous, and what does <code>ConfigureAwait(false)</code> do?</h3>
+  <p><strong>Answer:</strong> Blocking on a task can deadlock or starve the thread pool.</p>
+  <ol>
+    <li><strong>Deadlock:</strong> in an environment with a single-threaded context (UI, old ASP.NET), blocking the context thread while the continuation needs that thread waits forever.</li>
+    <li><strong>Starvation:</strong> in ASP.NET Core there is no such context, but each blocked thread is wasted, and under load requests queue up.</li>
+    <li><strong>Fix:</strong> go async all the way and <code>await</code> the call.</li>
+    <li><strong><code>ConfigureAwait(false)</code></strong> tells the code not to return to the captured context. Use it in library code. In ASP.NET Core application code it is not needed.</li>
+    <li><strong>Other blocking traps:</strong> <code>GetAwaiter().GetResult()</code>, <code>Task.WaitAll</code>, <code>Thread.Sleep</code> in async code.</li>
+  </ol>
+  <p class="closing"><strong>Never block on async code. Await it, and use ConfigureAwait(false) in libraries.</strong></p>
+
+  <h3>Q10. How do you run several async calls together, and how are exceptions handled?</h3>
+  <p><strong>Answer:</strong> Start the tasks first and then await them together with <code>Task.WhenAll</code>.</p>
+  <ol>
+    <li><strong>Sequential awaits</strong> add the times. <code>WhenAll</code> takes about the time of the slowest call.</li>
+    <li><strong>Independent calls only:</strong> do not parallelize calls that depend on each other.</li>
+    <li><strong>Exceptions:</strong> <code>await Task.WhenAll(...)</code> throws the <em>first</em> exception. The others are in each task's <code>Exception</code> property, so log them.</li>
+    <li><strong>Limit parallelism</strong> for many items with <code>Parallel.ForEachAsync</code> and <code>MaxDegreeOfParallelism</code>, or a <code>SemaphoreSlim</code>.</li>
+    <li><strong>Pass the cancellation token</strong> to every call.</li>
+  </ol>
+  <p><strong>For example:</strong> the loan application screen needs KYC status, credit score and existing loans. Three <code>Task</code> variables are started together and awaited with <code>WhenAll</code>, so the page takes 400 ms instead of 1.1 seconds.</p>
+  <p class="closing"><strong>Start independent calls together, await them with WhenAll, limit the parallelism, and log every failure.</strong></p>
+
+  <h3>Q11. How do you use <code>CancellationToken</code> correctly?</h3>
+  <p><strong>Answer:</strong> It lets work stop when the caller no longer needs the result.</p>
+  <ol>
+    <li><strong>In ASP.NET Core</strong> an action parameter of type <code>CancellationToken</code> is bound to <code>HttpContext.RequestAborted</code>, so it is cancelled when the client disconnects.</li>
+    <li><strong>Pass it down</strong> to every async call: EF Core, <code>HttpClient</code>, delays.</li>
+    <li><strong>Timeouts:</strong> <code>new CancellationTokenSource(TimeSpan.FromSeconds(5))</code>, or <code>CancelAfter</code>. Combine tokens with <code>CreateLinkedTokenSource</code>.</li>
+    <li><strong>Check in loops:</strong> <code>ct.ThrowIfCancellationRequested()</code> in CPU loops.</li>
+    <li><strong>Do not swallow</strong> <code>OperationCanceledException</code>. Let it propagate, or handle it explicitly, and do not log it as an error.</li>
+    <li><strong>Background services:</strong> honour the <code>stoppingToken</code> for a graceful shutdown.</li>
+  </ol>
+  <p class="closing"><strong>Accept a token in every async method, pass it to every call, and let cancellation propagate.</strong></p>
+
+  <h3>Q12. What are <code>IAsyncEnumerable&lt;T&gt;</code> and <code>Channel&lt;T&gt;</code> used for?</h3>
+  <p><strong>Answer:</strong> Both handle streams of data asynchronously, without loading everything in memory.</p>
+  <ol>
+    <li><strong><code>IAsyncEnumerable&lt;T&gt;</code>:</strong> an async stream you read with <code>await foreach</code>. Each item is produced when needed. EF Core offers <code>AsAsyncEnumerable()</code>, and ASP.NET Core can stream it as a JSON array.</li>
+    <li><strong>Use it</strong> for large results, exports and reading a stream of messages.</li>
+    <li><strong>Cancellation:</strong> mark the token parameter with <code>[EnumeratorCancellation]</code>.</li>
+    <li><strong><code>Channel&lt;T&gt;</code>:</strong> a thread-safe, async producer and consumer queue in memory. A <em>bounded</em> channel gives back-pressure: producers wait when the queue is full.</li>
+    <li><strong>Limit:</strong> a channel lives in one process. It does not survive a restart. For durable work use a real queue (<a class="xref" href="azure_cloud.html#azure-service-bus-in-depth">Service Bus</a>).</li>
+  </ol>
+  <p><strong>For example:</strong> the "download all payments of the month" API streams rows with <code>IAsyncEnumerable&lt;PaymentDto&gt;</code>, so a 2-million-row export uses a few MB of memory instead of GBs.</p>
+  <p class="closing"><strong>IAsyncEnumerable streams data to a consumer, and a bounded Channel connects producers to consumers inside one process with back-pressure.</strong></p>
+
+  <h2 id="memory-span-and-readonlyspan">3. Memory, Span and ReadOnlySpan<a class="anchor" href="#memory-span-and-readonlyspan" aria-label="Link to this section">#</a></h2>
+
+  <h3>Q13. What are <code>Span&lt;T&gt;</code> and <code>ReadOnlySpan&lt;T&gt;</code>, and why do they exist?</h3>
+  <p><strong>Answer:</strong> They are views over a contiguous piece of memory, so you can slice and read data without copying it or allocating.</p>
+  <ol>
+    <li><strong>What they point to:</strong> an array, part of an array, a string, or stack memory (<code>stackalloc</code>).</li>
+    <li><strong>No allocation:</strong> <code>text.AsSpan(5, 4)</code> does not create a substring. Slicing a span creates another view, not a copy.</li>
+    <li><strong><code>ReadOnlySpan&lt;T&gt;</code></strong> allows reading only. It is the right type for parameters that only read, and for strings (<code>ReadOnlySpan&lt;char&gt;</code>).</li>
+    <li><strong>Ref struct:</strong> a span lives on the stack only. It cannot be a field of a normal class, cannot be used across <code>await</code>, cannot be captured by a lambda, and cannot be boxed.</li>
+    <li><strong>Use it</strong> for parsing, protocol handling and hot paths where allocations matter.</li>
+    <li><strong>Many parsing methods accept spans:</strong> <code>int.Parse(ReadOnlySpan&lt;char&gt;)</code>, <code>Guid.TryParse</code>, <code>Utf8Parser</code>.</li>
+  </ol>
+  <p><strong>For example:</strong> a bank statement line "2026-11-30,EMI,25000.00" is parsed by slicing a <code>ReadOnlySpan&lt;char&gt;</code> at the commas. The date, the type and the amount are parsed without creating three substrings per line, which matters for 5 million lines.</p>
+  <pre><code>ReadOnlySpan&lt;char&gt; line = "2026-11-30,EMI,25000.00";
+int first = line.IndexOf(',');
+int last = line.LastIndexOf(',');
+DateOnly date = DateOnly.Parse(line[..first]);          // slice: no new string
+decimal amount = decimal.Parse(line[(last + 1)..]);      // slice: no new string</code></pre>
+  <p class="closing"><strong>Span gives a zero-copy window on memory. Use ReadOnlySpan for read-only data, and remember that it must stay on the stack.</strong></p>
+  <div class="followup">
+    <p><strong>Follow-up 1:</strong> What is the difference between <code>Span&lt;T&gt;</code> and <code>Memory&lt;T&gt;</code>?</p>
+    <p><strong>Answer:</strong> <code>Span&lt;T&gt;</code> is a stack-only ref struct, so it is fast but restricted. <code>Memory&lt;T&gt;</code> is a normal struct that can live on the heap, so it can be a field and can be used in async methods. You get a span from memory with <code>memory.Span</code> when you need to work on the data.</p>
+  </div>
+  <div class="followup">
+    <p><strong>Follow-up 2:</strong> Why can't you use a <code>Span&lt;T&gt;</code> in an async method?</p>
+    <p><strong>Answer:</strong> An async method is turned into a state machine class that lives on the heap and keeps its locals across <code>await</code>. A span must never be stored on the heap, so the compiler does not allow it. Use <code>Memory&lt;T&gt;</code> there, or move the span code to a normal synchronous helper method.</p>
+  </div>
+
+  <h3>Q14. What is <code>stackalloc</code> and when is it safe?</h3>
+  <p><strong>Answer:</strong> It allocates a block of memory on the stack, which is freed automatically when the method returns, with no GC work.</p>
+  <ol>
+    <li><strong>Use it</strong> for small, short-lived buffers, assigned to a <code>Span&lt;T&gt;</code>.</li>
+    <li><strong>Keep it small:</strong> the stack is limited (about 1 MB per thread). A few hundred bytes is fine, megabytes are not.</li>
+    <li><strong>Decide by size:</strong> use <code>stackalloc</code> for small sizes and <code>ArrayPool</code> for bigger ones.</li>
+    <li><strong>No escape:</strong> do not return the span from the method.</li>
+  </ol>
+  <pre><code>Span&lt;byte&gt; buffer = size &lt;= 256 ? stackalloc byte[size] : new byte[size];</code></pre>
+  <p class="closing"><strong>stackalloc is for tiny temporary buffers. Larger buffers belong to <a class="xref" href="dotnet_concurrency_and_performance.html#span-t-memory-t-and-arraypool">ArrayPool</a>.</strong></p>
+
+  <h3>Q15. When do you use <code>ArrayPool&lt;T&gt;</code> and what are the rules?</h3>
+  <p><strong>Answer:</strong> When you need a big temporary array often, and allocating it each time would create garbage, especially on the <a class="xref" href="dotnet_garbage_collection.html#large-object-heap-loh-and-pinned-object-heap-poh">Large Object Heap</a>.</p>
+  <ol>
+    <li><strong>Rent and return:</strong> <code>ArrayPool&lt;byte&gt;.Shared.Rent(size)</code> and <code>Return(array)</code> in a <code>finally</code> block.</li>
+    <li><strong>The array may be larger</strong> than you asked for. Use the length you need, not <code>array.Length</code>.</li>
+    <li><strong>It may contain old data.</strong> Pass <code>clearArray: true</code> to <code>Return</code> for sensitive data.</li>
+    <li><strong>Never use it after returning</strong>, and never return it twice.</li>
+    <li><strong>Why:</strong> arrays of 85,000 bytes or more go to the Large Object Heap, which is collected only with Gen 2.</li>
+  </ol>
+  <p class="closing"><strong>Rent big buffers, use only the needed part, clear sensitive data, and always return them in finally.</strong></p>
+
+  <h3>Q16. Struct or class? What is the difference between <code>record</code>, <code>record struct</code> and <code>class</code>?</h3>
+  <p><strong>Answer:</strong> It is about copying behaviour, equality and allocation.</p>
+  <ol>
+    <li><strong>class:</strong> reference type, allocated on the heap, reference equality by default, can be null.</li>
+    <li><strong>struct:</strong> value type, copied on assignment, no heap allocation when used as a local. Use it for small (about 16 bytes), immutable values.</li>
+    <li><strong>record (class):</strong> a reference type with <strong>value-based equality</strong>, a readable <code>ToString</code>, <code>with</code>-expressions for copies, and init-only properties. Good for DTOs and messages.</li>
+    <li><strong>record struct:</strong> a value type with the same record features.</li>
+    <li><strong><a class="xref" href="dotnet_csharp_and_runtime.html#value-types-vs-reference-types-boxing-and-unboxing">Boxing</a>:</strong> a struct used as <code>object</code> or an interface is boxed (copied to the heap).</li>
+    <li><strong>Large mutable structs</strong> cause bugs and slow copying. Avoid them.</li>
+  </ol>
+  <p><strong>For example:</strong> <code>record Money(decimal Amount, string Currency)</code> is a small, immutable value, and two <code>Money</code> objects with the same values are equal.</p>
+  <p class="closing"><strong>Use a class for entities with identity, a record for immutable data with value equality, and a small readonly struct only for tiny values on hot paths.</strong></p>
+
+  <h2 id="asp-net-core">4. ASP.NET Core<a class="anchor" href="#asp-net-core" aria-label="Link to this section">#</a></h2>
+
+  <h3>Q17. Why use <code>IHttpClientFactory</code> instead of <code>new HttpClient()</code>?</h3>
+  <p><strong>Answer:</strong> A new <code>HttpClient</code> for every call can exhaust sockets, and a single static one can keep using old <a class="xref" href="cdn_and_networking.html#dns">DNS</a> results.</p>
+  <ol>
+    <li><strong>Socket exhaustion:</strong> each disposed <code>HttpClient</code> leaves connections in <code>TIME_WAIT</code>. Under load the server runs out of ports.</li>
+    <li><strong>DNS changes:</strong> a long-lived client may keep connecting to an old IP after a <a class="xref" href="high_availability_and_fault_tolerance.html#redundancy-and-failover">failover</a>.</li>
+    <li><strong>The factory</strong> pools and recycles the underlying handlers (default lifetime two minutes), so connections are reused and DNS is refreshed.</li>
+    <li><strong>Named and typed clients</strong> give each external service its own base address, headers and policies.</li>
+    <li><strong>Resilience:</strong> add retries, timeouts and circuit breakers with <code>AddStandardResilienceHandler()</code> (Microsoft.Extensions.Http.Resilience) or Polly.</li>
+    <li><strong>Handlers</strong> (<code>DelegatingHandler</code>) add cross-cutting work such as authentication tokens and logging.</li>
+  </ol>
+  <pre><code>builder.Services.AddHttpClient&lt;ICreditBureauClient, CreditBureauClient&gt;(c =&gt;
+{
+    c.BaseAddress = new Uri("https://bureau.example.com/");
+    c.Timeout = TimeSpan.FromSeconds(10);
+}).AddStandardResilienceHandler();</code></pre>
+  <p class="closing"><strong>Use IHttpClientFactory with typed clients and a resilience handler, and never create an HttpClient per request.</strong></p>
+
+  <h3>Q18. What is the difference between middleware, filters and endpoint filters?</h3>
+  <p><strong>Answer:</strong> They run at different places of the request pipeline and know different things.</p>
+  <ol>
+    <li><strong>Middleware:</strong> runs for every request, before routing and MVC. It knows only the HTTP request and response. Use it for <a class="xref" href="securing_microservices.html#secure-communication-https-tls">HTTPS</a> redirection, CORS, authentication, logging and global exception handling.</li>
+    <li><strong>MVC filters</strong> (authorization, resource, action, exception, result): run around controller actions. They know the action, its arguments and the model state.</li>
+    <li><strong>Endpoint filters:</strong> the equivalent for <a class="xref" href="dotnet_aspnet_core.html#minimal-apis-vs-controllers">minimal APIs</a> (<code>AddEndpointFilter</code>), around one endpoint or a group.</li>
+    <li><strong>Order matters</strong> for middleware. Authentication comes before authorization.</li>
+    <li><strong>Choose</strong> middleware for global, HTTP-level behaviour, and filters for logic that needs the action context.</li>
+  </ol>
+  <p class="closing"><strong>Middleware is for the whole pipeline, filters are for MVC actions, and endpoint filters are for minimal API endpoints.</strong></p>
+
+  <h3>Q19. How do you handle exceptions globally in ASP.NET Core?</h3>
+  <p><strong>Answer:</strong> In one place, with a consistent error response.</p>
+  <ol>
+    <li><strong>Register</strong> <code>AddProblemDetails()</code> and an <code>IExceptionHandler</code> (.NET 8+), and call <code>app.UseExceptionHandler()</code> as the first middleware.</li>
+    <li><strong>Map exceptions to status codes:</strong> not found is 404, validation is 400 or 422, conflict is 409, anything unknown is 500.</li>
+    <li><strong>Return <code>ProblemDetails</code></strong> (RFC 7807) with a <a class="xref" href="request_flow_and_troubleshooting.html#end-to-end-distributed-tracing">trace id</a>, and never the stack trace.</li>
+    <li><strong>Log once</strong>, with the exception and the trace id.</li>
+    <li><strong>Do not put try-catch</strong> in every action. Catch only where you can handle the error.</li>
+  </ol>
+  <pre><code>public class GlobalExceptionHandler(ILogger&lt;GlobalExceptionHandler&gt; log) : IExceptionHandler
+{
+    public async ValueTask&lt;bool&gt; TryHandleAsync(HttpContext ctx, Exception ex, CancellationToken ct)
+    {
+        log.LogError(ex, "Unhandled exception. TraceId {TraceId}", ctx.TraceIdentifier);
+        ctx.Response.StatusCode = ex is LoanNotFoundException ? 404 : 500;
+        await ctx.Response.WriteAsJsonAsync(new ProblemDetails { Title = "Request failed", Status = ctx.Response.StatusCode }, ct);
+        return true;
+    }
+}
+builder.Services.AddExceptionHandler&lt;GlobalExceptionHandler&gt;();
+builder.Services.AddProblemDetails();
+app.UseExceptionHandler();</code></pre>
+  <p class="closing"><strong>One global handler, ProblemDetails responses with a trace id, and a single log entry per failure.</strong></p>
+
+  <h3>Q20. IMemoryCache, IDistributedCache and HybridCache: what is the difference?</h3>
+  <p><strong>Answer:</strong> They differ in where the data lives and how much protection they give.</p>
+  <ol>
+    <li><strong>IMemoryCache:</strong> in the memory of one instance. Fastest, no network. Each instance has its own copy, and it is lost on restart.</li>
+    <li><strong>IDistributedCache:</strong> shared across instances (<a class="xref" href="caching.html#local-cache-vs-distributed-cache">Redis</a>, SQL Server). Stored as bytes, so you serialize yourself. It has a network delay.</li>
+    <li><strong>HybridCache (.NET 9):</strong> combines a local (L1) cache and a distributed (L2) cache. It adds <strong>stampede protection</strong>: only one caller computes a missing value while others wait.</li>
+    <li><strong>Response and output caching:</strong> cache whole HTTP responses.</li>
+    <li><strong>Remember</strong> expiry (TTL), size limits for memory caches, and invalidation when data changes.</li>
+  </ol>
+  <p><strong>For example:</strong> the interest-rate table is read thousands of times per second. With <code>HybridCache</code>, each instance keeps it in memory, Redis shares it across instances, and only one caller reloads it when it expires.</p>
+  <p class="closing"><strong>Memory cache for one instance, distributed cache for sharing, and HybridCache when you want both with stampede protection.</strong></p>
+
+  <h3>Q21. <a class="xref" href="dotnet_aspnet_core.html#configuration-and-options-pattern-ioptions-ioptionssnapshot-ioptionsmonitor">IOptions</a>, IOptionsSnapshot and IOptionsMonitor: when do you use each?</h3>
+  <p><strong>Answer:</strong> They differ in lifetime and in how they see configuration changes.</p>
+  <ol>
+    <li><strong><code>IOptions&lt;T&gt;</code>:</strong> Singleton, read once at start-up. Does not see later changes.</li>
+    <li><strong><code>IOptionsSnapshot&lt;T&gt;</code>:</strong> Scoped, re-read for each request, so the value is stable during one request. It cannot be injected into a Singleton.</li>
+    <li><strong><code>IOptionsMonitor&lt;T&gt;</code>:</strong> Singleton, always the current value, with an <code>OnChange</code> callback. Use it in Singletons and background services.</li>
+    <li><strong>Validate</strong> with <code>ValidateDataAnnotations()</code> and <code>ValidateOnStart()</code>, so wrong settings stop the application at start-up.</li>
+  </ol>
+  <p class="closing"><strong>IOptions for fixed settings, Snapshot for per-request freshness, Monitor for live values in Singletons.</strong></p>
+
+  <h3>Q22. How does <a class="xref" href="securing_microservices.html#jwt-json-web-token">JWT</a> authentication differ from authorization in ASP.NET Core?</h3>
+  <p><strong>Answer:</strong> Authentication proves who the caller is. Authorization decides what the caller may do.</p>
+  <ol>
+    <li><strong>Authentication:</strong> the JWT bearer handler validates the signature, issuer, audience and expiry, and builds the <code>ClaimsPrincipal</code>. Failure gives <code>401</code>.</li>
+    <li><strong>Authorization:</strong> roles, policies (claims-based rules) and resource-based checks. Failure gives <code>403</code>.</li>
+    <li><strong>Order:</strong> <code>UseAuthentication()</code> before <code>UseAuthorization()</code>.</li>
+    <li><strong>Policies</strong> keep rules in one place: <code>[Authorize(Policy = "CanApproveLoan")]</code>.</li>
+    <li><strong>Resource checks:</strong> verify that the loan belongs to the caller, not only that the caller has a role.</li>
+  </ol>
+  <p class="closing"><strong>401 means "I do not know who you are", 403 means "I know you, but you may not do this".</strong></p>
+
+  <h2 id="c-language">5. C# Language<a class="anchor" href="#c-language" aria-label="Link to this section">#</a></h2>
+
+  <h3>Q23. What is the difference between <code>IEnumerable&lt;T&gt;</code> and <code>IQueryable&lt;T&gt;</code>?</h3>
+  <p><strong>Answer:</strong> <code>IEnumerable</code> runs in memory. <code>IQueryable</code> builds a query that a provider (such as EF Core) translates, usually to SQL.</p>
+  <ol>
+    <li><strong>IEnumerable:</strong> takes delegates (<code>Func</code>) and filters in your application.</li>
+    <li><strong>IQueryable:</strong> takes expression trees (<code>Expression&lt;Func&gt;</code>) that become SQL, so filtering happens in the database.</li>
+    <li><strong>Common mistake:</strong> calling <code>ToList()</code> or <code>AsEnumerable()</code> before <code>Where</code>, which loads the whole table.</li>
+    <li><strong>Return type:</strong> return a materialized list or DTO from a repository unless callers must add more filters.</li>
+  </ol>
+  <p class="closing"><strong>Keep the query as IQueryable until the filter and the paging are done, then materialize once.</strong></p>
+
+  <h3>Q24. What is <a class="xref" href="dotnet_csharp_and_runtime.html#linq-deferred-execution">deferred execution</a> in LINQ, and what is multiple enumeration?</h3>
+  <p><strong>Answer:</strong> A LINQ query does not run when it is written. It runs when it is enumerated.</p>
+  <ol>
+    <li><strong>Deferred:</strong> <code>Where</code>, <code>Select</code> and <code>Take</code> only describe the query.</li>
+    <li><strong>Executed by:</strong> <code>foreach</code>, <code>ToList</code>, <code>Count</code>, <code>First</code>, <code>Sum</code> and similar.</li>
+    <li><strong>Multiple enumeration:</strong> enumerating the same query twice runs it twice. With a database query that is two SQL calls.</li>
+    <li><strong>Snapshot:</strong> call <code>ToList()</code> when you need the data once, and want to use it several times.</li>
+    <li><strong>Captured variables</strong> are read when the query runs, not when it is written.</li>
+  </ol>
+  <p class="closing"><strong>Materialize once with ToList when you reuse the result, and never enumerate an expensive query twice by accident.</strong></p>
+
+  <h3>Q25. What is the difference between <code>IDisposable</code>, <code>IAsyncDisposable</code> and a <a class="xref" href="dotnet_garbage_collection.html#finalization">finalizer</a>?</h3>
+  <p><strong>Answer:</strong> They are about releasing resources that the <a class="xref" href="dotnet_garbage_collection.html#how-allocation-and-collection-work">garbage collector</a> does not manage.</p>
+  <ol>
+    <li><strong><a class="xref" href="dotnet_csharp_and_runtime.html#idisposable-and-finalizers">IDisposable</a>:</strong> <code>Dispose()</code> releases resources immediately. Call it with <code>using</code>.</li>
+    <li><strong>IAsyncDisposable:</strong> <code>DisposeAsync()</code> for resources that close with async I/O. Use <code>await using</code>.</li>
+    <li><strong>Finalizer:</strong> a safety net that the GC calls at an unknown time. It is expensive: the object survives an extra GC. Prefer <code>SafeHandle</code>.</li>
+    <li><strong>Call <code>GC.SuppressFinalize(this)</code></strong> in <code>Dispose</code>.</li>
+    <li><strong>Common leaks:</strong> not disposing <code>DbConnection</code>, streams and timers, and subscribing to events without unsubscribing.</li>
+  </ol>
+  <p class="closing"><strong>Dispose deterministically with using, and use a finalizer only when you directly own an unmanaged handle.</strong></p>
+
+  <h3>Q26. What are nullable reference types and why do they matter?</h3>
+  <p><strong>Answer:</strong> They make "can this be null?" part of the type, checked by the compiler.</p>
+  <ol>
+    <li><strong>Enable</strong> with <code>&lt;Nullable&gt;enable&lt;/Nullable&gt;</code>. <code>string</code> means "not null", <code>string?</code> means "may be null".</li>
+    <li><strong>Compile-time only:</strong> they give warnings, not runtime protection. Validate external input anyway.</li>
+    <li><strong>Null-forgiving operator <code>!</code></strong> silences the warning. Use it rarely, because it hides real bugs.</li>
+    <li><strong>Benefit:</strong> fewer <code>NullReferenceException</code> errors, and clear APIs.</li>
+    <li><strong>Related:</strong> <code>required</code> members, <code>init</code> properties, and <code>ArgumentNullException.ThrowIfNull</code>.</li>
+  </ol>
+  <p class="closing"><strong>Turn nullable checks on for new projects, treat warnings as errors, and validate input at the boundary.</strong></p>
+
+  <h3>Q27. <code>lock</code>, <code>SemaphoreSlim</code> or <code>Interlocked</code>: how do you choose?</h3>
+  <p><strong>Answer:</strong> By what you protect and whether the code is async.</p>
+  <ol>
+    <li><strong><a class="xref" href="dotnet_concurrency_and_performance.html#lock-monitor-semaphoreslim-and-interlocked">Interlocked</a>:</strong> one number or reference (counters, flags). Atomic and lock-free.</li>
+    <li><strong>lock:</strong> a short synchronous section on shared data. Lock a private object, never <code>this</code> or a string. You cannot <code>await</code> inside it.</li>
+    <li><strong>SemaphoreSlim:</strong> async code, or limiting concurrency (at most 5 at a time). Use <code>WaitAsync()</code> with try-finally.</li>
+    <li><strong>Best of all:</strong> avoid shared mutable state, or use <code>ConcurrentDictionary</code> and immutable data.</li>
+    <li><strong>Several servers:</strong> none of these works across processes. Use the database or a distributed lock.</li>
+  </ol>
+  <p class="closing"><strong>Interlocked for a counter, lock for a short sync section, SemaphoreSlim for async or throttling, and the database for multiple servers.</strong></p>
+
+  <h2 id="data-access">6. Data Access<a class="anchor" href="#data-access" aria-label="Link to this section">#</a></h2>
+
+  <h3>Q28. What is the right lifetime for a <code>DbContext</code>, and is it thread-safe?</h3>
+  <p><strong>Answer:</strong> Scoped, one per request, and it is not thread-safe.</p>
+  <ol>
+    <li><strong>Scoped</strong> is the default of <code>AddDbContext</code>: a new context for each request, disposed at the end.</li>
+    <li><strong>Not thread-safe:</strong> never use one instance from parallel tasks. You get "a second operation was started" errors.</li>
+    <li><strong>Singleton is wrong:</strong> the change tracker grows, data goes stale, and requests collide.</li>
+    <li><strong>Parallel or background work:</strong> use <code>IDbContextFactory&lt;T&gt;</code> and create a context for each operation.</li>
+    <li><strong>Performance:</strong> <code>AddDbContextPool</code> reuses instances, <code>AsNoTracking</code> for reads, and projections for lists.</li>
+  </ol>
+  <p class="closing"><strong>Scoped by default, a factory for parallel work, and never share one context between threads.</strong></p>
+
+  <h3>Q29. When would you choose Dapper over EF Core?</h3>
+  <p><strong>Answer:</strong> When I need full control and speed for specific queries, and EF Core for the rest.</p>
+  <ol>
+    <li><strong>EF Core:</strong> productive for CRUD, with change tracking, migrations, LINQ and relationships.</li>
+    <li><strong>Dapper:</strong> a thin layer over ADO.NET that maps rows to objects. You write the SQL. Very fast and predictable.</li>
+    <li><strong>Choose Dapper</strong> for heavy reports, bulk reads and performance-critical queries, or <a class="xref" href="dotnet_sql_and_data.html#stored-procedures-vs-orm">stored procedures</a>.</li>
+    <li><strong>Mix them:</strong> both can share one connection and transaction.</li>
+    <li><strong>Always parameterize</strong> SQL, in both tools, to prevent <a class="xref" href="securing_microservices.html#common-security-attacks">SQL injection</a>.</li>
+  </ol>
+  <p class="closing"><strong>EF Core for everyday data access, Dapper for hand-tuned hot queries, and parameters in both.</strong></p>
+
+  <hr>
+  <p><strong>Important interview point:</strong> in .NET interviews, show that you know the reason behind each feature: lifetimes decide who owns an object, async frees threads, spans avoid copies, and the container, the garbage collector and the database each have rules that you must respect.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="solution_architectures.html">&larr; Solution Architecture Diagrams</a> &nbsp;|&nbsp; <a href="interview_qa_data_and_performance.html">Interview Q&amp;A: Data and Performance &rarr;</a></nav>
+</body>
+</html>

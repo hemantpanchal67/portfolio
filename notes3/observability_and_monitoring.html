@@ -61,7 +61,7 @@
 
   <h2 id="logging">3. Logging<a class="anchor" href="#logging" aria-label="Link to this section">#</a></h2>
   <ol>
-    <li>Use structured logging (JSON with fields), not only plain text. It is easy to search and filter.</li>
+    <li>Use <a class="xref" href="logging_serilog_elk.html#logging-in-net-ilogger">structured logging</a> (JSON with fields), not only plain text. It is easy to search and filter.</li>
     <li>Use log levels: Trace, Debug, Information, Warning, Error, Critical.</li>
     <li>Send logs from all services to one central place.</li>
     <li>Add a <strong>Correlation ID</strong> to every log so all logs of one request can be found together.</li>
@@ -120,7 +120,7 @@
     <thead><tr><th>Area</th><th>Tools</th></tr></thead>
     <tbody>
       <tr><td data-label="Area">Standard instrumentation</td><td data-label="Tools">OpenTelemetry</td></tr>
-      <tr><td data-label="Area">Logs</td><td data-label="Tools">ELK Stack (<a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a>, Logstash, Kibana), <a class="xref" href="dotnet_devops_and_tooling.html#serilog-and-opentelemetry">Serilog</a>, Azure Log Analytics, Seq</td></tr>
+      <tr><td data-label="Area">Logs</td><td data-label="Tools"><a class="xref" href="logging_serilog_elk.html#the-elk-stack">ELK</a> Stack (<a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a>, Logstash, Kibana), <a class="xref" href="logging_serilog_elk.html#serilog">Serilog</a>, Azure Log Analytics, Seq</td></tr>
       <tr><td data-label="Area">Metrics</td><td data-label="Tools">Prometheus, Grafana, Azure Monitor</td></tr>
       <tr><td data-label="Area">Tracing and APM</td><td data-label="Tools">Jaeger, Zipkin, <a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>, Datadog, New Relic</td></tr>
       <tr><td data-label="Area">Alerting</td><td data-label="Tools">Alertmanager, Azure Monitor Alerts, PagerDuty</td></tr>

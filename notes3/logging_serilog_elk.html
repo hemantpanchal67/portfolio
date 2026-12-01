@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Logging, Serilog and ELK – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    h3 { margin: 22px 0 8px; font-size: 1.12em; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css?v=b6869365">
+  <script src="notes-theme.js?v=c4b5487d"></script>
+  <link rel="stylesheet" href="notes-mobile.css?v=f0e72df7">
+  <script src="notes-mobile.js?v=21493919" defer></script>
+</head>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style" title="Settings"><span class="gear" aria-hidden="true">&#9881;</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="request_flow_and_troubleshooting.html">&larr; Request Flow, Tracing and Troubleshooting</a> &nbsp;|&nbsp; <a href="storage_systems.html">Storage Systems &rarr;</a></nav>
+  <h1>Logging, Serilog and ELK – Notes</h1>
+  <p>How a .NET application writes useful logs, how Serilog improves them, and how the ELK stack (<a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a>, Logstash, Kibana) collects, stores and searches the logs of many services.</p>
+
+  <h2 id="why-logging-matters">1. Why Logging Matters<a class="anchor" href="#why-logging-matters" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>A log is a time-stamped record of something that happened in the application. When a customer says "my EMI payment failed at 10:15", the log is often the only evidence.</li>
+    <li>In a <a class="xref" href="microservices.html#about-microservices">microservices</a> system there are many services and many instances. Logs written to local files on each machine are almost useless. We need <strong>centralized, searchable, structured logs</strong>.</li>
+    <li>Logs answer "why did it happen?". Metrics tell you that something is wrong, and traces show where. See the Observability note for how the three work together.</li>
+    <li>Logs are also used for <strong>auditing</strong> (who approved this loan?) and for security investigation.</li>
+  </ol>
+
+  <h2 id="logging-in-net-ilogger">2. Logging in .NET (ILogger)<a class="anchor" href="#logging-in-net-ilogger" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>.NET has a built-in logging abstraction: <code>ILogger&lt;T&gt;</code>, injected through <a class="xref" href="dotnet_aspnet_core.html#dependency-injection-lifetimes-and-captive-dependencies">dependency injection</a>. The category name is the class name, so you can filter by namespace.</li>
+    <li><strong>Providers</strong> send the logs somewhere: Console, Debug, EventLog, <a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>, or a third-party library such as Serilog. Your code only uses <code>ILogger</code>, so the destination can change without code changes.</li>
+    <li><strong>Log levels</strong> from the least to the most severe:</li>
+  </ol>
+  <table>
+    <thead><tr><th>Level</th><th>Use it for</th></tr></thead>
+    <tbody>
+      <tr><td data-label="Level">Trace</td><td data-label="Use it for">Very detailed, may contain sensitive data. Never on in production.</td></tr>
+      <tr><td data-label="Level">Debug</td><td data-label="Use it for">Information useful while developing and diagnosing.</td></tr>
+      <tr><td data-label="Level">Information</td><td data-label="Use it for">Normal events of business interest: "Loan 4521 approved".</td></tr>
+      <tr><td data-label="Level">Warning</td><td data-label="Use it for">Something unexpected, but the application continues: retry, slow call, validation failure.</td></tr>
+      <tr><td data-label="Level">Error</td><td data-label="Use it for">An operation failed. Someone may need to look at it.</td></tr>
+      <tr><td data-label="Level">Critical</td><td data-label="Use it for">The application or a major part cannot continue.</td></tr>
+    </tbody>
+  </table>
+  <ol start="4">
+    <li><strong>Message templates (structured logging):</strong> write <code>_log.LogInformation("Loan {LoanId} approved by {OfficerId}", id, officer)</code>. The named values are stored as separate, searchable fields. Never use string interpolation (<code>$"Loan {id}"</code>), because the structure is lost and strings are built even when the level is off.</li>
+    <li><strong>Scopes:</strong> <code>using (_log.BeginScope(...))</code> adds properties to every log written inside it, such as the <a class="xref" href="observability_and_monitoring.html#logging">correlation id</a>.</li>
+    <li><strong>Filtering by configuration:</strong> set levels per namespace in <code>appsettings.json</code>, for example Information for your code and Warning for <code>Microsoft.*</code>.</li>
+    <li><strong>Performance:</strong> use the <code>[LoggerMessage]</code> source generator for hot paths. It avoids <a class="xref" href="dotnet_csharp_and_runtime.html#value-types-vs-reference-types-boxing-and-unboxing">boxing</a> and allocations, and checks the level first.</li>
+    <li>Log the <strong>exception object</strong>, not only its message: <code>_log.LogError(ex, "Disbursement {Id} failed", id)</code>.</li>
+  </ol>
+  <pre><code>public static partial class LoanLogs
+{
+    [LoggerMessage(EventId = 1001, Level = LogLevel.Information, Message = "Loan {LoanId} approved by {OfficerId}")]
+    public static partial void LoanApproved(this ILogger logger, long loanId, string officerId);
+}
+
+_log.LoanApproved(loan.Id, officer.Id);          // no allocation when Information is disabled</code></pre>
+
+  <h2 id="serilog">3. Serilog<a class="anchor" href="#serilog" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Serilog</strong> is the most popular logging library for .NET. It is built around <strong>structured events</strong>: each log is an event with named properties, not a text line.</li>
+    <li>It plugs into <code>ILogger</code>, so the application code does not change. You only configure Serilog at start-up.</li>
+    <li><strong>Sinks</strong> are the destinations: Console, rolling File, Seq, Elasticsearch, Application Insights, Azure Blob and many more. Several sinks can run together.</li>
+    <li><strong>Enrichers</strong> add properties to every event: machine name, environment, thread id, <code>LogContext</code> properties (correlation id), and the <a class="xref" href="request_flow_and_troubleshooting.html#end-to-end-distributed-tracing">trace id</a>.</li>
+    <li><strong>Minimum level and overrides:</strong> a default level plus overrides per namespace, for example <code>Microsoft</code> at Warning.</li>
+    <li><strong>Destructuring:</strong> <code>{@Loan}</code> logs an object as structured data, <code>{Loan}</code> logs its <code>ToString()</code>. Be careful: destructuring a whole object can log sensitive fields. Use destructuring policies or masking.</li>
+    <li><strong>Request logging:</strong> <code>app.UseSerilogRequestLogging()</code> writes one summary event per HTTP request (method, path, status code, elapsed time) instead of several noisy framework logs.</li>
+    <li><strong>Formatters:</strong> write JSON (compact JSON or the Elastic formatter) to the console, so a log shipper can read it easily.</li>
+    <li><strong>Async wrapper:</strong> the <code>Async</code> sink moves slow sinks (file, network) to a background thread, so logging does not slow the request.</li>
+    <li><strong>Bootstrap logger and flush:</strong> create a first logger before the host starts, to capture start-up errors, and call <code>Log.CloseAndFlush()</code> at shutdown so the last events are not lost.</li>
+  </ol>
+  <pre><code>// Program.cs
+Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();   // catches start-up errors
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+    builder.Host.UseSerilog((ctx, services, cfg) =&gt; cfg
+        .ReadFrom.Configuration(ctx.Configuration)          // levels and sinks from appsettings.json
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext()
+        .Enrich.WithProperty("service.name", "loan-api")
+        .Enrich.WithProperty("service.version", "1.4.2")
+        .WriteTo.Console(new CompactJsonFormatter()));      // one JSON object per line, for the log shipper
+
+    var app = builder.Build();
+    app.UseSerilogRequestLogging();                          // one log per request
+    app.Run();
+}
+catch (Exception ex) { Log.Fatal(ex, "Host terminated unexpectedly"); }
+finally { Log.CloseAndFlush(); }</code></pre>
+  <pre><code>// appsettings.json
+"Serilog": {
+  "MinimumLevel": {
+    "Default": "Information",
+    "Override": { "Microsoft": "Warning", "Microsoft.EntityFrameworkCore.Database.Command": "Warning", "System": "Warning" }
+  }
+}</code></pre>
+
+  <h2 id="correlation-following-one-request-across-services">4. Correlation: Following One Request Across Services<a class="anchor" href="#correlation-following-one-request-across-services" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li>Every log must carry an id that connects it to the request: the <strong>trace id</strong> (from OpenTelemetry / W3C <code>traceparent</code>) or a <strong>correlation id</strong> header.</li>
+    <li>With this id, one Kibana search shows the complete story of a request across all services.</li>
+    <li>Take the id from the incoming header, or create one. Add it to <code>LogContext</code>, and return it in the response header and in error responses.</li>
+    <li>Forward the same header to downstream calls (<code>HttpClient</code> handlers). With OpenTelemetry this happens automatically through <code>traceparent</code>.</li>
+  </ol>
+  <pre><code>app.Use(async (ctx, next) =&gt;
+{
+    var id = ctx.Request.Headers["X-Correlation-Id"].FirstOrDefault()
+             ?? Activity.Current?.TraceId.ToString()
+             ?? ctx.TraceIdentifier;
+    ctx.Response.Headers["X-Correlation-Id"] = id;
+    using (LogContext.PushProperty("correlation_id", id))      // every log in this request gets the id
+    {
+        await next();
+    }
+});</code></pre>
+
+  <h2 id="the-elk-stack">5. The ELK Stack<a class="anchor" href="#the-elk-stack" aria-label="Link to this section">#</a></h2>
+  <p>ELK is a popular open-source stack for centralized logging. Elastic also sells it as a cloud service (Elastic Cloud), and Azure and AWS offer managed versions.</p>
+  <table>
+    <thead><tr><th>Component</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td data-label="Component"><strong>Elasticsearch</strong></td><td data-label="Role">A distributed search and analytics engine. It stores log events as JSON documents in <strong>indexes</strong>, split into <strong><a class="xref" href="sharding_and_replication.html#sharding">shards</a></strong> across nodes, and searches them very fast with an <a class="xref" href="search_and_indexing.html#inverted-index">inverted index</a> (see the Search note).</td></tr>
+      <tr><td data-label="Component"><strong>Logstash</strong></td><td data-label="Role">A data processing pipeline: <em>input</em> (receive), <em>filter</em> (parse, transform, enrich), <em>output</em> (send). Optional when the application already writes clean JSON.</td></tr>
+      <tr><td data-label="Component"><strong>Kibana</strong></td><td data-label="Role">The web interface: search logs (Discover), build dashboards, charts, alerts and investigate incidents.</td></tr>
+      <tr><td data-label="Component"><strong>Beats / Elastic Agent</strong></td><td data-label="Role">Light shippers. <strong>Filebeat</strong> reads log files or <a class="xref" href="docker_containers.html#about-containers">container</a> logs and sends them to Logstash or Elasticsearch.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>EFK</strong> uses Fluentd or Fluent Bit instead of Logstash, and is very common on <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a> because Fluent Bit is light.</p>
+
+  <h3>Pipeline options</h3>
+  <table>
+    <thead><tr><th>Option</th><th>Flow</th><th>Good for / watch out</th></tr></thead>
+    <tbody>
+      <tr><td data-label="Option">A. Direct sink</td><td data-label="Flow">App (Serilog Elasticsearch sink) to Elasticsearch</td><td data-label="Good for / watch out">Simple and quick. But the app is coupled to Elasticsearch, and logs can be lost or slow the app when Elasticsearch is down.</td></tr>
+      <tr><td data-label="Option"><strong>B. Shipper (recommended)</strong></td><td data-label="Flow">App writes JSON to <strong>stdout</strong>, Filebeat or Fluent Bit ships to Elasticsearch</td><td data-label="Good for / watch out">The app is independent of the log system. The shipper buffers and retries. Works with containers.</td></tr>
+      <tr><td data-label="Option">C. With Logstash</td><td data-label="Flow">App, Filebeat, Logstash, Elasticsearch</td><td data-label="Good for / watch out">When you need heavy parsing, masking, enrichment or routing. Logstash needs memory and care.</td></tr>
+      <tr><td data-label="Option">D. With a buffer</td><td data-label="Flow">App, Filebeat, <strong><a class="xref" href="message_queues_and_events.html#kafka-basics">Kafka</a></strong>, Logstash, Elasticsearch</td><td data-label="Good for / watch out">Very high volume or spiky traffic. Kafka absorbs bursts and lets you replay.</td></tr>
+    </tbody>
+  </table>
+  <pre><code># Filebeat (container logs, JSON lines) -&gt; Elasticsearch
+filebeat.inputs:
+  - type: filestream
+    id: k8s-containers
+    paths: [ /var/log/containers/*.log ]
+    parsers:
+      - container: ~                       # unwrap the container log format
+      - ndjson: { target: "", add_error_key: true }   # the application wrote one JSON object per line
+processors:
+  - add_kubernetes_metadata: ~             # adds pod, namespace and labels
+output.elasticsearch:
+  hosts: [ "https://es-es-http:9200" ]
+  api_key: "${ES_API_KEY}"</code></pre>
+  <pre><code># Logstash pipeline (only if you need to transform events)
+input  { beats { port =&gt; 5044 } }
+filter {
+  json   { source =&gt; "message" skip_on_invalid_json =&gt; true }
+  date   { match =&gt; [ "@t", "ISO8601" ] target =&gt; "@timestamp" }          # Serilog compact JSON uses @t
+  mutate { rename =&gt; { "@l" =&gt; "[log][level]" } remove_field =&gt; [ "agent", "ecs" ] }
+}
+output {
+  elasticsearch { hosts =&gt; [ "https://es:9200" ] data_stream =&gt; true }
+}</code></pre>
+
+  <h2 id="storing-logs-in-elasticsearch">6. Storing Logs in Elasticsearch<a class="anchor" href="#storing-logs-in-elasticsearch" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Data streams and time-based indexes:</strong> logs are append-only. Write to a data stream (or one index per day) so old data can be removed by dropping a whole index. Never delete documents one by one.</li>
+    <li><strong>Index Lifecycle Management (ILM)</strong> moves data through phases: <em>hot</em> (new, fast disks, searched often), <em>warm</em> (older, cheaper), <em>cold</em> (rare), <em>delete</em> (after the retention period).</li>
+    <li><strong>Mappings:</strong> define field types. <code>keyword</code> for exact values (level, service, trace id), <code>text</code> for searchable messages. Avoid unlimited dynamic fields, which cause a "mapping explosion". Do not use random values as field names.</li>
+    <li><strong>Shards:</strong> aim for shards of about 10 to 50 GB. Too many small shards waste memory. One shard per node per index is a good starting point, with one <a class="xref" href="sharding_and_replication.html#replication">replica</a> for availability.</li>
+    <li><strong>ECS (Elastic Common Schema):</strong> a standard field naming (<code>@timestamp</code>, <code>log.level</code>, <code>service.name</code>, <code>trace.id</code>, <code>http.response.status_code</code>) so logs from different services look the same.</li>
+    <li><strong>Security:</strong> <a class="xref" href="securing_microservices.html#secure-communication-https-tls">TLS</a>, authentication, <a class="xref" href="securing_microservices.html#authorization">role-based</a> access (support sees only application logs), API keys for shippers, and masked personal data.</li>
+    <li><strong>Cost:</strong> log volume is the cost driver. Control it with levels, sampling of debug logs, shorter retention in hot storage, and snapshots to cheap <a class="xref" href="storage_systems.html#object-storage-basics">object storage</a> for long retention.</li>
+  </ol>
+  <pre><code>PUT _ilm/policy/logs-app
+{
+  "policy": { "phases": {
+    "hot":    { "actions": { "rollover": { "max_primary_shard_size": "50gb", "max_age": "1d" } } },
+    "warm":   { "min_age": "7d",  "actions": { "forcemerge": { "max_num_segments": 1 } } },
+    "delete": { "min_age": "30d", "actions": { "delete": {} } }
+  } }
+}</code></pre>
+
+  <h2 id="searching-logs-in-kibana">7. Searching Logs in Kibana<a class="anchor" href="#searching-logs-in-kibana" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Discover:</strong> search and filter events with the time picker, and add columns for the fields you need.</li>
+    <li><strong>KQL (Kibana Query Language)</strong> is the simple query language of the search bar.</li>
+    <li><strong>Saved searches, dashboards and Lens charts</strong> show error rate per service, slowest endpoints, and top exceptions.</li>
+    <li><strong>Alerting rules</strong> notify by email, Teams or a pager when a query crosses a threshold (for example more than 50 errors of the payment service in 5 minutes).</li>
+  </ol>
+  <pre><code>log.level : "Error" and service.name : "payment-api"
+trace.id : "4bf92f3577b34da6a3ce929d0e0e4736"
+http.response.status_code &gt;= 500 and not url.path : "/health*"
+message : "Disbursement" and loan_id : 4521</code></pre>
+
+  <h2 id="logging-on-kubernetes">8. Logging on Kubernetes<a class="anchor" href="#logging-on-kubernetes" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Log to stdout and stderr</strong>, not to files inside the container. The container runtime keeps the output on the node.</li>
+    <li>A <strong>DaemonSet</strong> (one Pod per node) runs Filebeat or Fluent Bit, reads all container log files and adds Kubernetes metadata (pod, namespace, labels).</li>
+    <li><strong>Write JSON, one event per line.</strong> Multi-line stack traces in plain text are hard to join. A JSON event keeps the exception inside one line.</li>
+    <li>Keep the log level changeable without a rebuild, through configuration or environment variables.</li>
+    <li>Pods are temporary. Their logs disappear with them, which is why central collection is required.</li>
+  </ol>
+
+  <h2 id="elk-and-its-alternatives">9. ELK and Its Alternatives<a class="anchor" href="#elk-and-its-alternatives" aria-label="Link to this section">#</a></h2>
+  <table>
+    <thead><tr><th>Tool</th><th>Strength</th><th>Consider when</th></tr></thead>
+    <tbody>
+      <tr><td data-label="Tool"><strong>ELK / Elastic Cloud</strong></td><td data-label="Strength">Powerful full-text search and analytics, large ecosystem</td><td data-label="Consider when">Big volumes, rich search and dashboards, a team that can run it (or pay for the cloud service)</td></tr>
+      <tr><td data-label="Tool"><strong>Seq</strong></td><td data-label="Strength">Very easy for .NET and Serilog, good structured search</td><td data-label="Consider when">Small and medium .NET systems, a simple self-hosted option</td></tr>
+      <tr><td data-label="Tool"><strong>Grafana Loki</strong></td><td data-label="Strength">Indexes only labels, so storage is cheap</td><td data-label="Consider when">Kubernetes with Grafana, cost-sensitive, logs viewed mostly by labels and time</td></tr>
+      <tr><td data-label="Tool"><strong>Azure Monitor / Application Insights</strong></td><td data-label="Strength">Fully managed, connected to traces, metrics and alerts</td><td data-label="Consider when">Azure-first systems that want little operations work</td></tr>
+      <tr><td data-label="Tool">Splunk, Datadog</td><td data-label="Strength">Commercial, rich features</td><td data-label="Consider when">Enterprise standard or an existing contract</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="good-practices-and-common-mistakes">10. Good Practices and Common Mistakes<a class="anchor" href="#good-practices-and-common-mistakes" aria-label="Link to this section">#</a></h2>
+  <ol>
+    <li><strong>Never log secrets or personal data:</strong> passwords, tokens, full card numbers, PAN, Aadhaar, OTPs. Mask them (<code>XXXXX1234F</code>) and avoid destructuring whole objects blindly.</li>
+    <li><strong>Use structured templates,</strong> not string concatenation or interpolation.</li>
+    <li><strong>Log once:</strong> where the exception is handled. Do not log and rethrow at every layer.</li>
+    <li><strong>Choose levels with discipline:</strong> an expected business rejection (loan declined) is Information or Warning, not Error. Too many errors hide real ones.</li>
+    <li><strong>Always include context:</strong> correlation id, loan id, customer id (not personal details), service name and version.</li>
+    <li><strong>Keep logging out of tight loops,</strong> and use <code>[LoggerMessage]</code> on hot paths.</li>
+    <li><strong>Logging must never break the application:</strong> use async or shipper-based delivery, bounded buffers and a drop policy.</li>
+    <li><strong>Use UTC timestamps</strong> and synchronized clocks.</li>
+    <li><strong>Separate audit logs from application logs.</strong> Audit records (who approved a loan) need longer retention and tamper protection, and should not be cut by a 30-day application log policy.</li>
+    <li><strong>Control cost:</strong> sample debug logs, set retention per index, and watch the daily volume per service.</li>
+  </ol>
+
+  <h2 id="interview-questions">11. Interview Questions<a class="anchor" href="#interview-questions" aria-label="Link to this section">#</a></h2>
+
+  <h3>Q1. Why use Serilog when .NET already has <code>ILogger</code>?</h3>
+  <p><strong>Answer:</strong> <code>ILogger</code> is the abstraction, and Serilog is a very capable implementation behind it.</p>
+  <ol>
+    <li><strong>Structured by design:</strong> events keep named properties, so logs are searchable fields.</li>
+    <li><strong>Rich sinks:</strong> many ready destinations, several at the same time.</li>
+    <li><strong>Enrichers and <code>LogContext</code>:</strong> add the correlation id, service name and environment to every log.</li>
+    <li><strong>Configuration:</strong> levels and sinks from <code>appsettings.json</code>, with overrides by namespace.</li>
+    <li><strong>Request logging:</strong> one clean event per HTTP request.</li>
+    <li><strong>No code lock-in:</strong> the application still uses <code>ILogger&lt;T&gt;</code>.</li>
+  </ol>
+  <p class="closing"><strong>I keep ILogger in the code and use Serilog for structured events, enrichment and flexible sinks.</strong></p>
+
+  <h3>Q2. Scenario: design centralized logging for 15 microservices on AKS.</h3>
+  <p><strong>Answer:</strong> I use JSON logs on stdout, a shipper on each node, and a central store with retention and access rules.</p>
+  <ol>
+    <li><strong>Standard format:</strong> every service uses Serilog with compact JSON and the same field names (ECS style): <code>service.name</code>, <code>trace.id</code>, <code>log.level</code>.</li>
+    <li><strong>Collection:</strong> a Filebeat or Fluent Bit DaemonSet reads the container logs and adds pod and namespace metadata.</li>
+    <li><strong>Buffering:</strong> for high volume, put Kafka between the shippers and the store.</li>
+    <li><strong>Storage:</strong> Elasticsearch data streams with ILM: 7 days hot, 30 days total for application logs.</li>
+    <li><strong>Search and alerts:</strong> Kibana dashboards and alert rules per service owner.</li>
+    <li><strong>Correlation:</strong> the trace id travels through all services, so one search shows the whole request.</li>
+    <li><strong>Audit logs:</strong> a separate index (or store) with longer retention and restricted access.</li>
+    <li><strong>Protection:</strong> PII masked at the source, TLS and RBAC on the cluster.</li>
+  </ol>
+  <p><strong>For example:</strong> a failed loan disbursement is investigated by pasting the trace id from the error response into Kibana. The results show the gateway, the origination service and the payment service logs in one list.</p>
+  <p class="closing"><strong>Standard JSON on stdout, a shipper per node, a lifecycle-managed store, one trace id, and separate audit logs.</strong></p>
+  <div class="followup">
+    <p><strong>Follow-up:</strong> The Elasticsearch cluster is down for 20 minutes. Do you lose logs?</p>
+    <p><strong>Answer:</strong> Not with a shipper design. Filebeat remembers its position in the log files and retries, and Kafka (if used) holds the events. The application is not affected, because it only writes to stdout. With a direct Serilog sink the app would need its own buffer and could lose events.</p>
+  </div>
+
+  <h3>Q3. ELK or Application Insights: how do you choose?</h3>
+  <p><strong>Answer:</strong> It depends on the cloud, the team and the volume.</p>
+  <ol>
+    <li><strong>Application Insights:</strong> managed, integrated with traces, metrics and alerts, and quick to start on Azure. Cost grows with volume, and queries use KQL (Kusto).</li>
+    <li><strong>ELK:</strong> more control and very strong search and analytics, multi-cloud or on-premises. You operate it (or pay for Elastic Cloud).</li>
+    <li><strong>Team skills:</strong> a small team usually prefers a managed service.</li>
+    <li><strong>Compliance and data location</strong> may force a self-hosted store.</li>
+    <li><strong>They can coexist:</strong> OpenTelemetry can send telemetry to both.</li>
+  </ol>
+  <p class="closing"><strong>Application Insights for low operations effort on Azure, ELK for control, deep search and multi-cloud needs.</strong></p>
+
+  <h3>Q4. Logging makes the application slow and the bill huge. What do you do?</h3>
+  <p><strong>Answer:</strong> I measure the volume per service and reduce it at the source, then make the delivery non-blocking.</p>
+  <ol>
+    <li><strong>Find the noisy logs:</strong> top services and top messages by count in Kibana.</li>
+    <li><strong>Raise default levels:</strong> Warning for framework namespaces, and turn off per-query EF Core logs in production.</li>
+    <li><strong>Replace repeated logs</strong> in loops with one summary event.</li>
+    <li><strong>Sample</strong> debug and high-volume information events.</li>
+    <li><strong>Use <code>[LoggerMessage]</code></strong> and avoid creating strings when the level is off.</li>
+    <li><strong>Make delivery async:</strong> the Serilog Async sink, or stdout with a shipper.</li>
+    <li><strong>Control retention:</strong> shorter hot storage and ILM, with snapshots for rare long-term needs.</li>
+  </ol>
+  <p class="closing"><strong>Cut the noise at the source, make delivery asynchronous, and manage retention by data value.</strong></p>
+
+  <h3>Q5. How do you keep personal data (PAN, Aadhaar) out of the logs?</h3>
+  <p><strong>Answer:</strong> By design, not by cleaning up afterwards.</p>
+  <ol>
+    <li><strong>Do not log it:</strong> log the loan id or a customer id, not the identifiers themselves.</li>
+    <li><strong>Mask at the source:</strong> a masking function or a Serilog destructuring policy (<code>XXXXX1234F</code>).</li>
+    <li><strong>Avoid <code>{@Object}</code></strong> on entities and request bodies that contain sensitive fields.</li>
+    <li><strong>Exclude headers</strong> such as <code>Authorization</code> from request logging.</li>
+    <li><strong>Second line of defence:</strong> a Logstash or ingest-pipeline rule that redacts known patterns.</li>
+    <li><strong>Restrict access</strong> to the log store and set short retention.</li>
+    <li><strong>Test it:</strong> a unit test that logs a sample request and checks that the output has no raw PAN.</li>
+  </ol>
+  <p class="closing"><strong>Log identifiers instead of personal data, mask at the source, and add a pipeline rule and access control as extra layers.</strong></p>
+
+  <hr>
+  <p><strong>Important interview point:</strong> good logging means structured events with a correlation id, JSON written to stdout and shipped by Filebeat or Fluent Bit to a central store such as Elasticsearch, with levels, retention, masking and alerting all designed in advance.</p>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="request_flow_and_troubleshooting.html">&larr; Request Flow, Tracing and Troubleshooting</a> &nbsp;|&nbsp; <a href="storage_systems.html">Storage Systems &rarr;</a></nav>
+</body>
+</html>

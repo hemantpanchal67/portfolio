@@ -291,10 +291,10 @@ orders.MapPost("/", async (CreateOrderDto dto, IOrderService svc) =&gt;
     <li><strong>Liveness</strong> asks "is the process alive?" (if not, restart it). <strong>Readiness</strong> asks "can it take traffic now?" (database and cache reachable). Do not put slow dependency checks in the liveness endpoint, or a database problem will restart every pod.</li>
     <li>Add checks with packages such as <code>AspNetCore.HealthChecks.SqlServer</code> and <code>.Redis</code>, and expose them with <code>MapHealthChecks</code>. Use tags to separate liveness and readiness.</li>
     <li><strong>Logging</strong> uses <code>ILogger&lt;T&gt;</code>. Log levels: Trace, Debug, Information, Warning, Error, Critical.</li>
-    <li>Use <strong>structured logging</strong> with message templates: <code>LogInformation("Order {OrderId} placed", id)</code>. The values are stored as searchable fields. Do not use string interpolation (<code>$"Order {id}"</code>) in log calls.</li>
+    <li>Use <strong><a class="xref" href="logging_serilog_elk.html#logging-in-net-ilogger">structured logging</a></strong> with message templates: <code>LogInformation("Order {OrderId} placed", id)</code>. The values are stored as searchable fields. Do not use string interpolation (<code>$"Order {id}"</code>) in log calls.</li>
     <li>Do not log secrets, tokens or personal data. Use <strong>scopes</strong> (<code>BeginScope</code>) or a <a class="xref" href="observability_and_monitoring.html#logging">correlation ID</a> to tie together all logs of one request.</li>
     <li>Control volume with log level filters in configuration (<code>Logging:LogLevel</code>), for example Information for your code, Warning for Microsoft namespaces.</li>
-    <li>Use a provider such as <a class="xref" href="dotnet_devops_and_tooling.html#serilog-and-opentelemetry">Serilog</a> or the OpenTelemetry logger to send logs to Seq, <a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a> or <a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>.</li>
+    <li>Use a provider such as <a class="xref" href="logging_serilog_elk.html#serilog">Serilog</a> or the OpenTelemetry logger to send logs to Seq, <a class="xref" href="search_and_indexing.html#about-search">Elasticsearch</a> or <a class="xref" href="azure_cloud.html#monitoring-and-logging">Application Insights</a>.</li>
   </ol>
   <pre><code>builder.Services.AddHealthChecks()
     .AddSqlServer(cs, tags: new[] { "ready" })

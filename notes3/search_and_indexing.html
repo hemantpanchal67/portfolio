@@ -166,7 +166,7 @@
 
   <h2 id="example-4-searching-logs-elk-stack">12. Example 4 – Searching Logs (ELK Stack)<a class="anchor" href="#example-4-searching-logs-elk-stack" aria-label="Link to this section">#</a></h2>
   <ul>
-    <li>All services write JSON logs. Logstash or Filebeat sends them to Elasticsearch.</li>
+    <li>All services write JSON logs. <a class="xref" href="logging_serilog_elk.html#the-elk-stack">Logstash</a> or Filebeat sends them to Elasticsearch.</li>
     <li>A support engineer opens Kibana and searches <code>level:Error AND service:payment AND correlationId:a1b2c3</code>.</li>
     <li>Results come back in less than a second from billions of log lines, because the inverted index and daily indexes make the search small.</li>
     <li>Old daily indexes are deleted after 30 days to control the cost.</li>

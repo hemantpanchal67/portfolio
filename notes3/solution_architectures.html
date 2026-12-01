@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Solution Architecture Diagrams – Notes</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222; max-width: 1000px; margin: 32px auto; padding: 0 22px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; }
+    th, td { border: 1px solid #ccc; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    pre { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 28px 0; }
+
+    /* ---- interactive architecture diagrams ---- */
+    figure.arch { margin: 14px 0 22px; }
+    .arch-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--m-border, #d9dee6); border-radius: 12px; }
+    .arch-scroll svg { display: block; width: 100%; height: auto; min-width: 720px; background: #fafafa; }
+    .arch-hint { margin: 6px 2px 0; font-size: 13px; color: var(--m-muted, #5b6573); }
+    .arch .node { cursor: pointer; outline: none; transition: opacity .15s; }
+    .arch .node .box { transition: stroke-width .15s; }
+    .arch .node:hover .box { stroke-width: 2.6; }
+    .arch .node:focus-visible .box, .arch .node.sel .box { stroke: #4f46e5; stroke-width: 3.4; }
+    .arch .node.dim, .arch .edge.dim, .arch .grp.dim { opacity: .25; }
+    .arch .edge.hl line { stroke: #4f46e5; stroke-width: 2.6; }
+    .arch-panel { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--m-border, #d9dee6); border-radius: 14px; background: var(--m-surface, #f6f8fb); color: var(--m-text, #222); }
+    .arch-panel .hint { margin: 0; color: var(--m-muted, #5b6573); }
+    .arch-panel h4 { margin: 0 0 4px; font-size: 1.08em; }
+    .arch-panel .badge { display: inline-block; margin-left: 8px; padding: 1px 10px; font-size: 12px; font-weight: 600; border: 1px solid var(--m-border, #d9dee6); border-radius: 999px; color: var(--m-muted, #5b6573); vertical-align: middle; }
+    .arch-panel dl { margin: 8px 0 0; }
+    .arch-panel dt { margin-top: 10px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--m-muted, #5b6573); }
+    .arch-panel dd { margin: 2px 0 0; }
+    .arch-panel .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .arch-panel .chips button { min-height: 36px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--m-accent, #0b57d0); background: transparent; border: 1px solid var(--m-border, #d9dee6); border-radius: 999px; cursor: pointer; }
+    .arch-panel .clear { margin-top: 12px; min-height: 36px; padding: 0 14px; font: inherit; font-size: 14px; color: var(--m-text, #222); background: transparent; border: 1px solid var(--m-border, #d9dee6); border-radius: 10px; cursor: pointer; }
+    html[data-theme="midnight"] figure.arch svg, html[data-theme="ios"][data-mode="dark"] figure.arch svg { filter: invert(.9) hue-rotate(180deg); }
+    @media (prefers-color-scheme: dark) { html[data-theme="ios"][data-mode="system"] figure.arch svg { filter: invert(.9) hue-rotate(180deg); } }
+    html[data-theme="ios"] .arch-scroll, html[data-theme="ios"] .arch-panel { border-radius: 16px; box-shadow: var(--ios-shadow); }
+      /*gen-start*/
+    html { scroll-behavior: smooth; }
+    h2 { scroll-margin-top: 16px; }
+    h2:target { background: #fff6cc; border-radius: 4px; }
+    h2 .anchor { color: #bbb; text-decoration: none; font-size: 0.8em; margin-left: 6px; visibility: hidden; }
+    h2:hover .anchor, h2:target .anchor { visibility: visible; }
+    a.xref { color: #0b57d0; text-decoration: none; border-bottom: 1px dotted #0b57d0; }
+    a.xref:hover { background: #e8f0fe; }
+    nav.topnav, nav.botnav { font-size: 14px; color: #555; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    nav.botnav { margin: 28px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #eee; }
+    nav a { color: #0b57d0; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    figure.diagram { margin: 14px 0 22px; text-align: center; }
+    figure.diagram svg { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+    figure.diagram figcaption { font-size: 13px; color: #555; margin-top: 6px; }
+    /*gen-end*/
+  </style>
+  <link rel="stylesheet" href="notes-themes.css?v=b6869365">
+  <script src="notes-theme.js?v=c4b5487d"></script>
+  <link rel="stylesheet" href="notes-mobile.css?v=f0e72df7">
+  <script src="notes-mobile.js?v=21493919" defer></script>
+</head>
+<body class="m-ui">
+  <nav class="topnav"><span class="theme-box"><button type="button" id="settings-btn" class="settings-btn" aria-haspopup="dialog" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings: theme and font style" title="Settings"><span class="gear" aria-hidden="true">&#9881;</span></button></span><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="common_design_problems.html">&larr; Common System Design Problems</a> &nbsp;|&nbsp; <a href="interview_qa_dotnet_core.html">Interview Q&amp;A: .NET Core Concepts &rarr;</a></nav>
+  <h1>Solution Architecture Diagrams – Notes</h1>
+  <p>Nine solution architectures for a lending platform. <strong>Click or tap any box</strong> to see what it is, why it is used here, the technology, and what to watch out for. The lines connected to the box light up, and you can jump to its neighbours. On a phone, scroll the diagram sideways.</p>
+
+  <h2 id="modular-monolith">1. Modular Monolith<a class="anchor" href="#modular-monolith" aria-label="Link to this section">#</a></h2>
+  <p>One deployable application, split inside into modules with clear boundaries and their own database schema. Modules talk through public interfaces, never through each other's tables.</p>
+  <figure class="arch" data-arch="monolith"><div class="arch-scroll"></div><p class="arch-hint">Tap a box for details. Scroll sideways on a small screen.</p><div class="arch-panel"></div></figure>
+  <p><strong>Choose it when:</strong> the team is small, the product is new, the domain is still changing, and you want simple deployment and easy debugging.</p>
+  <p><strong>Watch out:</strong> module boundaries can erode over time, the whole application scales together, and one bad module can bring everything down. Enforce boundaries with architecture tests, so it can later be split into services.</p>
+
+  <h2 id="microservices-on-aks">2. Microservices on AKS<a class="anchor" href="#microservices-on-aks" aria-label="Link to this section">#</a></h2>
+  <p>Business capabilities run as independent services, each with its own database, behind an <a class="xref" href="securing_microservices.html#api-gateway-security">API gateway</a>, talking through REST/gRPC and events.</p>
+  <figure class="arch" data-arch="microservices"><div class="arch-scroll"></div><p class="arch-hint">Tap a box for details. Scroll sideways on a small screen.</p><div class="arch-panel"></div></figure>
+  <p><strong>Choose it when:</strong> several teams work independently, parts of the system need different scaling or release speed, and you have the platform skills to run it.</p>
+  <p><strong>Watch out:</strong> distributed transactions (use <a class="xref" href="distributed_transactions.html#saga-pattern">Saga</a>), network failures, tracing and logging across services, and the cost and complexity of running <a class="xref" href="kubernetes.html#about-kubernetes">Kubernetes</a>.</p>
+
+  <h2 id="event-driven-with-cqrs-and-the-outbox-pattern">3. Event-Driven with CQRS and the Outbox Pattern<a class="anchor" href="#event-driven-with-cqrs-and-the-outbox-pattern" aria-label="Link to this section">#</a></h2>
+  <p>Commands (writes) and queries (reads) use different models. Changes are published as events, reliably, through an <a class="xref" href="distributed_transactions.html#outbox-pattern">outbox</a>, and read models are built from those events.</p>
+  <figure class="arch" data-arch="cqrs"><div class="arch-scroll"></div><p class="arch-hint">Tap a box for details. Scroll sideways on a small screen.</p><div class="arch-panel"></div></figure>
+  <p><strong>Choose it when:</strong> reads and writes have very different needs, many services must react to the same facts, or you need a full audit trail.</p>
+  <p><strong>Watch out:</strong> the read side is <a class="xref" href="cap_theorem_and_consistency.html#consistency-models">eventually consistent</a>, consumers must be <a class="xref" href="message_queues_and_events.html#idempotency">idempotent</a>, and debugging an event flow needs good tracing.</p>
+
+  <h2 id="clean-architecture-net-layers">4. Clean Architecture (.NET Layers)<a class="anchor" href="#clean-architecture-net-layers" aria-label="Link to this section">#</a></h2>
+  <p>Code is arranged in layers where all dependencies point inward to the domain. The business rules do not depend on the database or the web framework.</p>
+  <figure class="arch" data-arch="clean"><div class="arch-scroll"></div><p class="arch-hint">Tap a box for details. Scroll sideways on a small screen.</p><div class="arch-panel"></div></figure>
+  <p><strong>Choose it when:</strong> the business rules are complex and long-lived, and you want them easy to unit-test and independent of technology.</p>
+  <p><strong>Watch out:</strong> too many layers and mapping code for a simple CRUD application. Keep it as simple as the problem allows.</p>
+
+  <h2 id="serverless-document-processing">5. Serverless Document Processing<a class="anchor" href="#serverless-document-processing" aria-label="Link to this section">#</a></h2>
+  <p>Event-triggered functions process uploaded KYC documents. There are no servers to manage, and you pay only when code runs.</p>
+  <figure class="arch" data-arch="serverless"><div class="arch-scroll"></div><p class="arch-hint">Tap a box for details. Scroll sideways on a small screen.</p><div class="arch-panel"></div></figure>
+  <p><strong>Choose it when:</strong> the work is <a class="xref" href="message_queues_and_events.html#event-driven-architecture">event-driven</a> and spiky, each step is short, and you want scale to zero.</p>
+  <p><strong>Watch out:</strong> cold starts, execution time limits, hard-to-debug event chains, and cost surprises at very high constant volume.</p>
+
+  <h2 id="data-platform-lakehouse">6. Data Platform (Lakehouse)<a class="anchor" href="#data-platform-lakehouse" aria-label="Link to this section">#</a></h2>
+  <p>A nightly pipeline moves data from the live systems into a <a class="xref" href="azure_cloud.html#azure-data-lake-storage-adls-gen2">data lake</a> and refines it through Bronze, Silver and Gold layers for reports and models.</p>
+  <figure class="arch" data-arch="lakehouse"><div class="arch-scroll"></div><p class="arch-hint">Tap a box for details. Scroll sideways on a small screen.</p><div class="arch-panel"></div></figure>
+  <p><strong>Choose it when:</strong> you need analytics and machine learning on large history without loading the live database.</p>
+  <p><strong>Watch out:</strong> data quality, personal data governance, small-file problems, and idle cluster cost.</p>
+
+  <h2 id="observability-logs-traces-and-metrics">7. Observability: Logs, Traces and Metrics<a class="anchor" href="#observability-logs-traces-and-metrics" aria-label="Link to this section">#</a></h2>
+  <p>Services emit JSON logs, traces and metrics. Collectors ship them to stores, and dashboards and alerts sit on top.</p>
+  <figure class="arch" data-arch="observability"><div class="arch-scroll"></div><p class="arch-hint">Tap a box for details. Scroll sideways on a small screen.</p><div class="arch-panel"></div></figure>
+  <p><strong>Choose it when:</strong> you run more than a few services, and you need to find the cause of an incident in minutes.</p>
+  <p><strong>Watch out:</strong> log volume and cost, personal data in logs, and alert fatigue.</p>
+
+  <h2 id="multi-region-high-availability">8. Multi-Region High Availability<a class="anchor" href="#multi-region-high-availability" aria-label="Link to this section">#</a></h2>
+  <p>The application runs in two Azure regions behind a global entry point, with data replicated between them, to survive the loss of a whole region.</p>
+  <figure class="arch" data-arch="multiregion"><div class="arch-scroll"></div><p class="arch-hint">Tap a box for details. Scroll sideways on a small screen.</p><div class="arch-panel"></div></figure>
+  <p><strong>Choose it when:</strong> the business cannot accept hours of downtime, and the cost of a second region is justified by the impact of an outage.</p>
+  <p><strong>Watch out:</strong> <a class="xref" href="sharding_and_replication.html#replication">replication</a> lag (data loss window), <a class="xref" href="high_availability_and_fault_tolerance.html#redundancy-and-failover">failover</a> testing, double cost, and data consistency during failover.</p>
+
+  <h2 id="ci-cd-and-gitops-delivery">9. CI/CD and GitOps Delivery<a class="anchor" href="#ci-cd-and-gitops-delivery" aria-label="Link to this section">#</a></h2>
+  <p>Every change goes through a pipeline that builds, tests and scans it, and a <a class="xref" href="kubernetes.html#helm-and-gitops">GitOps</a> controller applies the approved state to the clusters. Infrastructure changes follow the same path with <a class="xref" href="interview_qa_deployment_and_terraform.html#q3-terraform-how-do-you-create-the-same-infrastructure-for-dev-test-and-prod">Terraform</a>.</p>
+  <figure class="arch" data-arch="cicd"><div class="arch-scroll"></div><p class="arch-hint">Tap a box for details. Scroll sideways on a small screen.</p><div class="arch-panel"></div></figure>
+  <p><strong>Choose it when:</strong> you want repeatable, auditable releases and a quick rollback, with Git as the single source of truth.</p>
+  <p><strong>Watch out:</strong> secrets in pipelines, long pipelines that nobody waits for, and manual changes in the cluster that cause drift.</p>
+
+  <hr>
+  <p><strong>Important interview point:</strong> there is no best architecture. Start with the simplest one that meets the requirements (often a modular <a class="xref" href="microservices.html#monolithic-vs-microservices">monolith</a>), name the pressure that forces a change (scale, team size, release speed, availability), and explain the cost of the more complex style before choosing it.</p>
+
+  <script>
+  (function () {
+    var CW = 178, CH = 104, NW = 150, NH = 64, PX = 26, PY = 36;
+    var PAL = {
+      user:  ['#f0f0f0', '#888888'], edge:  ['#efe6fb', '#8a63c9'], svc:   ['#e3efff', '#5b8fd9'],
+      data:  ['#e2f5e6', '#4aa564'], queue: ['#fff4d6', '#d9a93a'], ext:   ['#f7f7f7', '#999999'],
+      sec:   ['#fde4e4', '#d96060'], ops:   ['#d9f2f4', '#3a9aa5'], core:  ['#ffe9d0', '#e08a1e']
+    };
+    var KIND = { user: 'Client', edge: 'Edge / gateway', svc: 'Service', data: 'Data store', queue: 'Messaging', ext: 'External system', sec: 'Security', ops: 'Operations', core: 'Core domain' };
+
+    /* node: [id, label, kind, col, row, what, why, tech, watch]    edge: [from, to, label, dashed]    group: [label, [ids]] */
+    var A = [];
+
+    A.push({ id: 'monolith',
+      nodes: [
+        ['users', 'Customers\nand staff', 'user', 0, 1.6, 'The people who use the web and mobile apps.', 'All traffic starts here, so capacity and security are sized from their behaviour.', 'Browser, mobile app', 'The peak (month start, EMI due dates) matters more than the average load.'],
+        ['web', 'ASP.NET Core host\n(API + UI)', 'svc', 1.3, 1.6, 'The single application that serves the API and the pages and hosts all modules.', 'One process is simple to build, test, deploy and debug.', 'ASP.NET Core, Kestrel, App Service or one container', 'If one module leaks memory or crashes, the whole application is affected.'],
+        ['mo', 'Origination\nmodule', 'svc', 2.7, 0, 'Loan applications, KYC checks, credit score request and approval rules.', 'It has its own folder, project and schema, so it can be understood and changed alone.', 'C# class library, own EF Core DbContext', 'Other modules must use its public interface, never its tables.'],
+        ['ms', 'Servicing\nmodule', 'svc', 2.7, 1.2, 'EMI schedule, repayments, statements and loan closing.', 'Servicing changes at a different speed from origination, so it is a separate module.', 'C# class library, own schema', 'Avoid direct calls into other modules. Use interfaces or in-process events.'],
+        ['mp', 'Payments\nmodule', 'svc', 2.7, 2.4, 'Collections, disbursement and the bank integration.', 'Money movement needs the strictest rules, so it is isolated and heavily tested.', 'C# class library, idempotent handlers', 'Make every payment operation idempotent, even inside one process.'],
+        ['mn', 'Notifications\nmodule', 'svc', 2.7, 3.6, 'SMS, email and push messages to customers.', 'It is a supporting capability that many modules use.', 'C# class library, channel providers', 'Do not block a request on a slow SMS provider. Queue the work.'],
+        ['sql', 'SQL Server\n(schema per module)', 'data', 4.3, 0.6, 'The single relational database. Each module owns its own schema.', 'One database gives simple transactions across modules while the application is small.', 'SQL Server or Azure SQL, EF Core', 'Cross-schema joins break the module boundaries and make a later split harder.'],
+        ['redis', 'Redis cache', 'data', 4.3, 1.8, 'Caches interest rates and product settings.', 'Reduces database reads for data that rarely changes.', 'Azure Cache for Redis', 'Set expiry and invalidate the cache when rates change.'],
+        ['bank', 'Bank / UPI API', 'ext', 4.3, 3.0, 'The external payment systems.', 'Money moves outside our system, so every call must be safe to repeat.', 'REST/SOAP, signed requests', 'Timeouts and retries need idempotency keys, or you can pay twice.'],
+        ['sms', 'SMS / email\nprovider', 'ext', 4.3, 4.2, 'Third-party gateways for messages.', 'Building our own gateway is not our business.', 'REST APIs of the providers', 'Providers fail. Use retries, a queue and a fallback provider.']
+      ],
+      edges: [
+        ['users', 'web', 'HTTPS'], ['web', 'mo', 'in-process'], ['web', 'ms', ''], ['web', 'mp', ''], ['web', 'mn', ''],
+        ['mo', 'sql', ''], ['ms', 'sql', ''], ['mp', 'sql', ''], ['ms', 'redis', 'cache rates', true], ['mp', 'bank', 'pay'], ['mn', 'sms', 'send']
+      ],
+      groups: [['One deployable application', ['web', 'mo', 'ms', 'mp', 'mn']]]
+    });
+
+    A.push({ id: 'microservices',
+      nodes: [
+        ['client', 'Mobile and web\napps', 'user', 0, 2, 'Customer and staff applications.', 'They call one public address and know nothing about the internal services.', 'React, mobile apps', 'Clients must handle slow or failed calls and retries gracefully.'],
+        ['fd', 'Front Door\n+ WAF', 'edge', 1.2, 2, 'Global entry point with TLS, caching and a web application firewall.', 'Blocks common attacks early and routes users to the nearest healthy region.', 'Azure Front Door, WAF policies', 'False positives in WAF rules can block real customers. Test rules in detection mode first.'],
+        ['apim', 'API\nManagement', 'edge', 2.4, 2, 'The API gateway: token validation, rate limits, versions and routing.', 'One place for cross-cutting API rules, so services stay simple.', 'Azure API Management, JWT validation', 'The gateway is a single path. Keep it highly available and avoid putting business logic in it.'],
+        ['orig', 'Origination\nservice', 'svc', 3.8, 0, 'Loan applications and approval workflow.', 'Changes often and needs its own release cycle.', '.NET 8, container on AKS', 'Calls to KYC and Scoring can be slow. Use timeouts and a circuit breaker.'],
+        ['kyc', 'KYC\nservice', 'svc', 3.8, 1, 'Identity and document verification.', 'Isolates sensitive personal data in one service with strict access.', '.NET, Blob Storage, external KYC API', 'Personal data must be encrypted and access audited.'],
+        ['score', 'Scoring\nservice', 'svc', 3.8, 2, 'Calculates the credit score and the decision.', 'Its model is updated often and may need different compute.', '.NET or Python, ML model endpoint', 'A changed model must be released carefully (canary release).'],
+        ['serv', 'Servicing\nservice', 'svc', 3.8, 3, 'EMI schedule, repayments and statements.', 'Read-heavy with a monthly peak, so it scales on its own.', '.NET, HPA autoscaling', 'Keep the schedule and the balance consistent with payments.'],
+        ['pay', 'Payments\nservice', 'svc', 3.8, 4, 'Disbursement and collections through the bank.', 'The riskiest part, with the most strict security and audit.', '.NET, idempotency keys, Saga', 'Never process the same payment twice. Reconcile with the bank every day.'],
+        ['dbo', 'Origination DB', 'data', 5.3, 0, 'The private database of Origination.', 'Each service owns its data. No other service reads it directly.', 'Azure SQL', 'Data needed by others is shared through APIs or events, not through the database.'],
+        ['dbs', 'Servicing DB', 'data', 5.3, 3, 'The private database of Servicing.', 'Independent schema and scaling.', 'Azure SQL', 'Cross-service reports need a separate analytics store.'],
+        ['dbp', 'Payments DB', 'data', 5.3, 4, 'The private database of Payments.', 'Strong consistency for money.', 'Azure SQL, zone redundant', 'Backups and point-in-time restore must be tested.'],
+        ['sb', 'Service Bus\ntopic', 'queue', 5.3, 1.5, 'Carries events such as LoanApproved and EmiPaid.', 'Services react to events without knowing each other.', 'Azure Service Bus topics, sessions, dead-letter queue', 'Consumers must be idempotent. Watch the dead-letter queue.'],
+        ['redis', 'Redis', 'data', 5.3, 2.5, 'Shared cache and idempotency keys.', 'Fast shared state across instances.', 'Azure Cache for Redis', 'Treat it as a cache, not a source of truth.'],
+        ['kv', 'Key Vault', 'sec', 3.8, 5.1, 'Stores secrets, keys and certificates.', 'No passwords in configuration.', 'Azure Key Vault, Managed Identity', 'Give each service access only to its own secrets.'],
+        ['ai', 'Application Insights\n+ Log Analytics', 'ops', 5.3, 5.1, 'Collects logs, traces and metrics from all services.', 'Without it, a problem across services cannot be found.', 'Azure Monitor, OpenTelemetry', 'Pass the trace id through every call.']
+      ],
+      edges: [
+        ['client', 'fd', 'HTTPS'], ['fd', 'apim', ''], ['apim', 'orig', ''], ['apim', 'serv', ''], ['apim', 'pay', ''],
+        ['orig', 'kyc', 'REST', true], ['orig', 'score', 'gRPC', true], ['orig', 'dbo', ''], ['serv', 'dbs', ''], ['pay', 'dbp', ''],
+        ['orig', 'sb', 'publish'], ['sb', 'serv', 'subscribe', true], ['score', 'redis', '', true], ['pay', 'kv', 'secrets', true], ['pay', 'ai', 'telemetry', true]
+      ],
+      groups: [['AKS cluster (Kubernetes)', ['orig', 'kyc', 'score', 'serv', 'pay']]]
+    });
+
+    A.push({ id: 'cqrs',
+      nodes: [
+        ['client', 'Client', 'user', 0, 1.5, 'The app that sends commands and asks queries.', 'The client does not know there are two models.', 'Web, mobile', 'Reads can be slightly behind writes. Design the screens for it.'],
+        ['cmd', 'Command API\n(write side)', 'svc', 1.3, 0, 'Validates a command (for example ApproveLoan) and applies the business rules.', 'The write model is shaped for rules and consistency.', 'ASP.NET Core, MediatR or minimal APIs', 'Return quickly and let projections catch up.'],
+        ['wdb', 'Write DB\n(SQL Server)', 'data', 2.7, 0, 'Stores the current state of aggregates.', 'Strong consistency and transactions for the business data.', 'Azure SQL, EF Core', 'Keep transactions short.'],
+        ['out', 'Outbox table\n(same transaction)', 'data', 2.7, 1.2, 'Stores events in the same transaction as the state change.', 'Guarantees that no event is lost if the app crashes.', 'Outbox table, MassTransit or custom', 'Events can be published twice. Consumers must be idempotent.'],
+        ['relay', 'Outbox relay\n(background worker)', 'svc', 4.1, 1.2, 'Reads unsent events from the outbox and publishes them.', 'Separates saving from publishing.', 'BackgroundService, polling or change data capture', 'Run one active relay per partition, or use locking to avoid duplicates.'],
+        ['bus', 'Service Bus /\nKafka topic', 'queue', 4.1, 2.4, 'Carries the events to all interested consumers.', 'Decouples producers and consumers and absorbs spikes.', 'Azure Service Bus, Kafka', 'Define event contracts and version them.'],
+        ['proj', 'Projection\nworkers', 'svc', 2.7, 3.4, 'Consume events and update the read model.', 'Builds views shaped for each screen.', '.NET workers, idempotent handlers', 'Rebuilding a projection needs the ability to replay events.'],
+        ['rdb', 'Read DB\n(Cosmos / Elastic)', 'data', 1.3, 3.4, 'Stores denormalized data ready for queries.', 'Very fast reads without joins, and scalable on its own.', 'Cosmos DB, Elasticsearch, Redis', 'It is eventually consistent. Show "updating" states when needed.'],
+        ['qry', 'Query API\n(read side)', 'svc', 0, 3.4, 'Serves read requests from the read model.', 'Scales separately from writes.', 'ASP.NET Core, caching', 'Never write to the read model from here.'],
+        ['cons', 'Other consumers\n(email, risk)', 'svc', 5.4, 2.4, 'Other services reacting to the same events.', 'New features subscribe without changing the producer.', 'Workers, Functions', 'Each consumer needs its own dead-letter handling.']
+      ],
+      edges: [
+        ['client', 'cmd', 'commands'], ['cmd', 'wdb', 'save state'], ['cmd', 'out', 'event row'], ['out', 'relay', 'poll', true], ['relay', 'bus', 'publish'],
+        ['bus', 'proj', 'consume'], ['bus', 'cons', 'consume'], ['proj', 'rdb', 'update'], ['client', 'qry', 'queries'], ['qry', 'rdb', 'read']
+      ],
+      groups: []
+    });
+
+    A.push({ id: 'clean',
+      nodes: [
+        ['client', 'Client', 'user', 0, 1.5, 'The caller of the API.', 'It depends only on the public contract.', 'Web, mobile, other services', 'Version the API contract carefully.'],
+        ['api', 'API layer\n(controllers,\nminimal APIs)', 'svc', 1.4, 1.5, 'Receives HTTP requests, maps them to commands and returns responses.', 'Thin: no business rules here, only translation and authorization.', 'ASP.NET Core, filters, ProblemDetails', 'Keep controllers small. Do not use database entities as API models.'],
+        ['app', 'Application layer\n(use cases)', 'svc', 2.9, 1.5, 'Coordinates a use case: validate, load, call the domain, save.', 'Holds the workflow of the application without technical details.', 'MediatR or handlers, FluentValidation, interfaces (ports)', 'Define interfaces here and implement them in Infrastructure.'],
+        ['dom', 'Domain layer\n(entities, rules)', 'core', 4.4, 1.5, 'The core business rules: Loan, Emi, Money, interest calculation.', 'Has no dependency on any framework, so it is easy to test and to keep for years.', 'Plain C#, value objects, domain events', 'Avoid an anemic model with all rules in services. Put rules in the entities.'],
+        ['infra', 'Infrastructure\n(EF Core, clients)', 'svc', 2.9, 3.2, 'Implements the interfaces: database access, HTTP clients, message bus.', 'All technology details live here and can be replaced.', 'EF Core, Dapper, HttpClientFactory, Service Bus SDK', 'Infrastructure depends on Application, never the other way round.'],
+        ['db', 'SQL Server', 'data', 4.4, 3.2, 'The database.', 'Chosen for relational data and transactions.', 'Azure SQL', 'The schema is an implementation detail of Infrastructure.'],
+        ['bureau', 'Credit bureau\nAPI', 'ext', 1.4, 3.2, 'An external dependency.', 'Accessed through an interface, so tests can replace it with a fake.', 'HttpClient with resilience handler', 'Timeouts, retries and a circuit breaker.']
+      ],
+      edges: [
+        ['client', 'api', 'HTTP'], ['api', 'app', 'commands'], ['app', 'dom', 'uses'], ['infra', 'app', 'implements ports', true], ['infra', 'db', 'SQL'], ['infra', 'bureau', 'HTTPS']
+      ],
+      groups: [['Dependencies point inward', ['api', 'app', 'dom']]]
+    });
+
+    A.push({ id: 'serverless',
+      nodes: [
+        ['cust', 'Customer app', 'user', 0, 1, 'Uploads the PAN card, address proof and photo.', 'Starts the whole flow.', 'Mobile or web app', 'Large uploads need resume support.'],
+        ['blob', 'Blob Storage\n(KYC documents)', 'data', 1.4, 1, 'Stores the uploaded files.', 'Cheap and durable, and a natural event source.', 'Azure Blob, private container, SAS upload URL', 'Customers upload directly with a short-lived URL, so the API never carries the file.'],
+        ['eg', 'Event Grid\n(BlobCreated)', 'queue', 2.8, 1, 'Sends an event when a file arrives.', 'Reacts instantly without polling.', 'Azure Event Grid system topic', 'Events can be delivered more than once. Handle duplicates.'],
+        ['f1', 'Function: scan\nand extract', 'svc', 4.2, 0, 'Scans the file for malware and extracts the text.', 'Runs only when a file arrives and scales out automatically.', 'Azure Functions (isolated worker, .NET)', 'Watch execution time limits and cold start on the consumption plan.'],
+        ['ai', 'Document\nIntelligence', 'ext', 5.6, 0, 'OCR and field extraction service.', 'Better and cheaper than building OCR ourselves.', 'Azure AI Document Intelligence', 'Check accuracy, and send low-confidence documents to manual review.'],
+        ['dur', 'Durable Functions\norchestrator', 'svc', 4.2, 1.6, 'Coordinates the steps: scan, extract, verify, decide.', 'Keeps state and handles retries and waiting for human review.', 'Durable Functions orchestrations', 'Orchestrator code must be deterministic.'],
+        ['cos', 'Cosmos DB\n(KYC result)', 'data', 5.6, 1.6, 'Stores the extracted fields and status.', 'Flexible documents and fast reads by customer id.', 'Azure Cosmos DB, partition by customerId', 'Choose the partition key carefully, and limit stored personal data.'],
+        ['sb', 'Service Bus', 'queue', 4.2, 3.1, 'Publishes KycCompleted to other services.', 'Reliable delivery and dead-letter handling.', 'Azure Service Bus', 'Monitor the dead-letter queue.'],
+        ['f2', 'Function:\nnotify customer', 'svc', 5.6, 3.1, 'Sends the SMS or push message.', 'Small, separate and cheap to run.', 'Azure Functions, SMS provider', 'Make sending idempotent so a retry does not send two messages.']
+      ],
+      edges: [
+        ['cust', 'blob', 'upload'], ['blob', 'eg', 'event'], ['eg', 'f1', 'trigger'], ['f1', 'ai', 'extract text'], ['f1', 'dur', 'start'],
+        ['dur', 'cos', 'save'], ['dur', 'sb', 'KycCompleted'], ['sb', 'f2', 'consume'], ['f2', 'cust', 'SMS / push', true]
+      ],
+      groups: []
+    });
+
+    A.push({ id: 'lakehouse',
+      nodes: [
+        ['s1', 'Core loan DB', 'data', 0, 0, 'The production loan and EMI database.', 'The main source of truth for the portfolio.', 'SQL Server', 'Never run heavy reports on it. Copy the data out.'],
+        ['s2', 'Payment files\n(SFTP)', 'ext', 0, 1.5, 'Daily bank statements and payment gateway files.', 'Needed to match payments with EMIs.', 'CSV, files on SFTP', 'File formats change without notice. Validate them on arrival.'],
+        ['s3', 'Credit bureau\nfiles / API', 'ext', 0, 3, 'Credit information about customers.', 'Used for risk models and portfolio review.', 'API, files', 'Respect usage terms and store only what is allowed.'],
+        ['adf', 'Data Factory\n(1 AM schedule)', 'edge', 1.4, 1.5, 'Copies and orchestrates the nightly load.', 'Connectors, scheduling, retries and incremental load.', 'Azure Data Factory, self-hosted integration runtime', 'Load only changed rows (watermark), and make reruns safe.'],
+        ['br', 'Bronze\nraw files', 'queue', 2.9, 0, 'Data exactly as received.', 'Allows reprocessing and audit.', 'ADLS Gen2, Parquet or CSV', 'Never modify. Apply lifecycle rules for cost.'],
+        ['sv', 'Silver\ncleaned', 'ops', 2.9, 1.5, 'Deduplicated, validated, personal data masked.', 'A trusted base for all analysis.', 'Delta tables', 'Mask PAN and other identifiers here, before wide access.'],
+        ['gd', 'Gold\nmarts and features', 'data', 2.9, 3, 'Business-ready tables: portfolio by delinquency bucket, collections efficiency.', 'Fast and simple for reports and models.', 'Delta tables', 'Define each metric once, so everyone sees the same number.'],
+        ['dbx', 'Databricks\n(Spark jobs)', 'svc', 4.4, 1.5, 'Cleans, joins and aggregates, and trains models.', 'Distributed processing for very large data.', 'Azure Databricks, job clusters, Unity Catalog', 'Use job clusters that stop after the job, to control cost.'],
+        ['sql', 'Azure SQL /\nSynapse mart', 'data', 5.8, 0.3, 'Serves the Gold data to dashboards.', 'Fast SQL for business users.', 'Azure SQL, Synapse, Databricks SQL', 'Refresh after the pipeline has passed its quality checks.'],
+        ['pbi', 'Power BI\ndashboards', 'user', 5.8, 1.6, 'The morning portfolio report.', 'One agreed set of numbers for everyone by 6 AM.', 'Power BI', 'Row-level security for branch managers.'],
+        ['ml', 'ML credit\nmodels', 'svc', 5.8, 3, 'Credit and collections propensity models.', 'Trained on the full repayment history.', 'MLflow, scoring endpoint', 'Monitor model drift and approve before release.'],
+        ['pur', 'Purview\n(catalog, lineage)', 'sec', 4.4, 3.3, 'Catalog, classification and lineage.', 'Auditors can see where each number came from.', 'Microsoft Purview, Unity Catalog', 'Keep classifications up to date.']
+      ],
+      edges: [
+        ['s1', 'adf', ''], ['s2', 'adf', ''], ['s3', 'adf', ''], ['adf', 'br', 'copy'], ['br', 'dbx', 'read'], ['dbx', 'sv', 'write'],
+        ['sv', 'gd', 'aggregate'], ['gd', 'sql', 'load'], ['sql', 'pbi', ''], ['gd', 'ml', 'features'], ['pur', 'sv', 'lineage', true]
+      ],
+      groups: [['ADLS Gen2 data lake', ['br', 'sv', 'gd']]]
+    });
+
+    A.push({ id: 'observability',
+      nodes: [
+        ['app', 'Services\n(Serilog + OTel)', 'svc', 0, 1.6, 'The application services that produce telemetry.', 'They write structured JSON logs and send traces and metrics.', 'Serilog, OpenTelemetry SDK', 'Include the trace id in every log. Never log personal data.'],
+        ['fb', 'Filebeat /\nFluent Bit', 'ops', 1.5, 0.3, 'Runs on every node, reads container logs and ships them.', 'Keeps the application independent of the log system, and buffers when the store is down.', 'DaemonSet on Kubernetes', 'Make sure it adds pod and namespace metadata.'],
+        ['ls', 'Logstash\n(optional)', 'svc', 3, 0.3, 'Parses, enriches and masks events. A Kafka buffer can sit before it for large volume.', 'Central place for transformations and routing.', 'Logstash pipelines, grok, mutate', 'Needs memory and tuning. Skip it if the app already writes clean JSON.'],
+        ['es', 'Elasticsearch\n(data streams, ILM)', 'data', 4.5, 0.3, 'Stores and indexes the logs.', 'Fast full-text search and aggregations over billions of events.', 'Elasticsearch, index lifecycle management', 'Plan shard size, retention and mappings. Volume drives cost.'],
+        ['kb', 'Kibana', 'user', 6, 0.3, 'Search, dashboards and alert rules for logs.', 'Where engineers investigate incidents.', 'Kibana Discover, KQL, Lens', 'Restrict who can see which indexes.'],
+        ['otel', 'OpenTelemetry\nCollector', 'ops', 1.5, 2.9, 'Receives traces and metrics, then processes and exports them.', 'One standard entry point, and a place for sampling.', 'OTel Collector, OTLP', 'Use tail sampling to keep every error and slow trace.'],
+        ['tr', 'Jaeger / Tempo\n(traces)', 'data', 3, 2.9, 'Stores distributed traces.', 'Shows where time is spent across services.', 'Jaeger, Grafana Tempo, Application Insights', 'Trace volume is large. Sample.'],
+        ['pm', 'Prometheus\n(metrics)', 'data', 3, 4.2, 'Stores metrics such as request rate, errors and latency.', 'Cheap, fast numbers for dashboards and alerts.', 'Prometheus, Azure Monitor managed', 'Avoid labels with many values (high cardinality).'],
+        ['gf', 'Grafana', 'user', 4.5, 3.5, 'Dashboards over metrics and traces.', 'One view of system health.', 'Grafana', 'Dashboards should show RED metrics per service.'],
+        ['al', 'Alerts\n(on-call)', 'sec', 6, 2.4, 'Notifies the team when a rule is broken.', 'Finds problems before customers do.', 'Alertmanager, Kibana rules, Teams, PagerDuty', 'Alert on symptoms, link a runbook, and avoid alert fatigue.']
+      ],
+      edges: [
+        ['app', 'fb', 'JSON logs (stdout)'], ['fb', 'ls', ''], ['ls', 'es', ''], ['es', 'kb', ''],
+        ['app', 'otel', 'traces + metrics (OTLP)'], ['otel', 'tr', ''], ['otel', 'pm', ''], ['tr', 'gf', ''], ['pm', 'gf', ''], ['gf', 'al', 'rules', true], ['kb', 'al', 'rules', true]
+      ],
+      groups: [['Logs (ELK)', ['fb', 'ls', 'es', 'kb']], ['Traces and metrics', ['otel', 'tr', 'pm', 'gf']]]
+    });
+
+    A.push({ id: 'multiregion',
+      nodes: [
+        ['users', 'Customers', 'user', 0, 2, 'Users in different places.', 'They should reach a healthy copy of the application, whatever fails.', 'Browser, mobile', 'DNS and client caches can delay a switch.'],
+        ['fd', 'Front Door\n(global, probes)', 'edge', 1.4, 2, 'Global entry point that checks the health of each region and routes traffic.', 'Automatic failover without changing DNS by hand.', 'Azure Front Door, health probes', 'Tune probe interval and thresholds to avoid flapping.'],
+        ['mon', 'Azure Monitor\n(health, alerts)', 'ops', 2.9, 2, 'Tracks availability and raises alerts.', 'You must know about a failover when it happens.', 'Azure Monitor, availability tests', 'Test alerts regularly.'],
+        ['aa', 'AKS region A\n(3 zones)', 'svc', 2.9, 0.4, 'The application in the primary region, spread over availability zones.', 'Survives a data center failure inside the region.', 'AKS, zone-redundant node pools', 'Keep capacity so one region can carry all the traffic.'],
+        ['sa', 'Azure SQL\nPRIMARY', 'data', 4.4, 0.4, 'Accepts all writes.', 'One writer keeps data consistent.', 'Azure SQL, failover group', 'Writes stop during failover. Retry logic is required.'],
+        ['ab', 'AKS region B\n(3 zones)', 'svc', 2.9, 3.6, 'The same application in the second region.', 'Takes over when region A is lost.', 'AKS, same Helm charts and Terraform', 'Keep versions and configuration identical.'],
+        ['sb', 'Azure SQL\nSECONDARY', 'data', 4.4, 3.6, 'A readable geo-replica.', 'Promoted to primary during a regional failover.', 'Azure SQL geo-replication', 'Replication is asynchronous, so a few seconds of data can be lost (RPO).'],
+        ['bl', 'Blob Storage\n(RA-GZRS)', 'data', 5.9, 2, 'Documents replicated to the paired region, readable from both.', 'Documents survive the loss of a region.', 'Azure Storage RA-GZRS', 'Account failover takes time and needs a plan.']
+      ],
+      edges: [
+        ['users', 'fd', ''], ['fd', 'aa', 'active'], ['fd', 'ab', 'active / failover'], ['aa', 'sa', 'writes'], ['ab', 'sb', 'reads'],
+        ['sa', 'sb', 'async geo-replication', true], ['aa', 'bl', ''], ['ab', 'bl', ''], ['mon', 'aa', '', true], ['mon', 'ab', '', true]
+      ],
+      groups: [['Region A (primary)', ['aa', 'sa']], ['Region B (secondary)', ['ab', 'sb']]]
+    });
+
+    A.push({ id: 'cicd',
+      nodes: [
+        ['dev', 'Developer', 'user', 0, 1.4, 'Writes code and infrastructure changes.', 'Every change starts as a pull request.', 'VS Code, Visual Studio', 'Small changes are easier to review and to roll back.'],
+        ['git', 'Git repository\n(PR + review)', 'ops', 1.4, 1.4, 'The single source of truth for code.', 'Branch protection forces review and a green build.', 'GitHub or Azure Repos', 'No direct pushes to main. No secrets in the repository.'],
+        ['ci', 'CI pipeline\nbuild, test, scan', 'svc', 2.9, 0.2, 'Builds the code, runs unit and integration tests, scans for vulnerabilities.', 'Finds problems in minutes, before they reach an environment.', 'GitHub Actions or Azure Pipelines, Testcontainers, Trivy', 'Keep it fast. A slow pipeline gets bypassed.'],
+        ['acr', 'Container registry\n(ACR)', 'data', 4.4, 0.2, 'Stores the versioned image that was built once.', 'The same image is promoted through all environments.', 'Azure Container Registry, image signing', 'Use immutable tags or digests, never latest.'],
+        ['cfg', 'Config repo\n(Helm / manifests)', 'ops', 2.9, 2.6, 'Declares what should run in each environment.', 'The desired state is reviewed and versioned.', 'Helm charts, Kustomize', 'The pipeline opens a pull request to change the image tag.'],
+        ['argo', 'Argo CD\n(GitOps controller)', 'svc', 4.4, 2.6, 'Watches the config repo and syncs the cluster to match it.', 'The cluster pulls changes. A manual change is detected and corrected.', 'Argo CD or Flux', 'Protect its permissions. It can change everything.'],
+        ['aks', 'AKS clusters\ndev, test, prod', 'svc', 5.9, 2.6, 'Where the services run.', 'Separate environments with the same definition.', 'AKS, namespaces, rollouts', 'Use progressive delivery (canary) with automatic rollback.'],
+        ['tf', 'Terraform\npipeline', 'svc', 1.4, 3.9, 'Plans and applies infrastructure changes.', 'Infrastructure is code, reviewed like code.', 'Terraform, remote state with locking', 'Only the pipeline applies. Read every plan for destroy and replace.'],
+        ['cl', 'Azure resources\n(network, DB, vault)', 'data', 2.9, 3.9, 'The cloud infrastructure.', 'Created the same way every time.', 'Azure, private endpoints, Managed Identity', 'Manual portal changes create drift.'],
+        ['mo', 'Monitoring and\nrollback alerts', 'sec', 5.9, 0.9, 'Watches error rate and latency after a release.', 'Decides to promote or roll back.', 'Prometheus, Application Insights', 'Include business metrics (approval rate), not only technical ones.']
+      ],
+      edges: [
+        ['dev', 'git', 'push PR'], ['git', 'ci', 'trigger'], ['ci', 'acr', 'push image'], ['ci', 'cfg', 'tag PR'], ['cfg', 'argo', 'watch', true], ['argo', 'aks', 'sync'],
+        ['acr', 'aks', 'pull image', true], ['git', 'tf', 'infra PR'], ['tf', 'cl', 'apply'], ['aks', 'mo', 'metrics', true]
+      ],
+      groups: []
+    });
+
+    /* ------------------------------------------------------------------ */
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function oneLine(s) { return s.replace(/\n/g, ' '); }
+
+    A.forEach(function (arch) {
+      var fig = document.querySelector('figure.arch[data-arch="' + arch.id + '"]');
+      if (!fig) return;
+      var scroll = fig.querySelector('.arch-scroll');
+      var panel = fig.querySelector('.arch-panel');
+      var N = {};
+      var maxX = 0, maxY = 0;
+      arch.nodes.forEach(function (n) {
+        var o = { id: n[0], label: n[1], kind: n[2], x: PX + n[3] * CW, y: PY + n[4] * CH, w: NW, h: NH, what: n[5], why: n[6], tech: n[7], watch: n[8] };
+        N[o.id] = o;
+        maxX = Math.max(maxX, o.x + o.w); maxY = Math.max(maxY, o.y + o.h);
+      });
+      var W = maxX + PX, H = maxY + 30;
+      var mid = 'ah-' + arch.id;
+      var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(arch.id) + ' architecture diagram" font-family="Arial, Helvetica, sans-serif">';
+      s += '<defs><marker id="' + mid + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>';
+
+      (arch.groups || []).forEach(function (g) {
+        var x1 = 1e9, y1 = 1e9, x2 = 0, y2 = 0;
+        g[1].forEach(function (id) { var n = N[id]; x1 = Math.min(x1, n.x); y1 = Math.min(y1, n.y); x2 = Math.max(x2, n.x + n.w); y2 = Math.max(y2, n.y + n.h); });
+        s += '<g class="grp" data-ids="' + g[1].join(' ') + '"><rect x="' + (x1 - 16) + '" y="' + (y1 - 30) + '" width="' + (x2 - x1 + 32) + '" height="' + (y2 - y1 + 46) + '" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="6 4"/>';
+        s += '<text x="' + (x1 - 6) + '" y="' + (y1 - 12) + '" font-size="12" font-weight="bold" fill="#555">' + esc(g[0]) + '</text></g>';
+      });
+
+      function clip(a, b) {
+        var ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2, dx = bx - ax, dy = by - ay;
+        function t(n) { var sx = dx !== 0 ? (n.w / 2) / Math.abs(dx) : Infinity, sy = dy !== 0 ? (n.h / 2) / Math.abs(dy) : Infinity; return Math.min(sx, sy); }
+        var ta = t(a), tb = t(b);
+        return [ax + dx * ta, ay + dy * ta, bx - dx * tb, by - dy * tb];
+      }
+      arch.edges.forEach(function (e, i) {
+        var a = N[e[0]], b = N[e[1]];
+        if (!a || !b) return;
+        var p = clip(a, b);
+        s += '<g class="edge" data-from="' + e[0] + '" data-to="' + e[1] + '"><line x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + p[2].toFixed(1) + '" y2="' + p[3].toFixed(1) + '" stroke="#666" stroke-width="1.6"' + (e[3] ? ' stroke-dasharray="6 4"' : '') + ' marker-end="url(#' + mid + ')"/>';
+        if (e[2]) {
+          s += '<text x="' + ((p[0] + p[2]) / 2).toFixed(1) + '" y="' + (((p[1] + p[3]) / 2) - 5).toFixed(1) + '" text-anchor="middle" font-size="11" fill="#333" stroke="#fafafa" stroke-width="4" paint-order="stroke" stroke-linejoin="round">' + esc(e[2]) + '</text>';
+        }
+        s += '</g>';
+      });
+
+      arch.nodes.forEach(function (n) {
+        var o = N[n[0]], c = PAL[o.kind] || PAL.svc;
+        var lines = o.label.split('\n'), lh = 14.5, y0 = o.y + o.h / 2 - (lines.length - 1) * lh / 2 + 4;
+        s += '<g class="node" id="' + arch.id + '-' + o.id + '" data-id="' + o.id + '" tabindex="0" role="button" aria-label="' + esc(oneLine(o.label)) + ': show details">';
+        s += '<rect class="box" x="' + o.x + '" y="' + o.y + '" width="' + o.w + '" height="' + o.h + '" rx="9" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="1.7"' + (o.kind === 'ext' ? ' stroke-dasharray="5 4"' : '') + '/>';
+        s += '<text text-anchor="middle" font-size="12.5" fill="#222">';
+        lines.forEach(function (ln, i) { s += '<tspan x="' + (o.x + o.w / 2) + '" y="' + (y0 + i * lh).toFixed(1) + '"' + (i === 0 && lines.length > 1 ? ' font-weight="bold"' : '') + '>' + esc(ln) + '</tspan>'; });
+        s += '</text></g>';
+      });
+      s += '</svg>';
+      scroll.innerHTML = s;
+
+      var svg = scroll.querySelector('svg');
+      var selected = null;
+      function hint() { panel.innerHTML = '<p class="hint">Click or tap any box in the diagram to see what it does, why it is used here, the technology, and what to watch out for.</p>'; }
+      function clear() {
+        selected = null;
+        Array.prototype.forEach.call(svg.querySelectorAll('.node,.edge,.grp'), function (e) { e.classList.remove('sel', 'dim', 'hl'); });
+        hint();
+      }
+      function select(id) {
+        if (selected === id) { clear(); return; }
+        selected = id;
+        var o = N[id], near = {}, links = [];
+        near[id] = true;
+        arch.edges.forEach(function (e) {
+          if (e[0] === id) { near[e[1]] = true; links.push({ id: e[1], dir: '→', label: e[2] }); }
+          if (e[1] === id) { near[e[0]] = true; links.push({ id: e[0], dir: '←', label: e[2] }); }
+        });
+        Array.prototype.forEach.call(svg.querySelectorAll('.node'), function (g) {
+          var gid = g.getAttribute('data-id');
+          g.classList.toggle('sel', gid === id);
+          g.classList.toggle('dim', !near[gid]);
+        });
+        Array.prototype.forEach.call(svg.querySelectorAll('.edge'), function (g) {
+          var on = g.getAttribute('data-from') === id || g.getAttribute('data-to') === id;
+          g.classList.toggle('hl', on);
+          g.classList.toggle('dim', !on);
+        });
+        Array.prototype.forEach.call(svg.querySelectorAll('.grp'), function (g) {
+          var ids = g.getAttribute('data-ids').split(' ');
+          g.classList.toggle('dim', !ids.some(function (x) { return near[x]; }));
+        });
+        var h = '<h4>' + esc(oneLine(o.label)) + '<span class="badge">' + esc(KIND[o.kind] || '') + '</span></h4><dl>';
+        h += '<dt>What it is</dt><dd>' + esc(o.what) + '</dd>';
+        h += '<dt>Why it is here</dt><dd>' + esc(o.why) + '</dd>';
+        h += '<dt>Technology</dt><dd>' + esc(o.tech) + '</dd>';
+        h += '<dt>Watch out</dt><dd>' + esc(o.watch) + '</dd>';
+        if (links.length) {
+          h += '<dt>Connected to</dt><dd><div class="chips">';
+          links.forEach(function (l) { h += '<button type="button" data-go="' + l.id + '">' + l.dir + ' ' + esc(oneLine(N[l.id].label)) + (l.label ? ' (' + esc(l.label) + ')' : '') + '</button>'; });
+          h += '</div></dd>';
+        }
+        h += '</dl><button type="button" class="clear">Clear selection</button>';
+        panel.innerHTML = h;
+        Array.prototype.forEach.call(panel.querySelectorAll('[data-go]'), function (b) { b.addEventListener('click', function () { selected = null; select(b.getAttribute('data-go')); }); });
+        panel.querySelector('.clear').addEventListener('click', clear);
+        if (window.matchMedia && window.matchMedia('(max-width: 820px)').matches && panel.scrollIntoView) { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      }
+      Array.prototype.forEach.call(svg.querySelectorAll('.node'), function (g) {
+        g.addEventListener('click', function () { select(g.getAttribute('data-id')); });
+        g.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(g.getAttribute('data-id')); } });
+      });
+      hint();
+    });
+  })();
+  </script>
+  <nav class="botnav"><a href="index.html">&#9776; Index</a> &nbsp;|&nbsp; <a href="common_design_problems.html">&larr; Common System Design Problems</a> &nbsp;|&nbsp; <a href="interview_qa_dotnet_core.html">Interview Q&amp;A: .NET Core Concepts &rarr;</a></nav>
+</body>
+</html>
