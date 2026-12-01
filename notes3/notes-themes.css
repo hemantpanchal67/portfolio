@@ -112,8 +112,19 @@ html[data-theme="ios"] {
   --ios-btn: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 0.5px color-mix(in srgb, var(--ios-accent) 80%, black), 0 1px 2px rgb(0 0 0 / 0.12), 0 6px 14px -6px color-mix(in srgb, var(--ios-accent) 65%, transparent);
   color-scheme: light;
 }
+/* Appearance (Settings > Appearance): light is the default. Dark only when chosen, or when "System" is chosen
+   and the device is in dark mode. */
+html[data-theme="ios"][data-mode="dark"] {
+  --ios-bg: #09090b; --ios-surface: #111113; --ios-surface2: #1c1c20; --ios-border: #27272a;
+  --ios-text: #fafafa; --ios-muted: #a1a1aa; --ios-accent: #818cf8; --ios-accent-hover: #a5b4fc; --ios-accent-fg: #0b0b1a;
+  --ios-field: 0 0.5px 1px rgb(0 0 0 / 0.5), inset 0 0.5px 0 rgb(255 255 255 / 0.05);
+  --ios-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.05), inset 0 0.5px 0 rgb(255 255 255 / 0.05), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 28px -8px rgb(0 0 0 / 0.55);
+  --ios-shadow-lg: 0 0 0 0.5px rgb(255 255 255 / 0.08), inset 0 0.5px 0 rgb(255 255 255 / 0.07), 0 4px 8px rgb(0 0 0 / 0.35), 0 30px 64px -14px rgb(0 0 0 / 0.8);
+  color-scheme: dark;
+}
+html[data-theme="ios"][data-mode="dark"] figure.diagram svg, html[data-theme="ios"][data-mode="dark"] .m-lightbox svg { filter: invert(.9) hue-rotate(180deg); }
 @media (prefers-color-scheme: dark) {
-  html[data-theme="ios"] {
+  html[data-theme="ios"][data-mode="system"] {
     --ios-bg: #09090b; --ios-surface: #111113; --ios-surface2: #1c1c20; --ios-border: #27272a;
     --ios-text: #fafafa; --ios-muted: #a1a1aa; --ios-accent: #818cf8; --ios-accent-hover: #a5b4fc; --ios-accent-fg: #0b0b1a;
     --ios-field: 0 0.5px 1px rgb(0 0 0 / 0.5), inset 0 0.5px 0 rgb(255 255 255 / 0.05);
@@ -121,7 +132,7 @@ html[data-theme="ios"] {
     --ios-shadow-lg: 0 0 0 0.5px rgb(255 255 255 / 0.08), inset 0 0.5px 0 rgb(255 255 255 / 0.07), 0 4px 8px rgb(0 0 0 / 0.35), 0 30px 64px -14px rgb(0 0 0 / 0.8);
     color-scheme: dark;
   }
-  html[data-theme="ios"] figure.diagram svg, html[data-theme="ios"] .m-lightbox svg { filter: invert(.9) hue-rotate(180deg); }
+  html[data-theme="ios"][data-mode="system"] figure.diagram svg, html[data-theme="ios"][data-mode="system"] .m-lightbox svg { filter: invert(.9) hue-rotate(180deg); }
 }
 html[data-theme="ios"] {
   --callout-bg: color-mix(in srgb, var(--ios-accent) 7%, var(--ios-surface)); --callout-border: var(--ios-accent);
@@ -194,6 +205,7 @@ html[data-theme="ios"] .settings-btn:hover { box-shadow: var(--ios-shadow); }
 .st-view { display: none; animation: st-in .18s ease; }
 .st-panel[data-view="root"] .st-view[data-view-id="root"],
 .st-panel[data-view="theme"] .st-view[data-view-id="theme"],
+.st-panel[data-view="mode"] .st-view[data-view-id="mode"],
 .st-panel[data-view="font"] .st-view[data-view-id="font"] { display: block; }
 @keyframes st-in { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
 .st-group { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 16px; overflow: hidden; box-shadow: var(--st-card); }

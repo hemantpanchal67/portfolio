@@ -7,6 +7,7 @@
 
   var THEME_KEY = 'notes-theme';
   var FONT_KEY = 'notes-font';
+  var MODE_KEY = 'notes-mode';
 
   var THEMES = [
     { id: 'classic', name: 'Classic (default)', sub: 'The original plain look', sw: ['#ffffff', '#0b57d0'] },
@@ -31,6 +32,13 @@
     { id: 'mono', name: 'Monospace', sub: 'Code-style text', stack: '"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' }
   ];
 
+  // Light / dark for the iOS Feel theme. Light is the default.
+  var MODES = [
+    { id: 'light', name: 'Light', sub: 'Always light (default)' },
+    { id: 'dark', name: 'Dark', sub: 'Always dark' },
+    { id: 'system', name: 'System', sub: 'Follow the device setting' }
+  ];
+
   function find(list, id) {
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
@@ -46,16 +54,20 @@
   root.classList.add('js');                 // the CSS shows the Settings button only when this script runs
   var theme =find(THEMES, read(THEME_KEY, 'classic')) ? read(THEME_KEY, 'classic') : 'classic';
   var font = find(FONTS, read(FONT_KEY, 'default')) ? read(FONT_KEY, 'default') : 'default';
+  var mode = find(MODES, read(MODE_KEY, 'light')) ? read(MODE_KEY, 'light') : 'light';
   root.setAttribute('data-theme', theme);
   root.setAttribute('data-font', font);
+  root.setAttribute('data-mode', mode);
 
   function applyTheme(id) { theme = id; root.setAttribute('data-theme', id); write(THEME_KEY, id); }
   function applyFont(id) { font = id; root.setAttribute('data-font', id); write(FONT_KEY, id); }
+  function applyMode(id) { mode = id; root.setAttribute('data-mode', id); write(MODE_KEY, id); }
 
   // keep several open tabs in sync
   window.addEventListener('storage', function (e) {
     if (e.key === THEME_KEY && find(THEMES, e.newValue)) { theme = e.newValue; root.setAttribute('data-theme', theme); }
     if (e.key === FONT_KEY && find(FONTS, e.newValue)) { font = e.newValue; root.setAttribute('data-font', font); }
+    if (e.key === MODE_KEY && find(MODES, e.newValue)) { mode = e.newValue; root.setAttribute('data-mode', mode); }
     if (refresh) refresh();
   });
 
@@ -65,7 +77,7 @@
     var trigger = document.getElementById('settings-btn');
     var body = document.body;
     var views = ['root', 'theme', 'font'];
-    var titles = { root: 'Settings', theme: 'Theme', font: 'Font style' };
+    var titles = { root: 'Settings', theme: 'Theme', mode: 'Appearance', font: 'Font style' };
     var view = 'root';
     var opener = null;
 
@@ -115,8 +127,9 @@
       return r;
     }
     var rowTheme = rootRow('&#9681;', 'Theme', 'theme');
+    var rowMode = rootRow('&#9728;', 'Appearance', 'mode');
     var rowFont = rootRow('Aa', 'Font style', 'font');
-    gRoot.appendChild(rowTheme); gRoot.appendChild(rowFont);
+    gRoot.appendChild(rowTheme); gRoot.appendChild(rowMode); gRoot.appendChild(rowFont);
     vRoot.appendChild(gRoot);
     vRoot.appendChild(text(el('p', 'st-note'), 'Your choices are saved on this device and apply to every page of the notes.'));
 
@@ -143,6 +156,28 @@
     });
     vTheme.appendChild(gTheme);
 
+    /* appearance (light / dark) view */
+    var vMode = el('div', 'st-view');
+    vMode.setAttribute('data-view-id', 'mode');
+    var gMode = el('div', 'st-group');
+    gMode.setAttribute('role', 'radiogroup');
+    gMode.setAttribute('aria-label', 'Appearance');
+    MODES.forEach(function (m) {
+      var r = el('button', 'st-row');
+      r.type = 'button';
+      r.setAttribute('role', 'radio');
+      r.setAttribute('data-id', m.id);
+      var main = el('span', 'st-main');
+      main.appendChild(text(el('span', 'st-name'), m.name));
+      main.appendChild(text(el('span', 'st-sub'), m.sub));
+      r.appendChild(main); r.appendChild(el('span', 'st-chk', '&#10003;'));
+      r.addEventListener('click', function () { applyMode(m.id); refresh(); });
+      gMode.appendChild(r);
+    });
+    vMode.appendChild(gMode);
+    vMode.appendChild(text(el('p', 'st-note'),
+      'Light or dark applies to the iOS Feel theme. Classic, Paper and Ocean are always light, and Midnight is always dark.'));
+
     /* font view */
     var vFont = el('div', 'st-view');
     vFont.setAttribute('data-view-id', 'font');
@@ -167,7 +202,7 @@
     vFont.appendChild(text(el('p', 'st-note'),
       'A font is used only if it is installed on your device. Aptos comes with Microsoft 365 and recent Windows. If a font is missing, the next similar font is used.'));
 
-    bodyBox.appendChild(vRoot); bodyBox.appendChild(vTheme); bodyBox.appendChild(vFont);
+    bodyBox.appendChild(vRoot); bodyBox.appendChild(vTheme); bodyBox.appendChild(vMode); bodyBox.appendChild(vFont);
 
     var foot = el('div', 'st-foot');
     var reset = el('button', 'st-reset');
@@ -181,10 +216,12 @@
 
     /* ---------- behaviour ---------- */
     refresh = function () {
-      var t = find(THEMES, theme), f = find(FONTS, font);
+      var t = find(THEMES, theme), f = find(FONTS, font), m = find(MODES, mode);
       rowTheme._val.textContent = t ? t.name.replace(' (default)', '') : '';
+      rowMode._val.textContent = m ? m.name : '';
       rowFont._val.textContent = f ? f.name : '';
       Array.prototype.forEach.call(gTheme.children, function (r) { r.setAttribute('aria-checked', r.getAttribute('data-id') === theme ? 'true' : 'false'); });
+      Array.prototype.forEach.call(gMode.children, function (r) { r.setAttribute('aria-checked', r.getAttribute('data-id') === mode ? 'true' : 'false'); });
       Array.prototype.forEach.call(gFont.children, function (r) { r.setAttribute('aria-checked', r.getAttribute('data-id') === font ? 'true' : 'false'); });
     };
 
@@ -230,7 +267,7 @@
     backdrop.addEventListener('click', close);
     done.addEventListener('click', close);
     back.addEventListener('click', function () { show('root'); });
-    reset.addEventListener('click', function () { applyTheme('classic'); applyFont('default'); refresh(); });
+    reset.addEventListener('click', function () { applyTheme('classic'); applyMode('light'); applyFont('default'); refresh(); });
     document.addEventListener('keydown', function (e) {
       if (!panel.classList.contains('open')) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view !== 'root') show('root'); else close(); return; }
